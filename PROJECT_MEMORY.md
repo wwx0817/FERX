@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-04（Asia/Shanghai），已学习 AI 开工资料并建立来源快照与详细学习记忆。
+最后更新：2026-10-04（Asia/Shanghai），用户已宣布正式开工，公共前置候选、四家独立工作区、实际隔离和P1首批派工已建立。
 
-当前工程依据与阶段见本文件「2026-10-04 AI 开工资料学习」；此前空目录、未提供业务资料等记录是历史状态。后续工作须先读取该节及其链接的学习摘要，再按具体任务回读当前规范。
+当前实况先读本文件末尾「2026-10-04 正式开工与四席位隔离」。AI开工学习仍为规范依据；此前空目录、未开发和宿主GUI工作入口均为历史记录，不能覆盖新隔离入口。工作区/版本状态须复查实际文件。
 
 ## 用户要求
 
@@ -181,3 +181,50 @@ grok --cwd '/home/bbj/文档/ChatGPT/FERX工程' inspect
 资料记录 Linux 为 Ryzen 9 9950X + Radeon AI PRO R9700 32 GB、Mac M2、Windows AMD CPU + 未明确 NVIDIA GPU；这是来源中的设备信息，本次未实查。待核实系统/驱动/内存/磁盘、仓库与访问、各 AI 型号/账号权限/额度、严格隔离与私有测试库、API/云电脑预算网络、微信资质、行业资料和客户投产参数。
 
 下一开发入口是用户发出开工任务后的环境实查和 P1 公共 M0。本次资料学习不签发 READY 或 APPROVED。模型能力参考与创业总纲是注明日期的来源记录/建议，本次未重新联网验证，不能覆盖用户最新决定或当作实时账号事实。
+
+
+## 2026-10-04 正式开工与四席位隔离
+
+### 用户的新授权与偏好
+
+用户正式宣布开工，要求先完成前置、建立并隔离Antigravity/Grok工作区，设计P1里程碑，给Codex、Antigravity、Grok Build、Claude分配首里程碑任务，Claude订阅未成功先预留完整任务，每个里程碑进行结果合并检验，全部严格遵守统领安排及开工资料。用户随后授权本次环境所需管理员认证；密码只经标准输入使用，**不保存到工程、记忆或证据日志**。用户说明当前使用VPN，网络不影响具体编写代码时尽量不管；后续仅在真实任务或必要检查被阻断时处理网络。
+
+### 工程和计划
+
+- 主工程仍为 `/home/bbj/文档/ChatGPT/FERX工程`，现在是有效Git仓库，main初始候选提交 `1bb33bfa43102bec6d0f782cad2d7c173341ca24`。当前实际候选SHA及检查见 `.control/evidence/bootstrap-final.json`，工作区基线见各自BASELINE.json；初始入库不构成G0 APPROVED。
+- [开工总控](docs/开工总控.md)、[P1里程碑计划](docs/P1里程碑计划.md)、[首次提示词](docs/任务启动提示词.md)、[逐里程碑合并操作](docs/里程碑合并操作.md)、[环境验收](docs/环境与隔离验收.md)已建立。规范副本在 `docs/standards/AI开工文件`，原memory来源快照未改。商业PDF留在来源记忆，不默认挂入开发席位。
+- P1首个模块里程碑为各模块M0（范围/契约/数据归属/预先固定用例），不跳M1。公共M0/G0之后按每模块M0→M1→M2→M3；G1身份配置、G2无模型闭环、G3十二模块交接、G4阶段结束。每个模块每里程碑独立T04、候选合并及Linux main复验，不能等全部模块完成才集成。
+- 正式开工10月4日；两周度量10月4—17日，10月18日按实际完成/等待/返工重估；2027年2月28日仍是工程验证版目标，不是投产承诺。
+
+### 四家工作区与首批分配
+
+| 席位 | 独立工作区 | 首批M0任务与顺序 |
+|---|---|---|
+| Codex / S1 | `/home/bbj/文档/ChatGPT/FERX工程/workspaces/codex` | 当前公共前置/统领；D/G范围与契约在空闲实现线排入，自身实现须独立复核 |
+| Antigravity / S4 | `/home/bbj/文档/ChatGPT/FERX工程/workspaces/antigravity` | A/H/I/J/K范围契约；首条并行线 |
+| Grok Build / S3 | `/home/bbj/文档/ChatGPT/FERX工程/workspaces/grok-build` | E/F/L范围契约；第二条线；另只读独立复核公共M0 |
+| Claude / S2 | `/home/bbj/文档/ChatGPT/FERX工程/workspaces/claude` | B/C完整M0任务预留；订阅/CLI/模型准入后排入空闲线，并独立只读复核D/G |
+
+- 各席位TASK.md指向 `docs/tasks/<席位>-P1-M0-T01.md`，12个模块均已分配具体P1-模块-M0-01，owner_epoch=1，逐模块交付不增造里程碑。公共前置另有 `docs/tasks/公共M0-T01.md`，是公共起始工作，不是第十三模块。
+- 最多两条产品实现线，任务唯一写入者；Codex在两线忙时只指挥/审查，不能开第三条实现线。Claude不是第四条并发线。独立复核不是代改代码。
+- 四个是独立clone与独立.git，非worktree，不共享Git对象硬链接。统领本地上游 `.control/upstream.git` 不挂入开发沙箱；无GitHub远端、云CI或远程发布。开发者仅在自己的/output交bundle，由统领串行合并。
+- 主工程执行 `scripts/ferx-seat antigravity` / `grok-build` / `codex` 默认只读登录/核对；写入须 `--write` 且控制READY。Claude CLI目前未安装/验证，已具备工作区和完整任务内容。原宿主GUI选目录不能作为隔离入口；开发席位用受限CLI。
+
+### 实际环境与证据
+
+- Ubuntu26.04.1、Linux amd64，Ryzen9950X/32逻辑CPU、约45GiB RAM、约832GiB可用空间，lspci识别Radeon AI PRO R9700。GPU显存/ROCm/推理本轮NOT_RUN，P1无GPU挂载。
+- 原机器缺Docker/PG/项目依赖。现已在项目私有运行时安装Python3.13.15、uv0.12.19、Docker29.8.2、Compose5.6.0、Buildx0.37.2，uv.lock真实安装。FastAPI0.142.2、Pydantic2.13.5、SQLAlchemy2.1.3、Alembic1.20.0、psycopg3.3.6等以锁文件为准，不自行升级。
+- Rootless Docker第一次因AppArmor失败，随后只增加 `/etc/apparmor.d/ferx-rootlesskit` 针对本工程rootlesskit的userns Profile并加载，未关闭全局AppArmor。实际daemon为rootless/cgroupv2；专用用户服务ferx-docker-rootless已持久启用，数据位于.control/docker-data，socket `/run/user/1000/ferx-docker.sock`。未把socket授予开发席位。
+- PostgreSQL17.11及Python3.13.15 linux/amd64镜像digest从真实registry锁定，真实Compose构建/启动、HTTP活性、容器内检查通过；健康接口明确业务NOT_IMPLEMENTED。up/down不清卷，重启保留两条合成M0探针数据，重复seed幂等。seed只改明确命名ferx_m0_probe库的同名探针schema，不是D/G/L业务实现。
+- Alembic空公共基线0001_public_baseline实际应用，唯一head；无业务表和模块迁移。devcontainer定义已建立，其Compose组件实跑；编辑器/独立devcontainer CLI接入及Mac/Windows实机NOT_RUN，不能宣称跨平台验收。
+- 当前16项pytest（注册/非法依赖/不伪造就绪/自审与版本门禁/DNS私网拒绝）、ruff、mypy通过，精确依赖审计无已知漏洞；这不是完整安全审计。原始证据在.control/evidence，最终检查对象以bootstrap-final.json为准。
+- Bubblewrap新user/mount/PID/net等namespace，capabilities清零、禁新userns；公开基线只读，仅当前contracts/docs白名单和自身.git/输出可写；专用HOME缓存；不挂宿主账号/其他工作区/控制/管理套接字/GPU。四家各15项实际正反探针通过（包含未分配DB拒绝与专用宿主进程不可见）。
+- 实测systemd cgroup：memory.max=8589934592，cpu.max=400000 100000，pids.max=256。持久磁盘预算2GiB，没有硬配额，不承诺共享硬件完全不竞争。
+- 网络仅经名单HTTPS CONNECT代理；非名单/私网/直连拒绝。为适配本机VPN的198.18映射，代理用受控HTTPS DNS取得固定真实公网IP；已检查厂商TLS端点连通，**未验证登录、实际模型或额度**。按用户要求不继续VPN排查。
+- Grok独立HOME内已信任/workspace，inspect识别根AGENTS、CLAUDE通用边界和.grok规则；原宿主账号/信任记录未复制。Claude专用分工仅适用Claude，其余以TASK为准。
+
+### 状态与后续入口
+
+公共M0/G0 T04为WAITING_DEPENDENCY：环境实测已推进，**独立代码复核尚未完成，四个隔离席位专用登录/模型/额度尚未实测，Claude订阅未成功**。任务entry_result仍NEEDS_INFORMATION，不假签READY或APPROVED；模块M0契约尚未交付，M1及全部业务能力未实现。公共构造者Codex不能自批，安排Grok独立核查；Grok/Antigravity自检通过后由Codex及调用方核对，D/G默认Claude或未参与实现的Grok独立复核。
+
+合并脚本仅面向当前M0白名单：核owner_epoch与FROZEN/实际无写入锁、路径、必交契约/身份、准确bundle SHA、候选Linux检查；实际独立报告与参与名单、候选/来源/目标main版本一致后才ff到main，再复验并记录。未来M1—M3须新T01/适用检查/独立数据库准入，由统领更新精确范围，不能开发者自行扩权。工程记忆主线仅由统领核实更新，工作区记忆是只读基线。

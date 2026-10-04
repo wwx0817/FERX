@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 runtime_root = Path(__file__).resolve().parents[1]
+runtime_venv = Path(os.environ.get("FERX_RUNTIME_VENV", str(runtime_root / ".venv")))
 root = Path(os.environ.get("FERX_CHECK_ROOT", str(runtime_root))).resolve()
 parser = argparse.ArgumentParser()
 parser.add_argument("action", choices=["up", "check", "seed", "down"])
@@ -16,18 +17,19 @@ args = parser.parse_args()
 if args.action == "check":
     programs = [
         [
-            str(runtime_root / ".venv/bin/ruff"),
+            str(runtime_venv / "bin/ruff"),
             "check",
             "src",
             "apps",
             "tests",
             "scripts",
+            "migrations",
             "scripts/ferx-dev",
             "scripts/ferx-seat",
         ],
-        [str(runtime_root / ".venv/bin/mypy")],
-        [str(runtime_root / ".venv/bin/pytest"), "-q"],
-        [str(runtime_root / ".venv/bin/python"), "scripts/check_contracts.py"],
+        [str(runtime_venv / "bin/mypy")],
+        [str(runtime_venv / "bin/pytest"), "-q"],
+        [str(runtime_venv / "bin/python"), "scripts/check_contracts.py"],
     ]
     results = []
     for command in programs:
@@ -39,7 +41,7 @@ if args.action == "check":
             env={
                 **os.environ,
                 "PYTHONPATH": str(root / "src") + ":" + str(root),
-                "UV_PROJECT_ENVIRONMENT": str(runtime_root / ".venv"),
+                "UV_PROJECT_ENVIRONMENT": str(runtime_venv),
             },
             check=False,
         )
@@ -53,10 +55,6 @@ if args.action == "check":
         )
     print(json.dumps(results, ensure_ascii=False, indent=2))
     sys.exit(0 if all(x["exit_code"] == 0 for x in results) else 1)
-if args.action == "seed":
-    sys.exit(
-        "NOT_RUN: No approved product migrations/seed exist in M0. No DB was reset or modified."
-    )
 docker = root / ".control/runtime/docker/docker/docker"
 if not docker.exists():
     sys.exit("WAITING_DEPENDENCY: task-specific Docker runtime is not installed here")
@@ -72,9 +70,72 @@ if probe.returncode:
     sys.exit(
         "WAITING_DEPENDENCY: rootless engine unavailable; see docs/环境与隔离验收.md"
     )
+if args.action == "seed":
+    # Only this explicitly named disposable probe DB; no product schema or reset.
+    sql = (root / "deploy/m0_probe_seed.sql").read_text()
+    seed = subprocess.run(
+        base
+        + [
+            "compose",
+            "-f",
+            str(root / "deploy/compose.yaml"),
+            "exec",
+            "-T",
+            "db",
+            "psql",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            "ferx_m0_admin",
+            "-d",
+            "ferx_m0_probe",
+        ],
+        input=sql,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    print(
+        json.dumps(
+            {
+                "database": "ferx_m0_probe",
+                "data_kind": "SYNTHETIC_PUBLIC_M0_PROBE",
+                "exit_code": seed.returncode,
+                "stdout": seed.stdout,
+                "stderr": seed.stderr,
+            }
+        )
+    )
+    sys.exit(seed.returncode)
 command = (
-    ["compose", "-f", str(root / "deploy/compose.yaml"), "up", "-d"]
+    [
+        "compose",
+        "--progress",
+        "plain",
+        "-f",
+        str(root / "deploy/compose.yaml"),
+        "up",
+        "-d",
+        "--wait",
+        "--wait-timeout",
+        "120",
+    ]
     if args.action == "up"
     else ["compose", "-f", str(root / "deploy/compose.yaml"), "down"]
 )
-raise SystemExit(subprocess.call(base + command, cwd=root))
+result = subprocess.run(
+    base + command, cwd=root, capture_output=True, text=True, check=False
+)
+evidence = root / ".control/evidence"
+evidence.mkdir(parents=True, exist_ok=True)
+(evidence / f"compose-{args.action}.log").write_text(result.stdout + result.stderr)
+print(
+    json.dumps(
+        {
+            "action": args.action,
+            "exit_code": result.returncode,
+            "raw_log": str(evidence / f"compose-{args.action}.log"),
+        }
+    )
+)
+raise SystemExit(result.returncode)

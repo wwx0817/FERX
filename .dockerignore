@@ -10,3 +10,10 @@ memory
 **/.ruff_cache
 output
 deploy/secrets
+.aws
+.codex
+.grok
+.agents
+*.pem
+*.key
+.env.*

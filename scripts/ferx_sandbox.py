@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -33,6 +35,8 @@ def pipe(a: socket.socket, b: socket.socket) -> None:
                 if not data:
                     return
                 (b if source is a else a).sendall(data)
+    except OSError:
+        return
     finally:
         a.close()
         b.close()
@@ -41,6 +45,20 @@ def pipe(a: socket.socket, b: socket.socket) -> None:
 class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     request_queue_size = 32
+
+
+def public_addresses(host: str) -> list[str]:
+    # Trusted HTTPS DNS avoids the host's 198.18/15 synthetic DNS mapping.
+    query = urllib.parse.urlencode({"name": host, "type": "A"})
+    request = urllib.request.Request("https://dns.google/resolve?" + query)
+    with urllib.request.urlopen(request, timeout=10) as response:
+        answer = json.load(response)
+    addresses = [
+        entry["data"] for entry in answer.get("Answer", []) if entry["type"] == 1
+    ]
+    if not addresses or any(not ipaddress.ip_address(ip).is_global for ip in addresses):
+        raise ValueError("Private or invalid address")
+    return addresses
 
 
 def proxy_handler(allowed: set[str]) -> type[socketserver.BaseRequestHandler]:
@@ -62,15 +80,9 @@ def proxy_handler(allowed: set[str]) -> type[socketserver.BaseRequestHandler]:
                 host = host.lower()
                 if method != "CONNECT" or port != "443" or host not in allowed:
                     raise ValueError("Destination outside task allowlist")
-                addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-                # Fail closed if a name resolves to any non-public address.
-                if not addresses or any(
-                    not ipaddress.ip_address(x[4][0]).is_global for x in addresses
-                ):
-                    raise ValueError("Private or invalid address")
-                upstream = socket.create_connection(
-                    (addresses[0][4][0], 443), timeout=15
-                )
+                addresses = public_addresses(host)
+                # Connect the verified fixed public IP; never resolve the target again.
+                upstream = socket.create_connection((addresses[0], 443), timeout=15)
                 self.request.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if tail:
                     upstream.sendall(tail)
@@ -123,6 +135,7 @@ def build(
     uv = Path("/home/bbj/.local/bin/uv").resolve()
     binds = [
         "bwrap",
+        "--unshare-user",
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
@@ -214,6 +227,10 @@ def build(
         "UV_CACHE_DIR": "/home/ferx/.cache/uv",
         "TERM": os.environ.get("TERM", "xterm-256color"),
         "FERX_SEAT": seat,
+        "FERX_RUNTIME_VENV": str(ROOT / ".venv"),
+        "MYPY_CACHE_DIR": "/home/ferx/.cache/mypy",
+        "RUFF_CACHE_DIR": "/home/ferx/.cache/ruff",
+        "PYTEST_ADDOPTS": "-o cache_dir=/home/ferx/.cache/pytest",
         "PYTHONPATH": "/workspace/src:/workspace",
     }
     for key, value in env.items():

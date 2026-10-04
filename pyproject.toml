@@ -25,4 +25,4 @@ target-version = "py313"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "apps"]
+files = ["src", "apps", "migrations"]
