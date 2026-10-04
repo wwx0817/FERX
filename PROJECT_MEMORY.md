@@ -228,3 +228,9 @@ grok --cwd '/home/bbj/文档/ChatGPT/FERX工程' inspect
 公共M0/G0 T04为WAITING_DEPENDENCY：环境实测已推进，**独立代码复核尚未完成，四个隔离席位专用登录/模型/额度尚未实测，Claude订阅未成功**。任务entry_result仍NEEDS_INFORMATION，不假签READY或APPROVED；模块M0契约尚未交付，M1及全部业务能力未实现。公共构造者Codex不能自批，安排Grok独立核查；Grok/Antigravity自检通过后由Codex及调用方核对，D/G默认Claude或未参与实现的Grok独立复核。
 
 合并脚本仅面向当前M0白名单：核owner_epoch与FROZEN/实际无写入锁、路径、必交契约/身份、准确bundle SHA、候选Linux检查；实际独立报告与参与名单、候选/来源/目标main版本一致后才ff到main，再复验并记录。未来M1—M3须新T01/适用检查/独立数据库准入，由统领更新精确范围，不能开发者自行扩权。工程记忆主线仅由统领核实更新，工作区记忆是只读基线。
+
+### 逐里程碑持续检查已建立
+
+2026-10-04，按用户“每完成一个里程碑就合并检验”的要求，已创建本聊天每小时heartbeat「FERX里程碑合并检验」，automationId=ferx，ACTIVE。它只在新交付/正式放行/新失败/新的必要用户动作时通知，未变化保持安静；先核对T01/owner_epoch/冻结与独立复核，不能自动越界、购买、复制登录或自批。没有给其他聊天/外部人员发送消息，不新建用户聊天。
+
+合并入口已在专用临时测试仓库实际演练：prepare完成准确候选合并与Linux检查，apply拒绝自审，临时主线及实际工程主线未被改变；merge-gate-smoke.json明确fixture_only，不能计作真实里程碑APPROVED。最终根工程与Grok隔离工作区的统一质量入口均通过16项pytest/ruff/mypy；实际Docker/PG前置与专用账号准入分别记录。
