@@ -114,7 +114,10 @@ def relay(ready: threading.Event) -> None:
     server.serve_forever()
 
 
-def child(argv: list[str]) -> None:
+def child(argv: list[str], shared_network: bool = False) -> None:
+    if shared_network:
+        # The user requested code-write protection, using the existing VPN route.
+        raise SystemExit(subprocess.call(argv))
     ready = threading.Event()
     thread = threading.Thread(target=relay, args=(ready,), daemon=True)
     thread.start()
@@ -129,6 +132,12 @@ def build(
     seat: str, socket_path: Path, command: list[str], read_only: bool
 ) -> list[str]:
     policy = json.loads((CONTROL / "policies" / f"{seat}.json").read_text())
+    profile = policy.get("isolation_profile", "strict")
+    if profile == "desktop-code-write":
+        raise ValueError("Antigravity CLI integration removed; use the desktop entry")
+    if profile not in {"strict", "code-write"}:
+        raise ValueError("Unknown isolation profile")
+    shared_network = profile == "code-write"
     workspace = ROOT / "workspaces" / seat
     private = CONTROL / "seats" / seat
     py = next((CONTROL / "runtime/python").glob("cpython-*"))
@@ -167,11 +176,6 @@ def build(
         "67108864",
         "--tmpfs",
         "/run",
-        "--dir",
-        "/run/ferx",
-        "--ro-bind",
-        str(socket_path),
-        "/run/ferx/proxy.sock",
         "--ro-bind",
         "/etc/ssl/certs",
         "/etc/ssl/certs",
@@ -209,6 +213,20 @@ def build(
         str(private / "output"),
         "/output",
     ]
+    if shared_network:
+        # Override only the network namespace; retain task file/mount boundaries.
+        binds[binds.index("--unshare-all") + 1 : binds.index("--unshare-all") + 1] = [
+            "--share-net"
+        ]
+        binds += ["--ro-bind", "/etc/resolv.conf", "/etc/resolv.conf"]
+    else:
+        binds += [
+            "--dir",
+            "/run/ferx",
+            "--ro-bind",
+            str(socket_path),
+            "/run/ferx/proxy.sock",
+        ]
     if not read_only:
         for path in [".git", *policy["write_paths"]]:
             binds += ["--bind", str(workspace / path), f"/workspace/{path}"]
@@ -236,6 +254,29 @@ def build(
         "PYTEST_ADDOPTS": "-o cache_dir=/home/ferx/.cache/pytest",
         "PYTHONPATH": "/workspace/src:/workspace",
     }
+    if shared_network:
+        for key in [
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "NO_PROXY",
+            "no_proxy",
+        ]:
+            env.pop(key, None)
+        # Only network proxy settings may come from the host, never provider tokens.
+        for key in [
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+        ]:
+            if key in os.environ:
+                env[key] = os.environ[key]
     for key, value in env.items():
         binds += ["--setenv", key, value]
     binds += [
@@ -244,7 +285,7 @@ def build(
         "--",
         "/usr/bin/python3",
         "/opt/ferx-tools/ferx_sandbox.py",
-        "_child",
+        "_child_direct" if shared_network else "_child",
         *command,
     ]
     return binds
@@ -254,6 +295,15 @@ def run(seat: str, command: list[str], read_only: bool) -> int:
     policy = json.loads((CONTROL / "policies" / f"{seat}.json").read_text())
     locks = []
     if not read_only:
+        active_seats = [
+            path.stem
+            for path in (CONTROL / "tasks").glob("*.json")
+            if json.loads(path.read_text())["state"] in {"READY", "ACTIVE"}
+        ]
+        if len(active_seats) > 2:
+            raise SystemExit(
+                "More than two admitted implementation seats, including desktop"
+            )
         task = json.loads((CONTROL / "tasks" / f"{seat}.json").read_text())
         if task["state"] not in {"READY", "ACTIVE"}:
             raise SystemExit(
@@ -272,6 +322,12 @@ def run(seat: str, command: list[str], read_only: bool) -> int:
                     raise SystemExit("This seat already has a writer")
         if len(locks) != 2:
             raise SystemExit("Both implementation lines occupied")
+    if policy.get("isolation_profile") == "code-write":
+        try:
+            return subprocess.call(build(seat, Path(), command, read_only))
+        finally:
+            for fd in locks:
+                fd.close()
     runtime_dir = Path(tempfile.mkdtemp(prefix="ferx-", dir=f"/run/user/{os.getuid()}"))
     socket_path = runtime_dir / "proxy.sock"
     server = UnixServer(str(socket_path), proxy_handler(set(policy["allowed_hosts"])))
@@ -291,6 +347,8 @@ def run(seat: str, command: list[str], read_only: bool) -> int:
 def main() -> None:
     if sys.argv[1:2] == ["_child"]:
         child(sys.argv[2:])
+    if sys.argv[1:2] == ["_child_direct"]:
+        child(sys.argv[2:], shared_network=True)
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "seat", choices=["codex", "antigravity", "grok-build", "claude"]

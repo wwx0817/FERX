@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-04（Asia/Shanghai），隔离席位登录已发起；GitHub私有远程获用户授权，尚待账号登录与建库核验。
+最后更新：2026-10-04（Asia/Shanghai），GitHub私有仓库已建立并核验首次主线备份；隔离席位登录与模型准入仍有待完成项。
 
-当前实况先读本文件末尾「2026-10-04 正式开工与四席位隔离」。AI开工学习仍为规范依据；此前空目录、未开发和宿主GUI工作入口均为历史记录，不能覆盖新隔离入口。工作区/版本状态须复查实际文件。
+当前实况先读本文件最末「2026-10-04 用户修订：简化隔离、Antigravity改桌面」。AI开工学习仍为规范依据，但用户最新修订覆盖与其冲突的严格隔离条款；此前空目录、未开发和首次CLI隔离方案均为历史记录。工作区/版本状态须复查实际文件。
 
 ## 用户要求
 
@@ -245,4 +245,21 @@ grok --cwd '/home/bbj/文档/ChatGPT/FERX工程' inspect
 - 已建立并请求打开桌面入口`/home/bbj/桌面/FERX Antigravity 隔离工作区.desktop`，显示名「FERX Antigravity 隔离工作区（只读准入）」；用户在此终端选择Google OAuth，浏览器登录后的授权码只贴回该终端。已通过desktop-file-validate并标记可信。终端创建请求不是登录成功证据。
 - [账号准入与远程备份操作](docs/账号准入与远程备份.md)已建立，私有状态在`.control/evidence/login-admission.json`。修复后16项pytest、ruff、mypy及现有契约检查通过。常见凭证模式与私有路径入Git检查未发现命中，这只是有限检查。
 
-当前仍WAITING_DEPENDENCY，未签READY/APPROVED、未开展模块M0/M1业务开发。后续先核真实登录/模型与工具、Grok对准确新版公共候选的独立报告，再具体T04/两条实现线放行；Claude订阅/CLI仍等待。需要用户的动作是官方浏览器登录与Antigravity终端粘贴授权码，不要求发送密码或令牌。
+上述登录等待是发起时的快照，随后GitHub已成功：账号`wwx0817`，创建私有仓库`https://github.com/wwx0817/FERX`，首次推送源码`c9c90f7abd34380a75fce6f4e01babf53f9f97cc`，通过真实ls-remote核对云端main完全一致。根工程新增`github`远端，`origin`仍为本地受控上游，main仍跟踪origin/main；认证存于OS keyring，未修改全局Git认证，不挂给开发沙箱。本地完整历史bundle亦已创建并验证，云盘备选尚未启用。
+
+Antigravity实际模型准入探针失败于`GET https://www.googleapis.com/oauth2/v2/userinfo`返回Forbidden，目标域名未列入该席位精确网络名单，不能以models列举成功当实际模型可调用。已准备只增加该官方域名443的待批准补丁`.control/pending/antigravity-auth-domain.patch`，尚未应用；依据T01“新增目标暂停申请”，已向用户提出具体批准请求。其余隔离不扩大，原失败如实保留。Grok/Codex官方设备授权仍未收到成功结果；Claude订阅/CLI仍等待。
+
+当前仍WAITING_DEPENDENCY，未签READY/APPROVED、未开展模块M0/M1业务开发。后续先核真实登录/模型与工具、Grok对准确新版公共候选的独立报告，再具体T04/两条实现线放行。用户尚需完成席位登录，并决定上述新增官方认证域名；不要求发送密码或令牌。
+
+## 2026-10-04 用户修订：简化隔离、Antigravity改桌面
+
+用户随后明确：“只是希望他们不要乱动代码”，要求Antigravity使用桌面版，CLI疑似有bug可先不管，若此前接入CLI应去掉，并特指Antigravity。该最新用户要求覆盖原开工资料中与其冲突的严格网络/全席位CLI隔离要求；模块范围、P1边界、两条实现线、唯一写入者、每里程碑合并检验及独立审查仍有效。
+
+- 用户先已明确批准www.googleapis.com443，单域名补丁已应用；之后网络简化为使用现有宿主VPN/DNS，取消逐域名审批，不继续排查VPN。原失败/严格隔离证据保留为历史，不能用来证明新配置仍有网络隔离。
+- Grok已真实登录，成功完成模型与只读工具探针，读取入口与TASK并执行pwd/git HEAD；实际modelUsage为grok-4.7-build、2次模型调用，session `01a106da-7759-7fb1-afc9-0b057f020ff2`。CLI报告36345 tokens及估算价格，**不是额外扣款账单**。剩余总额度上限未提供；不得购买或自动切付费。旧严格网络下未完成探针已停止，保留未知/失败记录。
+- CLI保留文件挂载白名单/独立HOME及两线门禁，网络共享现有宿主VPN，不挂多余代理。简化后四席位曾做8次受控读/写探针，共88项PASS；后续Antigravity已改桌面，这部分只作为其此前CLI保护的历史证据，不当桌面OS隔离证明。
+- Antigravity工程CLI接入已移除：policy不再映射agy，ferx-seat转向桌面入口，旧CLI桌面入口归档，停止继续CLI准入排错。用户机器原agy安装保留，不影响其他工程；本工程桌面不调用它。CLI专用HOME旧登录不复制给桌面。
+- 桌面工作区仍`/home/bbj/文档/ChatGPT/FERX工程/workspaces/antigravity`。`scripts/ferx-antigravity-desktop`准备正常桌面工作：独立clone、基线文件只读、未READY时产品目录只读，READY后仅AHIJK contracts/docs可编辑；禁常规origin push/sync；报告/bundle放本工作区DELIVERY（忽略入Git），统领核对后搬入私有交付目录。使用现有桌面账号/网络。普通编辑保护不是OS安全沙箱，文件所有者可以主动改权限；不宣称宿主HOME、网络或进程资源硬隔离。
+- Codex独立CLI登录用户暂无法完成，已停止该授权等待，不要求用户继续登录或复制令牌；当前聊天统领继续协调/检验。Codex D/G独立实现线仍排队；Claude仍等待订阅。不会因两个未入场席位阻断已满足准入条件的Grok/桌面Antigravity。
+
+公共新版候选尚需Grok独立复核。Antigravity桌面实际账号/模型与工具探针待用户在该工作区确认；CLI历史成功/失败均不能替代桌面验证。尚无真实模块M0交付或APPROVED。当前准入数据见login-admission/antigravity-interface/antigravity-desktop证据，最晚源SHA见bootstrap-final及BASELINE。

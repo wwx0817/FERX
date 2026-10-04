@@ -26,6 +26,7 @@ if args.action == "check":
             "migrations",
             "scripts/ferx-dev",
             "scripts/ferx-seat",
+            "scripts/ferx-antigravity-desktop",
         ],
         [str(runtime_venv / "bin/mypy")],
         [str(runtime_venv / "bin/pytest"), "-q"],

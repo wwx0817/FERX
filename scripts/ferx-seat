@@ -14,6 +14,14 @@ parser.add_argument("--write", action="store_true")
 parser.add_argument("--shell", action="store_true")
 args = parser.parse_args()
 policy = json.loads((root / ".control/policies" / f"{args.seat}.json").read_text())
+if args.seat == "antigravity":
+    if args.shell:
+        sys.exit("Antigravity uses desktop; CLI shell integration removed by user")
+    raise SystemExit(
+        subprocess.call(
+            [sys.executable, str(root / "scripts/ferx-antigravity-desktop")]
+        )
+    )
 if not args.shell and not policy["tools"]:
     sys.exit(
         "WAITING_DEPENDENCY: Claude CLI/account not verified; task packet is prepared"
@@ -33,14 +41,6 @@ commands = {
         "/workspace",
         "-s",
         "workspace-write" if args.write else "read-only",
-        prompt,
-    ],
-    "antigravity": [
-        "agy",
-        "--new-project",
-        "--mode",
-        "accept-edits" if args.write else "plan",
-        "--prompt-interactive",
         prompt,
     ],
     "grok-build": [

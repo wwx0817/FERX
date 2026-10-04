@@ -19,7 +19,7 @@ B会话/模拟模型适配器/Agent-Bot策略与执行环境引用占位；C任�
 - read_scope：该冻结基线公开规范/骨架与所有公开契约（无秘密）；其他席位目录和宿主个人资料不挂载。只读核对不授予修改。
 - write_scope：`contracts/B/**`, `docs/modules/B/**`, `contracts/C/**`, `docs/modules/C/**`；本地`.git`用于本任务提交；报告与bundle仅`/output`。其他文件均只读。
 - database_scope：NONE；无数据库令牌、生产/客户资料或外部业务写入。
-- 网络：仅本席位独立AI登录/推理官方域名，见`RUNTIME_POLICY.json`。新增目标暂停申请；无依赖包下载/爬取。独立HOME不复制宿主配置，当前未完成专用登录及模型探针。
+- 网络（用户2026-10-04最新修订）：编码客户端使用现有宿主VPN/DNS，不再逐域名申请；禁止任务外爬取、购买或外部业务写入。CLI仍使用专用HOME，Antigravity按用户要求改为正常桌面账号，去掉agy工程接入。此修订覆盖原严格网络隔离要求，模块写入范围和合并门禁保留。
 - 资源：RAM8GiB/CPU400%/PID256，临时512MiB，持久预算2GiB（无硬配额），无GPU或宿主管理权限。进程只见本任务。
 - user_cross_scope_approval：本次用户消息上述精确分配；未来越界无。
 - 适用：AIW-001—004、007—012，ARC/DAT/API/SEC/TST适用条款，Q01—03/Q07及文档交付门禁；不要对不适用项假造PASS。
@@ -39,3 +39,7 @@ B会话/模拟模型适配器/Agent-Bot策略与执行环境引用占位；C任�
 按模块分别提交；T03必须有task_id/owner_epoch/source_commit/base_commit/changed_paths/能力清单/原预期与实际/原始证据/NOT_RUN及风险/回退。输出到/output，执行 `git bundle create /output/<task_id>.bundle BASE_SHA..HEAD`（BASE_SHA替换真实值，不能用字面示例）。完成后停止写入，等待该模块T04；不得自行APPROVED/自进M1。
 
 Claude待订阅仅影响执行准入，不影响本任务内容；到位后只需核对最新版base、账号/模型和空闲实现线，不重建模块。
+
+## 用户最新执行方式修订（2026-10-04）
+
+用户明确只为防止AI乱动代码，采用代码保护与白名单合并；不再要求各席位完整系统/网络隔离。Codex当前聊天继续统领，独立CLI登录暂缓；Grok CLI已真实登录/模型/只读工具通过，Antigravity使用桌面版，Claude仍等待。长期分工、M0范围与独立复核要求不变。
