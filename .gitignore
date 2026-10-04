@@ -1,0 +1,17 @@
+.control/
+workspaces/
+memory/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.env
+*.pem
+*.key
+deploy/secrets/
+output/

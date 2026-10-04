@@ -1,0 +1,21 @@
+{
+  "postgres": {
+    "tag": "17",
+    "amd64_digest": "sha256:e31e3d5327d1806f6177827c9710643e4f35f7ab3f14d26d05332753d3e95ee0",
+    "image": "postgres@sha256:e31e3d5327d1806f6177827c9710643e4f35f7ab3f14d26d05332753d3e95ee0",
+    "versions": [
+      "PG_MAJOR=17",
+      "PG_VERSION=17.11-1.pgdg13+2"
+    ],
+    "pull_runtime_result": "NOT_RUN"
+  },
+  "python": {
+    "tag": "3.13.15-slim-bookworm",
+    "amd64_digest": "sha256:3e2de9c40ca4e3d73240059f9d48baff27908f10293e985a2f382a0378e6df4a",
+    "image": "python@sha256:3e2de9c40ca4e3d73240059f9d48baff27908f10293e985a2f382a0378e6df4a",
+    "versions": [
+      "PYTHON_VERSION=3.13.15"
+    ],
+    "pull_runtime_result": "NOT_RUN"
+  }
+}

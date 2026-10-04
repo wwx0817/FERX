@@ -1,0 +1,10 @@
+{
+  "module_id": "J",
+  "name": "departments",
+  "version": "0.1.0",
+  "contract_version": "0.1.0-proposed",
+  "dependencies": [],
+  "capability_state": "CONTRACT_ONLY",
+  "enabled_by_default": false,
+  "disabled_behavior": "UNAVAILABLE"
+}

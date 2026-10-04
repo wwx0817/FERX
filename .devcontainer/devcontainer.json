@@ -1,0 +1,8 @@
+{
+  "name": "FERX commander M0 (NOT_RUN; not developer isolation)",
+  "dockerComposeFile": "../deploy/compose.yaml",
+  "service": "api",
+  "workspaceFolder": "/app",
+  "overrideCommand": true,
+  "shutdownAction": "stopCompose"
+}

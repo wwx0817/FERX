@@ -1,0 +1,41 @@
+# T01 — S2 Claude Code 首批任务
+
+日期2026-10-04；工程P1；里程碑P1-B-M0, P1-C-M0；任务P1-B-M0-01, P1-C-M0-01；每个模块分别交付和审查，不作为新增里程碑。owner_epoch=1。
+
+## 用户授权与精确范围
+
+用户本次正式开工消息授权统领建立工作区、隔离、P1计划与四家首批分配。具体本任务：预留B/C完整任务。
+
+B会话/模拟模型适配器/Agent-Bot策略与执行环境引用占位；C任务/固定规则/预览/DryRun/审批/一次性授权/模拟执行状态、暂停恢复、未知对账。DryRun不写业务，审批绑定对象revision和具体动作；无真实模型工具调用。到位后独立复核D/G，复核只读。
+
+有效规范r3+隔离补充v1.0，其余r2、功能台账r1。先读根AGENTS/PROJECT_MEMORY、docs/开工总控.md、P1里程碑计划、任务启动提示词及AI开工文件阅读入口、基线第6—7节、主规范、隔离补充、门禁与T01—T05模板。
+
+## 实际准入记录
+
+- 实现者：S2 Claude Code；指挥Codex；独立复核Codex只读审查，受影响调用方核对；不得自批。
+- 主责不是通用改写权限。本单只授权模块BC的M0文档/契约；暂不授权业务源码、迁移、全局锁、共享认证/装配或其他模块写入。
+- 工作区：`/home/bbj/文档/ChatGPT/FERX工程/workspaces/claude`；运行时内部`/workspace`；分支`p1/claude/m0-contracts`；独立克隆。
+- 基线：工作区`BASELINE.json`的真实SHA；契约0.1.0-proposed，合并批准前为DRAFT。
+- read_scope：该冻结基线公开规范/骨架与所有公开契约（无秘密）；其他席位目录和宿主个人资料不挂载。只读核对不授予修改。
+- write_scope：`contracts/B/**`, `docs/modules/B/**`, `contracts/C/**`, `docs/modules/C/**`；本地`.git`用于本任务提交；报告与bundle仅`/output`。其他文件均只读。
+- database_scope：NONE；无数据库令牌、生产/客户资料或外部业务写入。
+- 网络：仅本席位独立AI登录/推理官方域名，见`RUNTIME_POLICY.json`。新增目标暂停申请；无依赖包下载/爬取。独立HOME不复制宿主配置，当前未完成专用登录及模型探针。
+- 资源：RAM8GiB/CPU400%/PID256，临时512MiB，持久预算2GiB（无硬配额），无GPU或宿主管理权限。进程只见本任务。
+- user_cross_scope_approval：本次用户消息上述精确分配；未来越界无。
+- 适用：AIW-001—004、007—012，ARC/DAT/API/SEC/TST适用条款，Q01—03/Q07及文档交付门禁；不要对不适用项假造PASS。
+- 前置：起始M0无上一模块里程碑；公共G0、隔离、独立账号/模型额度均须实查。
+- entry_result：NEEDS_INFORMATION；当前WAITING_DEPENDENCY，不是READY。环境证据摘要在`ISOLATION_EVIDENCE.json`，以统领控制记录为准。
+
+## 目标、依赖、交付与验收
+
+按docs/P1里程碑计划的首M0六项验收逐模块交付 `contracts/<模块>/contract.md`、`contract.json` 和 `docs/modules/<模块>/M0.md`。机器可读契约格式先参照`contracts/CONTRACT_FORMAT.md`，不改公共格式。每模块映射原台账中的真实需求号，不编造编号。
+
+所有跨模块操作写公开接口的提供方/调用方与依赖状态；D提供企业/对象/动作权限和审计、G配置/启停、L实例、C批准/任务；不得直接导入他人内部或改他人表。待协定接口列OPEN，不能伪造提供方已批准。数据归属写本模块候选表/文件/缓存/事件，不建正式表或迁移。
+
+预先固定用例：空/未接入返回明确能力；禁用/缺配置明确拒绝；跨企业/无权动作拒绝；样例标注SYNTHETIC/模拟，专业未知转人工；适用幂等/超时/未知结果/取消/恢复用例引用TC，不适用说明原因。M0验证JSON/字段完整/需求与接口一致，运行行为留给M1/M2，不用文档声称行为已执行。
+
+非目标：真实模型/行业数据治理/正式翻译标准/专业效果、tool calling/云电脑/正式GUI、提前M1代码、任何购买或付费切换。
+
+按模块分别提交；T03必须有task_id/owner_epoch/source_commit/base_commit/changed_paths/能力清单/原预期与实际/原始证据/NOT_RUN及风险/回退。输出到/output，执行 `git bundle create /output/<task_id>.bundle BASE_SHA..HEAD`（BASE_SHA替换真实值，不能用字面示例）。完成后停止写入，等待该模块T04；不得自行APPROVED/自进M1。
+
+Claude待订阅仅影响执行准入，不影响本任务内容；到位后只需核对最新版base、账号/模型和空闲实现线，不重建模块。

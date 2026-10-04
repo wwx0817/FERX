@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Start one FERX seat. Host desktop sessions are commander-only."""
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("seat", choices=["codex", "antigravity", "grok-build", "claude"])
+parser.add_argument("--write", action="store_true")
+parser.add_argument("--shell", action="store_true")
+args = parser.parse_args()
+policy = json.loads((root / ".control/policies" / f"{args.seat}.json").read_text())
+if not args.shell and not policy["tools"]:
+    sys.exit(
+        "WAITING_DEPENDENCY: Claude CLI/account not verified; task packet is prepared"
+    )
+if args.write:
+    task = json.loads((root / ".control/tasks" / f"{args.seat}.json").read_text())
+    if task["state"] not in {"READY", "ACTIVE"}:
+        sys.exit(
+            f"{task['state']}: {task['reason']}; read-only login/review remains available"
+        )
+prompt = "先全文读取AGENTS.md、PROJECT_MEMORY.md和TASK.md，按TASK的T01严格执行。未准入只读核对，不开发。"
+commands = {
+    "codex": [
+        "codex",
+        "--no-daemon",
+        "-C",
+        "/workspace",
+        "-s",
+        "workspace-write" if args.write else "read-only",
+        prompt,
+    ],
+    "antigravity": [
+        "agy",
+        "--new-project",
+        "--mode",
+        "accept-edits" if args.write else "plan",
+        "--prompt-interactive",
+        prompt,
+    ],
+    "grok-build": [
+        "grok",
+        "--cwd",
+        "/workspace",
+        "--no-subagents",
+        "--permission-mode",
+        "default" if args.write else "plan",
+        prompt,
+    ],
+    "claude": ["claude", prompt],
+}
+command = ["bash"] if args.shell else commands[args.seat]
+prefix = [sys.executable, str(root / "scripts/ferx_sandbox.py"), args.seat]
+if not args.write:
+    prefix += ["--read-only"]
+raise SystemExit(subprocess.call(prefix + ["--", *command]))
