@@ -12,7 +12,7 @@
 
 ## 实际准入记录
 
-- 实现者：S1 Codex；指挥Codex；独立复核Grok/Claude（独立准入后）；不得自批。
+- 实现者：S1 Codex；指挥Codex；独立复核未参与实现的Antigravity/Grok/Claude（实际可用后）；不得自批。
 - 主责不是通用改写权限。本单只授权模块DG的M0文档/契约；暂不授权业务源码、迁移、全局锁、共享认证/装配或其他模块写入。
 - 工作区：`/home/bbj/文档/ChatGPT/FERX工程/workspaces/codex`；运行时内部`/workspace`；分支`p1/codex/m0-contracts`；独立克隆。
 - 基线：工作区`BASELINE.json`的真实SHA；契约0.1.0-proposed，合并批准前为DRAFT。
@@ -23,8 +23,8 @@
 - 资源：RAM8GiB/CPU400%/PID256，临时512MiB，持久预算2GiB（无硬配额），无GPU或宿主管理权限。进程只见本任务。
 - user_cross_scope_approval：本次用户消息上述精确分配；未来越界无。
 - 适用：AIW-001—004、007—012，ARC/DAT/API/SEC/TST适用条款，Q01—03/Q07及文档交付门禁；不要对不适用项假造PASS。
-- 前置：起始M0无上一模块里程碑；公共G0、隔离、独立账号/模型额度均须实查。
-- entry_result：NEEDS_INFORMATION；当前WAITING_DEPENDENCY，不是READY。环境证据摘要在`ISOLATION_EVIDENCE.json`，以统领控制记录为准。
+- 前置：起始M0无上一模块里程碑；用户已允许M0先行，公共G0独立复核延后，不作为本次文档/契约开写前置。实际执行目录/SHA/任期须核对，不伪造模型或额度结果。
+- entry_result：WAITING_USER_START；仅准备和只读核对，等待用户本人再次宣布。不是READY，不开始模块实现。以统领控制记录和BASELINE为准。
 
 ## 目标、依赖、交付与验收
 
@@ -43,3 +43,9 @@ Claude待订阅仅影响执行准入，不影响本任务内容；到位后只�
 ## 用户最新执行方式修订（2026-10-04）
 
 用户明确只为防止AI乱动代码，采用代码保护与白名单合并；不再要求各席位完整系统/网络隔离。Codex当前聊天继续统领，独立CLI登录暂缓；Grok CLI已真实登录/模型/只读工具通过，Antigravity使用桌面版，Claude仍等待。长期分工、M0范围与独立复核要求不变。
+
+## 当前调度与团队两线（2026-10-04）
+
+用户允许M0文档/契约不等待Grok公共复核；该复核DEFERRED，不假记PASS。用户最新要求先完成检查，等本人再次宣布：当前只准备/只读核对，不写模块契约，不开发M1。
+
+两条实现线是主力团队和通常暂停的替补团队，不是AI人数限制。正式宣布后主力Codex D/G、Antigravity A/H/I/J/K、Grok E/F/L同时做各自M0；Claude B/C到位后加入主力。替补尚未派工、PAUSED。任务精确范围、唯一写入者、逐模块交付/合并检验和禁止自批不变。不得自己将任务改READY。

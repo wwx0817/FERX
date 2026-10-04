@@ -23,8 +23,8 @@ A来源/数据引用及空结果；H消息与渠道占位，无GUI；I示例映�
 - 资源：RAM8GiB/CPU400%/PID256，临时512MiB，持久预算2GiB（无硬配额），无GPU或宿主管理权限。进程只见本任务。
 - user_cross_scope_approval：本次用户消息上述精确分配；未来越界无。
 - 适用：AIW-001—004、007—012，ARC/DAT/API/SEC/TST适用条款，Q01—03/Q07及文档交付门禁；不要对不适用项假造PASS。
-- 前置：起始M0无上一模块里程碑；公共G0、隔离、独立账号/模型额度均须实查。
-- entry_result：NEEDS_INFORMATION；当前WAITING_DEPENDENCY，不是READY。环境证据摘要在`ISOLATION_EVIDENCE.json`，以统领控制记录为准。
+- 前置：起始M0无上一模块里程碑；用户已允许M0先行，公共G0独立复核延后，不作为本次文档/契约开写前置。实际执行目录/SHA/任期须核对，不伪造模型或额度结果。
+- entry_result：WAITING_USER_START；仅准备和只读核对，等待用户本人再次宣布。不是READY，不开始模块实现。以统领控制记录和BASELINE为准。
 
 ## 目标、依赖、交付与验收
 
@@ -47,3 +47,9 @@ Claude待订阅仅影响执行准入，不影响本任务内容；到位后只�
 本席位桌面工作目录为`/home/bbj/文档/ChatGPT/FERX工程/workspaces/antigravity`，报告和bundle写同目录`DELIVERY/`，替代CLI内部`/output`路径；统领核对后搬入私有交付位置执行门禁。普通桌面编辑保护并非OS安全沙箱。未READY时所有产品文件只读；READY后只开放上述AHIJK的contracts/docs白名单。桌面只使用本工程专用入口，不调用agy，不推送origin/主线。账号/模型是否可用由桌面实际只读探针确认，CLI的历史失败不作为桌面准入结论。
 
 桌面资源为计划预算，未施加旧CLI的8GiB/400%/PID cgroup硬限制；普通桌面有宿主可见性，read_scope是任务权限，不是OS不可见保证。旧资源/不可见记录为历史，不覆盖本修订。
+
+## 当前调度与团队两线（2026-10-04）
+
+用户允许M0文档/契约不等待Grok公共复核；该复核DEFERRED，不假记PASS。用户最新要求先完成检查，等本人再次宣布：当前只准备/只读核对，不写模块契约，不开发M1。
+
+两条实现线是主力团队和通常暂停的替补团队，不是AI人数限制。正式宣布后主力Codex D/G、Antigravity A/H/I/J/K、Grok E/F/L同时做各自M0；Claude B/C到位后加入主力。替补尚未派工、PAUSED。任务精确范围、唯一写入者、逐模块交付/合并检验和禁止自批不变。不得自己将任务改READY。

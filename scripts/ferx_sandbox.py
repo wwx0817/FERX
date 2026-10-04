@@ -22,6 +22,28 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTROL = ROOT / ".control"
 
 
+def concurrent_seat_limit(control: Path) -> int:
+    settings = control / "scheduling.json"
+    limit = (
+        json.loads(settings.read_text())["concurrent_seat_limit"]
+        if settings.exists()
+        else 2
+    )
+    if type(limit) is not int or not 1 <= limit <= 4:
+        raise ValueError("Invalid commander concurrent seat limit")
+    return limit
+
+
+def require_start_authorization(control: Path) -> None:
+    settings = control / "scheduling.json"
+    if (
+        settings.exists()
+        and json.loads(settings.read_text()).get("release_state")
+        == "WAITING_USER_START"
+    ):
+        raise SystemExit("WAITING_USER_START: wait for the user's kickoff announcement")
+
+
 def pipe(a: socket.socket, b: socket.socket) -> None:
     a.settimeout(None)
     b.settimeout(None)
@@ -295,21 +317,23 @@ def run(seat: str, command: list[str], read_only: bool) -> int:
     policy = json.loads((CONTROL / "policies" / f"{seat}.json").read_text())
     locks = []
     if not read_only:
+        require_start_authorization(CONTROL)
+        limit = concurrent_seat_limit(CONTROL)
         active_seats = [
             path.stem
             for path in (CONTROL / "tasks").glob("*.json")
             if json.loads(path.read_text())["state"] in {"READY", "ACTIVE"}
         ]
-        if len(active_seats) > 2:
+        if len(active_seats) > limit:
             raise SystemExit(
-                "More than two admitted implementation seats, including desktop"
+                f"More than {limit} admitted implementation seats, including desktop"
             )
         task = json.loads((CONTROL / "tasks" / f"{seat}.json").read_text())
         if task["state"] not in {"READY", "ACTIVE"}:
             raise SystemExit(
                 f"Task is {task['state']}; commander must complete entry first"
             )
-        for name in [seat, "line1", "line2"]:
+        for name in [seat, *[f"seat-slot{i}" for i in range(1, limit + 1)]]:
             fd = open(CONTROL / "locks" / name, "a")  # noqa: SIM115 -- lock lifetime covers subprocess, closed below
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -321,7 +345,7 @@ def run(seat: str, command: list[str], read_only: bool) -> int:
                 if name == seat:
                     raise SystemExit("This seat already has a writer")
         if len(locks) != 2:
-            raise SystemExit("Both implementation lines occupied")
+            raise SystemExit("All authorized writer slots occupied")
     if policy.get("isolation_profile") == "code-write":
         try:
             return subprocess.call(build(seat, Path(), command, read_only))

@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-04（Asia/Shanghai），GitHub私有仓库已建立并核验首次主线备份；隔离席位登录与模型准入仍有待完成项。
+最后更新：2026-10-04（Asia/Shanghai），用户要求完成检查后待命；再次宣布后Codex/Antigravity/Grok三家同时开始M0。
 
-当前实况先读本文件最末「2026-10-04 用户修订：简化隔离、Antigravity改桌面」。AI开工学习仍为规范依据，但用户最新修订覆盖与其冲突的严格隔离条款；此前空目录、未开发和首次CLI隔离方案均为历史记录。工作区/版本状态须复查实际文件。
+当前实况先读本文件最末「2026-10-04 最终确认：主力与替补两条团队线，等待宣布」。AI开工学习仍为规范依据，但用户最新修订覆盖与其冲突的严格隔离条款；此前空目录、未开发和首次CLI隔离方案均为历史记录。工作区/版本状态须复查实际文件。
 
 ## 用户要求
 
@@ -263,3 +263,36 @@ Antigravity实际模型准入探针失败于`GET https://www.googleapis.com/oaut
 - Codex独立CLI登录用户暂无法完成，已停止该授权等待，不要求用户继续登录或复制令牌；当前聊天统领继续协调/检验。Codex D/G独立实现线仍排队；Claude仍等待订阅。不会因两个未入场席位阻断已满足准入条件的Grok/桌面Antigravity。
 
 公共新版候选尚需Grok独立复核。Antigravity桌面实际账号/模型与工具探针待用户在该工作区确认；CLI历史成功/失败均不能替代桌面验证。尚无真实模块M0交付或APPROVED。当前准入数据见login-admission/antigravity-interface/antigravity-desktop证据，最晚源SHA见bootstrap-final及BASELINE。
+
+## 2026-10-04 用户追加放行：M0先行、公共独立复核延后
+
+用户在询问Grok阻断的影响后明确：“独立复核什么，影响不大的话就放行吧”。统领评估第一步只写范围/接口/数据归属/用例文档，影响较小，因此允许M0先行；不再等Grok公共复核。这覆盖先前“公共G0完成后才开写M0”的前置顺序，不是将失败或未知改成PASS，不免除每里程碑合并检验，不授权提前M1业务代码。
+
+- 两条M0实现线：当前Codex聊天在workspaces/codex做D/G；桌面Antigravity在workspaces/antigravity做A/H/I/J/K，先A逐模块交付。Grok E/F/L及Claude B/C完整任务保留，等空闲线；Claude订阅尚未到位。独立Codex CLI登录仍不必要。
+- Antigravity CLI工程接入已撤下，正常桌面账号/网络、独立clone和白名单代码保护。最新普通保护7项实测PASS；这不是OS安全隔离。首次实际桌面模型/工具尚未核对，桌面Agent在执行入口据实报告目录/SHA/任期/模型，信息一致可直接开始已READY的A-M0，不需再次等待统领或CLI登录。报告及bundle写DELIVERY。
+- Grok公共复核源码对象a240cabe18be7e096a6d78ca5781c7c8fd356c46：首轮因无头权限确认取消；第二轮读完关键文件后600秒超时；第三轮改69文件固定资料包仍240秒超时且无最终输出。三轮都不是APPROVED，没有仍在运行的复核进程；失败日志保留，不再自动重试。Grok官方登录/真实模型与只读工具原已PASS，这与复核超时分别记录，不能宣称账号坏掉。
+- 公共独立复核现DEFERRED，公共G0未独立获批；Codex D/G最终仍须未参与实现者审查，其他模块照常逐里程碑交付、合并和Linux检验。M1及全部业务能力未放行/未实现。
+- a240cab源码已实际重建容器并完成17项pytest、ruff、mypy19个源码文件、模块注册检查；实际/health/live返回alive/P1-M0/business_readiness=NOT_IMPLEMENTED。原始证据final-container-check-a240cab.json。最新镜像sha256:33520791930f39d8b9017991bc4da6fe267f897868697a271613553b5e6ba47d。
+- GitHub私有仓库wwx0817/FERX已建立并验证a240cab备份；后续记忆/调度更新由统领继续推送。远端认证仍OS keyring、仅统领，不上传.control/workspaces/凭证/商业来源。每小时heartbeat已遵循桌面DELIVERY与最新用户代码保护修订，静默等待未变化状态。
+
+准入READY仅表示精确M0范围可写，不表示任何模块M0已完成或APPROVED。最新任务/BASELINE版本须查实际文件。
+
+## 2026-10-04 最新调度：三家同时开工，当前等待宣布
+
+用户更正：“等下是codex，antigravity，grok build同时开工，你先把手中的检查任务完成，等我宣布开工”。这是最新执行要求，覆盖上一节即刻READY及两线排队安排。即时READY已撤回，当前模块任务WAITING_USER_START，未开始写模块契约/业务代码。统领仅完成前置配置、检查、规则一致性与备份。
+
+- 下一次用户本人正式宣布后，Codex D/G、桌面Antigravity A/H/I/J/K、Grok Build E/F/L三家同期开各自M0；用户明确将并发上限从两改为三。Claude B/C继续完整占位，不自动成为第四条写入线。工作区不变。
+- .control/scheduling.json记录implementation_capacity=3、release_state=WAITING_USER_START；当前所有模块任务不可写。统一启动器与桌面入口均按该容量和等待宣布状态执行，不仅依赖提示词。
+- 用户先前允许公共独立复核延后的决定仍保留；未要求恢复Grok超时复核。待补项DEFERRED，不能记PASS/G0 APPROVED。以后逐模块交付/合并检验和Codex不得唯一自审不变；M1未放行。
+- 原AI开工资料快照保持原文，主入口/当前T01/桌面提示词与本记忆记录用户最新覆盖条款。当前宣布前不自动启动产品实现，也不要求用户现在登录额外Codex CLI。
+
+## 2026-10-04 最终确认：主力与替补两条团队线，等待宣布
+
+用户进一步澄清：“两条实现线是指一条主力团队开发，一条替补团队开发（这个一般暂停）”。本助手此前将“实现线”当成单个AI并发名额的解释不正确；上节所谓从“两”改“三”只是误读后的安排，不是用户取消团队两线规范。现按团队定义修正。
+
+- 主力团队：Codex、Antigravity、Grok Build三家在用户下一次宣布后同时开各自M0；Claude B/C完整任务占位，到位后按原要求加入主力。并发席位预留四，仅用于保护已派写入者，不等同团队实现线。
+- 替补团队：第二条团队开发线，通常PAUSED，本轮尚未派替补任务；不能自行开始或接管主力任务。接力仍保全WIP/任期和唯一写入者，按获准任务执行。
+- 当前Codex/Antigravity/Grok为WAITING_USER_START，ClaudeWAITING_DEPENDENCY；未开始任何模块文档/契约或业务代码。只完成本轮前置检查、规则/入口一致性、版本同步与私有备份，然后等待用户本人宣布。
+- 公共独立复核仍按先前用户决定DEFERRED，不是假PASS；不是M0文档开写的前置。逐模块交付/合并检验不变，M1未放行。
+
+本轮准备收尾机械检查已通过：主机与新构建Linux容器各19项pytest/ruff/mypy/模块注册PASS；API实际alive且business_readiness=NOT_IMPLEMENTED；专用探针库只读复查两条SYNTHETIC数据。Codex/Grok实际写入入口在等待宣布时拒绝，Antigravity桌面产品写入关闭。新镜像sha256:aac9b10bf6c5e43d85e6c77860529bad0f6666fd99e4938193ef50d513312370。收尾记录docs/reviews/前置检查收尾.md；准确提交/工作区/远端及原始证据见.control/evidence/prepare-final.json。heartbeat已改为等待用户宣布时不派产品任务、不改READY、不启动开发，主力/替补按团队解释；公共复核DEFERRED不盲重试。

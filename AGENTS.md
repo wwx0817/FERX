@@ -12,7 +12,7 @@
 
 开发席位只按当前 T01 和 owner_epoch 执行。长期分工不扩大本任务权限；未列入白名单的文件只读。根目录、公共配置、锁文件、迁移、任务控制、他人模块、主线及项目记忆只由统领在获准公共任务中修改。工作区中的 PROJECT_MEMORY 是只读基线，进展写 `/output`，统领核实后更新主线记忆。
 
-所有开发命令必须经 `scripts/ferx-seat` 的受限启动器；普通宿主 CLI 或 GUI 选目录不能代替隔离。不要复制宿主登录、秘密或用户级配置。最多两条产品实现线，一任务一写入者；Claude 当前预留。子代理不得自行启动或扩大权限。
+CLI产品写入必须经`scripts/ferx-seat`或`scripts/ferx_sandbox.py`的任务白名单入口；Antigravity按最新修订使用专用桌面入口。不要复制宿主登录、秘密或用户级配置。两条实现线按主力团队/替补团队区分，不按AI人数计数；一任务一写入者，Claude当前预留。子代理不得自行启动或扩大权限。
 
 ### 用户最新修订：代码保护与Antigravity桌面版
 
@@ -21,6 +21,14 @@
 Codex当前聊天继续担任统领，独立CLI席位暂不启用，不阻断已准入席位。Grok CLI保留任务文件挂载白名单，网络使用现有宿主VPN/DNS，不再逐域名申请。Antigravity使用正常桌面账号和独立clone，受控入口给基线设置只读权限、准入后只开放本任务目录、禁常规Git推送；这属于普通编辑保护，Linux文件所有者可以主动改权限，不是恶意程序安全沙箱。最终白名单、准确版本、候选合并、独立复核与主线检验仍由统领强制执行。
 
 Antigravity桌面交付目录为工作区`DELIVERY/`，已忽略入Git；统领将经过核对的T03/bundle搬入私有交付目录再执行合并门禁。桌面里不调用agy，不选择主工程作为工作目录，不修改控制、其他模块、公共文件或主线。实际准入以TASK/BASELINE及最新统领记录为准。
+
+### 最新调度：团队两条线，等待用户宣布（2026-10-04）
+
+用户允许M0文档/契约不再等待Grok公共独立复核；该复核DEFERRED，不得伪造PASS或公共G0 APPROVED。用户随后明确：先完成检查，等本人再次宣布；当前Codex/Antigravity/Grok模块任务WAITING_USER_START，不写模块契约或业务代码。
+
+“两条实现线”指一条主力团队、一条通常暂停的替补团队，不按AI人数计数。用户下一次宣布后，主力Codex D/G、Antigravity A/H/I/J/K、Grok Build E/F/L同时开展各自M0；Claude B/C占位，到位后加入主力。替补团队未派任务、PAUSED，不自行接管。每任务唯一写入者，交接保全WIP/任期；不得自行改控制状态。
+
+Antigravity首次在自身工作区如实报告实际模型、目录、Git SHA、任务与任期；核对不一致则停止。无需额外CLI登录。正式宣布与任务READY一致后才开始A-M0。Codex当前聊天按受控命令执行D/G，无需独立CLI登录。
 
 首里程碑是 P1-各模块-M0。只交范围、契约、数据归属、用例及风险，不抢做 M1；P1 不接真实模型、云电脑 Bot、tool calling、正式 GUI 或行业正式标准。能力分别标识 IMPLEMENTED_REAL / IMPLEMENTED_SIMULATED / CONTRACT_ONLY / UNAVAILABLE，结果沿用 PASS / FAIL / NOT_RUN / NOT_APPLICABLE / DEFERRED。
 

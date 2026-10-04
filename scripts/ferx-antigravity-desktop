@@ -7,6 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from ferx_sandbox import concurrent_seat_limit, require_start_authorization
+
 root = Path(__file__).resolve().parents[1]
 control = root / ".control"
 workspace = root / "workspaces/antigravity"
@@ -17,14 +19,16 @@ policy = json.loads((control / "policies/antigravity.json").read_text())
 task = json.loads((control / "tasks/antigravity.json").read_text())
 active = task["state"] in {"READY", "ACTIVE"}
 if active:
+    require_start_authorization(control)
+    limit = concurrent_seat_limit(control)
     active_seats = [
         p.stem
         for p in (control / "tasks").glob("*.json")
         if json.loads(p.read_text())["state"] in {"READY", "ACTIVE"}
     ]
-    if len(active_seats) > 2:
+    if len(active_seats) > limit:
         raise SystemExit(
-            "Two implementation lines occupied; commander must fix admission"
+            f"More than {limit} implementation seats admitted; commander must fix admission"
         )
 
 # Disable normal push/sync; deliveries go through the commander's milestone gate.
