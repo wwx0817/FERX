@@ -1,6 +1,6 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-04（Asia/Shanghai），用户已宣布正式开工，公共前置候选、四家独立工作区、实际隔离和P1首批派工已建立。
+最后更新：2026-10-04（Asia/Shanghai），隔离席位登录已发起；GitHub私有远程获用户授权，尚待账号登录与建库核验。
 
 当前实况先读本文件末尾「2026-10-04 正式开工与四席位隔离」。AI开工学习仍为规范依据；此前空目录、未开发和宿主GUI工作入口均为历史记录，不能覆盖新隔离入口。工作区/版本状态须复查实际文件。
 
@@ -234,3 +234,15 @@ grok --cwd '/home/bbj/文档/ChatGPT/FERX工程' inspect
 2026-10-04，按用户“每完成一个里程碑就合并检验”的要求，已创建本聊天每小时heartbeat「FERX里程碑合并检验」，automationId=ferx，ACTIVE。它只在新交付/正式放行/新失败/新的必要用户动作时通知，未变化保持安静；先核对T01/owner_epoch/冻结与独立复核，不能自动越界、购买、复制登录或自批。没有给其他聊天/外部人员发送消息，不新建用户聊天。
 
 合并入口已在专用临时测试仓库实际演练：prepare完成准确候选合并与Linux检查，apply拒绝自审，临时主线及实际工程主线未被改变；merge-gate-smoke.json明确fixture_only，不能计作真实里程碑APPROVED。最终根工程与Grok隔离工作区的统一质量入口均通过16项pytest/ruff/mypy；实际Docker/PG前置与专用账号准入分别记录。
+
+## 2026-10-04 隔离登录与远程备份准备
+
+用户要求开始操作，需要本人操作时告知；允许在GitHub建立远程仓库，如GitHub实际受阻可使用Google云端硬盘。优先建立私有GitHub仓库，仅统领推送，保留本地受控origin；禁止把控制目录、独立工作区、个人凭证、数据库卷和商业PDF快照上传。云盘目前仅为备选，未配置或上传。
+
+- 项目私有GitHub CLI 2.102.0已从官方release安装，发布checksums与release API digest一致；不修改全局Git认证。独立GH_CONFIG_DIR为`.control/github-config`，不挂给AI席位。实际检查尚未登录，已发起设备码授权；尚未创建GitHub仓库、添加云远端或推送。一次性码不写入记忆。
+- Grok、Codex已通过各自沙箱内官方device-auth发起独立登录，等待用户浏览器确认；未复制宿主登录缓存。真实模型/工具/额度和公共独立复核仍NOT_RUN。
+- Antigravity首次真实启动因沙箱没有localhost hosts条目而失败；已只加入沙箱专用只读`/etc/hosts`，实际TUI登录页启动通过。四席位新增本地地址/宿主凭证与控制不可见/非名单HTTPS拒绝/宿主数据库不可达复查PASS，见`localhost-admission-probe.json`。没有挂入宿主DNS配置或扩大厂商域名名单。
+- 已建立并请求打开桌面入口`/home/bbj/桌面/FERX Antigravity 隔离工作区.desktop`，显示名「FERX Antigravity 隔离工作区（只读准入）」；用户在此终端选择Google OAuth，浏览器登录后的授权码只贴回该终端。已通过desktop-file-validate并标记可信。终端创建请求不是登录成功证据。
+- [账号准入与远程备份操作](docs/账号准入与远程备份.md)已建立，私有状态在`.control/evidence/login-admission.json`。修复后16项pytest、ruff、mypy及现有契约检查通过。常见凭证模式与私有路径入Git检查未发现命中，这只是有限检查。
+
+当前仍WAITING_DEPENDENCY，未签READY/APPROVED、未开展模块M0/M1业务开发。后续先核真实登录/模型与工具、Grok对准确新版公共候选的独立报告，再具体T04/两条实现线放行；Claude订阅/CLI仍等待。需要用户的动作是官方浏览器登录与Antigravity终端粘贴授权码，不要求发送密码或令牌。
