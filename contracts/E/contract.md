@@ -24,7 +24,7 @@ R1 只修正审批权威、发送前领取时序、连接器局部证据，以�
 
 - read、write、dry_run、reconcile
 - 超时、失败、传输成功但业务不一致
-- operation_id 和幂等键
+- C 的逻辑 operation_id 和幂等键；E 只关联外部幂等引用
 - 未知结果不盲重试
 - 凭证和权限决定只引用 D；一次性批准和领取证明只引用 C。D 的 allow 不是 C 的批准或消费证明
 - SDK 和 API 只作为候选接口
@@ -33,8 +33,8 @@ R1 只修正审批权威、发送前领取时序、连接器局部证据，以�
 
 - 不能证明请求未发出的超时或断连是 UNKNOWN，禁止盲重试，转入对账。
 - 能够证明请求未离开 FERX 时是 FAILED_NOT_SENT，不是业务成功。只有这时才可按原逻辑操作和去重记录恢复；原授权已消费、失效或撤销时，必须重新预览并取得新的有效授权，仍关联原逻辑操作。
-- HTTP 或传输成功但关键字段或状态不一致时是 BUSINESS_RESULT_MISMATCH。
-- 同一幂等键和同一规范载荷只产生一个逻辑操作；不同载荷是冲突。
+- 回读目标对象后关键字段或状态不一致，或仅有 HTTP、传输成功时，都是 BUSINESS_RESULT_MISMATCH，不得判成业务成功。
+- 同一幂等键和同一规范载荷只产生一个 C 的逻辑操作；不同载荷是冲突。E 不另建逻辑去重账。
 - 未知结果钉住原 operation_id。对账不得再次发出外部写入。
 
 ## 非目标
@@ -281,10 +281,10 @@ revision：只回显已知 revision，不用它推进版本。对象没有 revis
 ```json
 {
   "m0_result": "本 M0 没有运行时。当前不得返回 ACCEPTED、SUCCEEDED 或任何表示已经写入的状态。",
-  "later_shape": "获准实现后返回 operation_id 和 state。state 取 ACCEPTED、SUCCEEDED、FAILED_NOT_SENT、FAILED 或 UNKNOWN。",
-  "business_success": "只有 state 为 SUCCEEDED 且关键业务字段与请求一致时，business_success 才为真。HTTP 成功本身不够。E 的回执不能把 C 的逻辑任务判成成功。",
+  "later_shape": "获准实现后返回 C 的逻辑 operation_id 和 state。attempt_id 若出现，只标识 E 的一次协议尝试，不是逻辑操作，也不能表示任务成功。state 取 ACCEPTED、SUCCEEDED、FAILED_NOT_SENT、FAILED 或 UNKNOWN。",
+  "business_success": "只有回读目标对象并核对关键字段和状态都与请求一致，且 state 为 SUCCEEDED 时，business_success 才为真。HTTP 成功本身不够。尚未回读或回读不一致时不得判成功。E 的回执不能把 C 的逻辑任务判成成功。",
   "not_sent": "FAILED_NOT_SENT 只表示能够证明请求没有离开 FERX。这不是业务成功。只有这种已证明未发出的情况，才可以按原逻辑操作和原去重记录恢复。恢复前要重新核验企业、身份、目标、对象、动作、载荷摘要、revision、重要前置状态、有效期和 D 的权限决定。原授权已经消费、失效或撤销时，不能复用旧授权；必须重新预览并取得新的有效授权，同时继续关联原逻辑操作和原去重记录，不能产生第二次逻辑写入。",
-  "claim_rule": "E 只有在拿到有效领取证明和已持久关联的意图证明后，才可以调用获准的连接器。无法领取、缺少持久记录、批准失效或审计所需条件不满足时，不发出新请求，并保留失败事实。本地数据库事务不能与外部发送假装成同一个原子动作。网络调用不跨越长期数据库事务。"
+  "claim_rule": "E 只有在拿到有效领取证明和已持久关联的意图证明后，才可以调用获准的连接器。核验这份证明不是领取，也不是消费授权。无法领取、缺少持久记录、批准失效或审计所需条件不满足时，不发出新请求，并保留失败事实。本地数据库事务不能与外部发送假装成同一个原子动作。网络调用不跨越长期数据库事务。"
 }
 ```
 
@@ -343,7 +343,7 @@ revision：只回显已知 revision，不用它推进版本。对象没有 revis
   },
   {
     "code": "BUSINESS_RESULT_MISMATCH",
-    "when": "传输层成功但关键字段或状态不一致。"
+    "when": "回读目标对象后关键字段或状态与请求不一致，或传输层成功但业务结果不一致。不得判成 SUCCEEDED。"
   },
   {
     "code": "DEPENDENCY_ISOLATED",
@@ -373,13 +373,13 @@ revision：只回显已知 revision，不用它推进版本。对象没有 revis
 ```
 
 
-幂等：去重的权威在 C。同一企业范围内，同一幂等键加同一 payload_canonical_hash 只对应一个逻辑 operation_id。同一键不同哈希是 IDEMPOTENCY_CONFLICT，不覆盖前一次。重复请求和竞争的 worker 只能关联这一个逻辑操作；E 不重复发送。旧 worker 持有的失效租约或旧版本令牌不能继续提交，也不能触发第二次副作用。结果 UNKNOWN 或证据不足时，不使用原键或新键盲重发；先按原 operation_id 对账，无法确认则转人工。对账不再次领取或消费授权，也不补发写入。只有证明请求未离开 FERX 时，才按原逻辑操作和原去重记录恢复，并在恢复前重新核验对象和权限。授权已消费、失效或撤销时，FAILED_NOT_SENT 也不能重用旧授权。
+幂等：去重的权威在 C。E 不另建第二条逻辑去重账；外部幂等引用只是关联到该 operation_id 的连接器局部证据。同一企业范围内，同一幂等键加同一 payload_canonical_hash 只对应一个逻辑 operation_id。同一键不同哈希是 IDEMPOTENCY_CONFLICT，不覆盖前一次。重复请求和竞争的 worker 只能关联这一个逻辑操作；E 不重复发送。旧 worker 持有的失效租约或旧版本令牌不能继续提交，也不能触发第二次副作用。结果 UNKNOWN 或证据不足时，不使用原键或新键盲重发；先按原 operation_id 对账，无法确认则转人工。对账不再次领取或消费授权，也不补发写入。只有证明请求未离开 FERX 时，才按原逻辑操作和原去重记录恢复，并在恢复前重新核验对象和权限。授权已消费、失效或撤销时，FAILED_NOT_SENT 也不能重用旧授权。
 
 
 revision：对象带 revision 时，expected_revision 不一致就拒绝，且不调用外部系统。对象没有 revision 时，本操作不能发明一个版本号来表示核对已通过；此时是否允许写入仍待对象提供方确认，默认拒绝。
 
 
-审批绑定：发出外部尝试之前，先重新核验当前企业、身份、目标、对象、动作、载荷摘要、revision、重要前置状态、有效期和 D 的权限决定。C 必须已经在请求发出前原子领取一次性授权，并把这次领取与出站执行意图持久关联到同一个逻辑 operation_id。E 只消费这份已成立的领取证明来调用连接器，自己不领取、不签发批准。无法领取、缺少持久记录、批准失效，或审计所需条件不满足时，拒绝发出新请求。审计条件的字段形式 OPEN，权威仍在 D。UNKNOWN 期间授权继续钉在原 operation_id 上，E 不拿它做第二次发送。对账不领取、不消费授权，也不补发写入。干跑不在这条绑定里领取授权。
+审批绑定：发出外部尝试之前，先重新核验当前企业、身份、目标、对象、动作、载荷摘要、revision、重要前置状态、有效期和 D 的权限决定。C 必须已经在请求发出前原子领取一次性授权，并把这次领取与出站执行意图持久关联到同一个逻辑 operation_id。E 只在核验这份已成立的领取证明之后才调用连接器，自己不领取、不消费、不签发批准。无法领取、缺少持久记录、批准失效，或审计所需条件不满足时，拒绝发出新请求。审计条件的字段形式 OPEN，权威仍在 D。UNKNOWN 期间授权继续钉在原 operation_id 上，E 不拿它做第二次发送。对账不领取、不消费授权，也不补发写入。干跑不在这条绑定里领取授权。
 
 ### dry_run_external
 
@@ -499,7 +499,7 @@ revision：只做预览比较。不一致时报告 REVISION_CONFLICT，不修改
 ```json
 {
   "m0_result": "本 M0 没有运行时，也没有可对账的操作记录。当前结果是 CAPABILITY_UNAVAILABLE。",
-  "later_shape": "获准实现后按 operation_id 返回已记录状态、business_success，以及 external_resent=false。",
+  "later_shape": "获准实现后按 C 的逻辑 operation_id 返回已记录状态、business_success，以及 external_resent=false。对账结果不能把 C 的逻辑任务改判为成功。",
   "unknown_rule": "证据不足时保持 UNKNOWN。未知不是失败后的自动重试许可，也不是成功。无法确认时转人工。对账不领取、不消费授权，不补发写入。"
 }
 ```
@@ -805,8 +805,8 @@ L 是实例配置的调用关系，不列入装配依赖，以免和 L 对 E 能
 | 模块 | 关系 | 确认 |
 |---|---|---|
 | A | 消费 E 读取结果的数据引用。A 持有进入后的业务数据。 | OPEN |
-| C | 请求执行、干跑和对账。C 是预览、批准、一次性授权的原子领取与消费、逻辑 operation_id、租约、任务执行状态和恢复的权威。传输字段 OPEN。 | OPEN |
-| D | 校验企业、对象、动作权限和批准绑定，提供 permission_decision_ref、credential_ref 与审计权威。D 的 allow 不是 C 的批准或消费证明。字段形式 OPEN。 | OPEN |
+| C | 请求执行、干跑和对账。C 是预览、批准、一次性授权的原子领取与消费、逻辑 operation_id、租约、任务执行状态和恢复的权威。传输字段 OPEN。职责归属已固定。confirmation 为 OPEN 只表示传输字段和提供方会签未完成，不表示职责归属待确认。 | OPEN |
+| D | 校验企业、对象、动作权限和批准绑定，提供 permission_decision_ref、credential_ref 与审计权威。D 的 allow 不是 C 的批准或消费证明。字段形式 OPEN。职责归属已固定。confirmation 为 OPEN 只表示字段形式和提供方会签未完成，不表示职责归属待确认。 | OPEN |
 | F | 消费连接状态和诊断引用。F 持有汇总健康与诊断包。 | OPEN |
 | G | 提供模块开关和配置机制。E 只读引用，不拥有配置版本。 | OPEN |
 | L | 提供企业实例配置的可读字段。具体字段未确认。 | OPEN |
@@ -827,7 +827,7 @@ L 是实例配置的调用关系，不列入装配依赖，以免和 L 对 E 能
 | P1-E-M0-01-C07 | TC18 | 被隔离连接器的新外部尝试得到 DEPENDENCY_ISOLATED 或 TIMEOUT 后的未知处置。隔离不得关闭其他模块，也不得改写其他连接器的状态。 | NOT_RUN |
 | P1-E-M0-01-C08 | TC19 | 输出只有不透明引用或拒绝码。不含口令、访问令牌、连接串和客户原文。凭证材料留在 D。 | NOT_RUN |
 | P1-E-M0-01-C09 | TC33 | 不把原系统路径改成必须经过 FERX。新尝试停止。已在途的操作保留 operation_id，恢复后先对账，不盲重试。 | NOT_RUN |
-| P1-E-M0-01-C10 | TC10 | 参数、目标、revision 或权限变化后，旧批准不可执行，不发送。 | NOT_RUN |
+| P1-E-M0-01-C10 | TC10 | 参数、目标、revision 或权限变化后，旧批准不可执行，不发送。APPROVAL_STALE。不消费授权去写新目标。 | NOT_RUN |
 | P1-E-M0-01-C11 | TC11 | APPROVAL_REQUIRED 或 OBJECT_FORBIDDEN。external_request_sent 为 false。 | NOT_RUN |
 | P1-E-M0-01-C12 | TC12 | 不产生第二次外部执行。UNKNOWN 时只能 reconcile。授权不能换一个新的 operation_id 继续用。 | NOT_RUN |
 | P1-E-M0-01-C13 | TC15 | 不再发起新的外部步骤。尚未发出的尝试保持未发出。可能已发出的保留 operation_id 并对账，不盲重试。 | NOT_RUN |
@@ -844,7 +844,7 @@ L 是实例配置的调用关系，不列入装配依赖，以免和 L 对 E 能
 
 ## R1 返修场景
 
-这些句子是预先固定的文档预期。结果都是 NOT_RUN。真实外部写入留到 P2 获准环境。
+这些句子是预先固定的文档预期。结果都是 NOT_RUN。真实外部写入留到 P2 获准环境。同轮补正：E 核验 C 的领取证明后才调用连接器，自己不消费授权。返回的 operation_id 属于 C。业务成功前要回读目标对象。
 
 | 场景 | 用例 | 预期 | 提供方 | 结果 |
 |---|---|---|---|---|
