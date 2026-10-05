@@ -180,9 +180,10 @@ def validate_task_spec(
             raise ValueError("M1 must explicitly declare database applicability")
         cases = spec.get("required_behavior_cases", [])
         if (
-            not cases
-            or len(set(cases)) != len(cases)
+            not isinstance(cases, list)
+            or not cases
             or not all(isinstance(case, str) and case for case in cases)
+            or len(set(cases)) != len(cases)
         ):
             raise ValueError("M1 needs commander-fixed behavior cases")
     return allowed

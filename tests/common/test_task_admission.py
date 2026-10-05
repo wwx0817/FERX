@@ -150,6 +150,8 @@ def test_legal_m0_and_m1_exact_scope(admission):
         "prerequisite",
         "database_flag",
         "cases",
+        "cases_string",
+        "cases_dict",
         "shared",
         "other_module",
         "path_traversal",
@@ -176,6 +178,10 @@ def test_reject_wrong_m1_admission(admission, fault):
         spec.pop("requires_database")
     elif fault == "cases":
         spec["required_behavior_cases"] = []
+    elif fault == "cases_string":
+        spec["required_behavior_cases"] = "abc"
+    elif fault == "cases_dict":
+        spec["required_behavior_cases"] = {"case1": "value"}
     elif fault == "shared":
         spec["allowed_paths"].append("src/ferx/shared")
     elif fault == "other_module":

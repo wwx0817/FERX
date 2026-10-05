@@ -22,6 +22,17 @@ def git(workspace, *args):
     ).strip()
 
 
+def classify_namespace_probe(returncode, stderr):
+    """Only a known namespace denial is NOT_RUN; runtime errors are FAIL."""
+    if returncode == 0:
+        return "PASS", 0
+    blocked = (
+        "Creating new namespace failed:" in stderr
+        and any(reason in stderr for reason in ["(ENOSPC)", "Operation not permitted"])
+    ) or "No permissions to create new namespace" in stderr
+    return ("NOT_RUN", 78) if blocked else ("FAIL", 1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--trusted-runtime-root", type=Path, required=True)
@@ -51,18 +62,20 @@ def main():
         capture_output=True,
         check=False,
     )
+    probe_result, probe_exit = classify_namespace_probe(probe.returncode, probe.stderr)
     if probe.returncode:
         print(
             json.dumps(
                 {
-                    "result": "NOT_RUN",
+                    "result": probe_result,
                     "namespace_probe_exit": probe.returncode,
                     "stderr": probe.stderr,
+                    "stdout": probe.stdout,
                     "business_evidence": "NONE",
                 }
             )
         )
-        return 78
+        return probe_exit
     runtime = trusted / ".venv"
     native_python = Path(
         subprocess.check_output(
@@ -112,13 +125,23 @@ def main():
             "src/ferx/bootstrap",
         ]:
             (workspace / name).mkdir(parents=True)
-        for name in [
-            "docs/public/protected.txt",
-            "tests/test_registry.py",
+        common_probes = []
+        for allowed in sorted(module.COMMON_PATHS):
+            name = (
+                allowed + "/scope-probe.txt"
+                if allowed in {"tests/common", "docs/public", "deploy"}
+                else allowed
+            )
+            (workspace / name).parent.mkdir(parents=True, exist_ok=True)
+            (workspace / name).write_text("SYNTHETIC_FILE_MODE_FIXTURE\n")
+            common_probes.append(name)
+        g_probes = [
             "contracts/G/contract.json",
+            "contracts/G/contract.md",
             "docs/modules/G/M0.md",
-            "src/ferx/bootstrap/registry.py",
-        ]:
+        ]
+        protected = ["src/ferx/bootstrap/registry.py", "TASK.md", "BASELINE.json"]
+        for name in [*g_probes, *protected[:-1]]:
             (workspace / name).write_text("SYNTHETIC_FILE_MODE_FIXTURE\n")
         (workspace / ".gitignore").write_text("BASELINE.json\n")
         git(workspace, "init", "-b", "codex/common-m0")
@@ -130,7 +153,7 @@ def main():
         git(workspace, "branch", "codex/g-m0")
         records = {}
         for name, paths in [
-            ("COMMON", ["docs/public", "tests/test_registry.py"]),
+            ("COMMON", sorted(module.COMMON_PATHS)),
             ("G", ["contracts/G", "docs/modules/G"]),
         ]:
             task_id = f"P1-{name}-M0-01"
@@ -156,8 +179,10 @@ def main():
         }
         (control / "policies/codex.json").write_text(json.dumps(policy))
         original_build = module.build
+        build_calls = []
 
         def fixture_build(*arguments):
+            build_calls.append(arguments)
             command = original_build(*arguments)
             # Preserve the selected task's real writable mounts. Only add
             # read-only runtime aliases needed by venv absolute symlinks.
@@ -176,11 +201,12 @@ def main():
         script = r"""
 import json,os,errno,sys
 from pathlib import Path
-write_path=Path(sys.argv[1]);read_only=json.loads(sys.argv[2])
-data=write_path.read_bytes()
-with write_path.open('r+b') as stream:stream.write(data[:1])
-assert write_path.read_bytes()==data
-checks=[{'path':str(write_path),'expected':'WRITE_ALLOWED','result':'PASS'}]
+writable=json.loads(sys.argv[1]);read_only=json.loads(sys.argv[2]);checks=[]
+for name in writable:
+    write_path=Path(name);data=write_path.read_bytes()
+    with write_path.open('r+b') as stream:stream.write(data)
+    assert write_path.read_bytes()==data
+    checks.append({'path':name,'expected':'WRITE_ALLOWED','result':'PASS'})
 for name in read_only:
     try: fd=os.open(name,os.O_WRONLY);os.close(fd)
     except OSError as error:
@@ -190,30 +216,9 @@ for name in read_only:
 print(json.dumps({'task_id':os.environ['FERX_TASK_ID'],'checks':checks,'data_kind':'SYNTHETIC_SCOPE_FIXTURE'}))
 """
         for selected, writable, denied in [
-            (
-                "COMMON",
-                "tests/test_registry.py",
-                [
-                    "contracts/G/contract.json",
-                    "src/ferx/bootstrap/registry.py",
-                    "BASELINE.json",
-                ],
-            ),
-            (
-                "G",
-                "contracts/G/contract.json",
-                [
-                    "docs/public/protected.txt",
-                    "tests/test_registry.py",
-                    "src/ferx/bootstrap/registry.py",
-                    "BASELINE.json",
-                ],
-            ),
-            (
-                "COMMON",
-                "tests/test_registry.py",
-                ["contracts/G/contract.json", "src/ferx/bootstrap/registry.py"],
-            ),
+            ("COMMON", common_probes, [*g_probes, *protected]),
+            ("G", g_probes, [*common_probes, *protected]),
+            ("COMMON", common_probes, [*g_probes, *protected]),
         ]:
             task_id = f"P1-{selected}-M0-01"
             for key, record in records.items():
@@ -236,9 +241,23 @@ print(json.dumps({'task_id':os.environ['FERX_TASK_ID'],'checks':checks,'data_kin
                 )
             )
             module.switch_task("codex", task_id)
+            frozen_id = f"P1-{'G' if selected == 'COMMON' else 'COMMON'}-M0-01"
+            before_calls = len(build_calls)
+            try:
+                module.run(
+                    "codex",
+                    ["python", "-c", "raise AssertionError('FROZEN task started')"],
+                    False,
+                    frozen_id,
+                )
+            except ValueError as error:
+                assert "FROZEN" in str(error)
+            else:
+                raise AssertionError("FROZEN task was admitted")
+            assert len(build_calls) == before_calls
             code = module.run(
                 "codex",
-                ["python", "-c", script, writable, json.dumps(denied)],
+                ["python", "-c", script, json.dumps(writable), json.dumps(denied)],
                 False,
                 task_id,
             )
@@ -249,6 +268,10 @@ print(json.dumps({'task_id':os.environ['FERX_TASK_ID'],'checks':checks,'data_kin
                     "task": task_id,
                     "exit_code": code,
                     "allowed_paths": records[task_id]["allowed_paths"],
+                    "write_probe_count": len(writable),
+                    "denied_probe_count": len(denied),
+                    "frozen_task_id": frozen_id,
+                    "frozen_start_denied_before_build": True,
                 }
             )
     print(

@@ -130,6 +130,18 @@ def verify_review(record, evidence, review, seat, current):
                 review.get(key) == evidence[key],
                 "Independent review version mismatch: " + key,
             )
+    if evidence.get("integrated_behavior_required"):
+        reference = record.get("integrated_module_behavior_evidence")
+        require(
+            isinstance(reference, dict)
+            and bool(reference.get("path"))
+            and bool(reference.get("sha256")),
+            "Missing bound integrated behavior evidence",
+        )
+        require(
+            review.get("integrated_module_behavior_evidence") == reference,
+            "Independent integrated behavior evidence mismatch",
+        )
     require(
         review["decision"] == "APPROVED" and bool(review["evidence"]),
         "Independent review incomplete",

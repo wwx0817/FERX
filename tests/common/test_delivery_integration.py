@@ -509,7 +509,7 @@ def test_changed_m1_composite_tree_requires_integrated_behavior(tmp_path, monkey
     assert evidence["integrated_behavior_required"] is True
     rejected_t04 = approval(delivery, path, evidence, "no-integrated-proof")
     monkeypatch.setattr(sys, "argv", ["gate", "apply", str(rejected_t04)])
-    with pytest.raises(ValueError, match="Missing bound evidence"):
+    with pytest.raises(ValueError, match="Missing bound integrated behavior evidence"):
         gate.main()
     assert git(root, "rev-parse", "HEAD") == target
     synthetic = gate.read_bound_evidence(control, original["module_behavior_evidence"])
@@ -520,6 +520,25 @@ def test_changed_m1_composite_tree_requires_integrated_behavior(tmp_path, monkey
     accepted_t04 = control / "reviews/with-integrated-fixture-T04.json"
     accepted_t04.write_text(json.dumps(reviewed))
     monkeypatch.setattr(sys, "argv", ["gate", "apply", str(accepted_t04)])
+    with pytest.raises(
+        ValueError, match="Independent integrated behavior evidence mismatch"
+    ):
+        gate.main()
+    assert git(root, "rev-parse", "HEAD") == target
+    independent_path = Path(reviewed["independent_review_evidence"])
+    independent = json.loads(independent_path.read_text())
+    independent["integrated_module_behavior_evidence"] = {
+        **reference,
+        "sha256": "0" * 64,
+    }
+    independent_path.write_text(json.dumps(independent))
+    with pytest.raises(
+        ValueError, match="Independent integrated behavior evidence mismatch"
+    ):
+        gate.main()
+    assert git(root, "rev-parse", "HEAD") == target
+    independent["integrated_module_behavior_evidence"] = reference
+    independent_path.write_text(json.dumps(independent))
     gate.main()
     assert git(root, "rev-parse", "HEAD") == evidence["candidate_commit"]
     assert rejected_t04.exists()

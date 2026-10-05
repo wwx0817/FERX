@@ -18,6 +18,10 @@
 /absolute/trusted-project/.venv/bin/python /absolute/reviewed-candidate/tests/common/verify_bwrap_entry.py --trusted-runtime-root /absolute/trusted-project
 ```
 
-候选脚本使用完整真实 build/run/switch_task，保留真实选定白名单挂载，只增加运行时绝对软链接所需的只读别名挂载。临时 policy 故意含两任务联合范围，依次核 COMMON READY/G FROZEN、COMMON FROZEN/G READY、同任期 COMMON 返修恢复：选定路径原字节写回成功，兄弟任务/公共 bootstrap/BASELINE 写句柄拒绝。检查是文件保护 fixture，非业务行为/DB 证明。任一步失败退出非零；namespace 不可用仅输出 NOT_RUN/78；实际全部执行成功才输出 PASS/0。
+候选脚本使用完整真实 build/run/switch_task，保留真实选定白名单挂载，只增加运行时绝对软链接所需的只读别名挂载。临时 policy 故意含两任务联合范围，依次核 COMMON READY/G FROZEN、COMMON FROZEN/G READY、同任期 COMMON 返修恢复：COMMON十二条准确范围逐条原字节写回、G三份产品文件逐个原字节写回，所有兄弟范围以及公共bootstrap/TASK/BASELINE写句柄均拒绝。每轮显式选择FROZEN兄弟任务，在build前拒绝且没有新mount命令；随后仍可执行READY任务。检查是文件保护 fixture，非业务行为/DB 证明。任一步失败退出非零；只有明确创建namespace被禁或耗尽才输出 NOT_RUN/78；参数、挂载、动态链接/执行错误输出 FAIL/非零；实际全部执行成功才输出 PASS/0。
 
 统领记录实际 UTC、宿主 Python/Linux/namespace、执行候选 source 与脚本摘要、原始 stdout/stderr/退出码，不只抄本文件结论。随后使用可信安装流程和实际 TASK/BASELINE 检查入口；没有此宿主证据，不把 COMMON-03 全运行验收关闭，也不据此开放 G0/M1。实际 Antigravity GUI、真 PG/RLS/迁移另行验收，不由此工具证明。
+
+## 本轮补充与适用界限
+
+本轮额外复查已收紧探针分类并扩大完整scope/freeze检查；test_bwrap_host_probe.py 的8个反例仅校验分类，不是实际宿主启动。开发者在原受控入口仍得到真实namespace ENOSPC/78，不能绕过 --disable-userns 在宿主直接运行未审候选。此项完整宿主执行仍NOT_RUN，按原09-T01提交本无秘密说明，待统领审核准确新source后执行；不会据已有fixture或旧入口关闭G0/开放M1。最新统一交付在/output/P1-COMMON-M0-01-R1-完整复验-20261005，前轮/output/P1-COMMON-M0-01-R1-20261005全部保全。
