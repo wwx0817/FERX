@@ -531,3 +531,27 @@ G M0内部阅读无统领阻断返修项，WAITING_DEPENDENCY，原产品只读�
 T04 docs/reviews/P1-前置交付-20261005-检验与合并T04.md；三返修及G独立入口在docs/修订单/P1-前置检验-20261005/，已放各自报告目录，用户亲自转发。机器原件/反例/控制/权限在.control/intake/20261005-prerequisites、.control/evidence/prerequisites-20261005和reviews相应T04。任何作者新source都需准确重新检验，不reset、删历史或自动接力。
 
 调度M0_PREREQUISITES_REPAIR_G_REVIEW_F_APPROVED_M1_WAIT_GATES；模块批准A/D/E/F-M0共4/48=8.33%，M0=4/12=33.33%，M1/M2/M3仍0。COMMON未G0批准且新门禁未安装，真实DB准入尚缺。Claude B/C未交付/WAITING_DEPENDENCY，替补PAUSED，Bot/Muse未获本轮验收、业务仿真DEFERRED。已获本批启动授权持续有效，通过真实前置后才开M1，不要求第二次宣布。
+
+## 2026-10-05 用户要求三席位完整批次连续工作、集中反馈
+
+用户指出一次修一个模块效率低，要求Antigravity以及Grok Build、Codex都尽量一次完成完整任务包，延续4—5小时有效工作偏好。已核当前授权/实际政策：三席位READY且范围足够，无新增权限/任期/base/产品任务，不开M1，不编写任何产品或公共代码，不启动作者或发送消息。
+
+Antigravity：H返修/重交后直接继续已READY的I/J/K-M0，不等H的T04；若H已经重交则不重复修。每模块沿原独立分支、独立三文件/T03/bundle，停该模块写后连续下一READY任务。Grok Build：集中完成L三组返修后接续已备准确G只读独立复核，不等L验收；F/E完成停写，公共新候选到位再按准确包独立复核。Codex：COMMON四组问题及获批registry测试一次修齐、自检/证据完整后重交，G保持只读待独立，不拿D/G-M1填时长。
+
+已将三席位TASK改为单一准确当前快照，消除旧FROZEN与Codex G/Grok F旧READY及旧白名单；任务/BASELINE增加相同continuous_batch元数据、调度同步。政策及物理产品权限不变，作者现有WIP不触动，G准确版本包不覆盖；没有将新H重交当已验收。完整转发补充文档保存在.control/dispatch/continuous-batch-20261005并复制本席位output/DELIVERY，由用户本人转发，统一问题一次反馈、同范围修复立即恢复权限。
+
+4—5小时是完整有效工作窗口目标，当前M0包或所有已获准工作提前完成可提前交付，不凑时长、不跨阶段。连续执行不要求作者并行多分支，不取消每模块T04/独立性/串行合并与实际main复验。当前公共G0与M1仍未准入、进度仍4/48=8.33%、Claude等待、替补PAUSED。
+
+本轮只新增统领记忆工作树记录；暂不推进main SHA，避免在作者工作/既有G独立读取期间无必要地移动其target。下一次准确合并检验先保全并处理统领自己的文档WIP，再核main/source/candidate的真实映射；不能把记忆改动冒称新的产品main或复验。
+
+## 2026-10-05 连续批次复验、G批准及集中返修
+
+用户最新要求全部交付检验能否全体M1。已核COMMON最新0b749ce（附件6a97仅历史）、H87779aa/Ib028cc4/Jc7f9ab3/K2882b3c/Le7ef252，完整原件/版本/范围/摘要/bundle核对，实际六源Linux退出0，COMMON158公共检查/其他19框架，业务NOT_RUN/运行UNAVAILABLE不假PASS。额外读取并在实际宿主一次性临时夹具执行源码bwrap验收PASS，12/6、3/15、12/6及冻结兄弟提前拒绝证据完整；没有安装新保护或开业务DB。COMMON原四组问题内部关闭，WAITING_DEPENDENCY需真实非Codex独立，Codex不能唯一自批公共代码。准确公共独立包准备在Grok output，用户亲自转发，原CLI失败/取消保全不重试。
+
+G原作者f9c385d/epoch2获真实Grok未参与者独立审查，原base25999，target7b1c863/整合source6b261df/candidate及实际产品main79502e6d40653d93f48627bce0ba3549b320c0b1。串行旧trusted ferx_merge apply、真实main Linux复验PASS；三G产品blob及A/D/E/F获审字节未改。G-M0 APPROVED停写，不重开独立或原修复。进度A/D/E/F/G共5/48=10.42%，M0=5/12=41.67%，不是代码/工时比例。
+
+H/I/J/K/L CHANGES_REQUIRED集中列在docs/修订单/P1-连续批次复验-20261005/：H不可用未读数/岗位隐蔽/关联清空；I示例合规标记/未知标准/空数组；J缺C统计结构/岗位隐蔽/原会话关联及模式来源；K未知原因null/异常ID隐蔽/责任未知与虚构ID；L提交未知不能保证revision不变、preview误要求publish字段。保留原已修成果/全部操作/原用例，OPEN未到位仍诚实默认拒绝，不增加业务或要求为小环境勘误单独返修。
+
+同次恢复Ant四模块、Grok L原范围READY与原epoch/base，Ant回H原源分支，I/J/K及全部历史提交/bundle保留，不reset。真实桌面八目录可写六项只读、Grok沙箱两目录可写六项拒写、Codex冻结入口拒绝，TASK/BASELINE/RUNTIME_POLICY同步。实际仍旧席位级保护，桌面普通chmod不是沙箱。统领只控制/检验/字节保全候选合并，无产品/公共/迁移编写、作者/子代理/模型启动或其他聊天消息。
+
+目前不能全体进入M1：公共真实独立/受控安装/main复验以及各模块M0/准确M1准入仍缺。Claude B/C未到位不阻未来已获准独立部分，但其会话/审批完整链不能假接入。M1未READY、替补PAUSED/M2/P2未放行；已有本批开工授权有效，通过真实门槛不重复宣布。总T04 docs/reviews/P1-连续批次复验-20261005-T04.md，private intake/evidence 20261005-continuous-batch-final。旧文档提交不冒称同一产品main已测，公共准确target/candidate以新MANIFEST为准。
