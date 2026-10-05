@@ -100,7 +100,7 @@
     "type": "integer|null",
     "required": true,
     "nullable": true,
-    "caller_input": "调用者只声明当前值。创建时必须是 null。更新时必须等于 expected_revision。不得填写服务端将要分配的新值。",
+    "caller_input": "调用者只声明当前值。创建时必须是 null。更新时必须等于 expected_revision。不得填写服务端将要分配的新值。与 expected_revision 不一致是 VALIDATION_FAILED，先于 CAS。",
     "server_assigns": "创建成功后服务端写成 1。更新成功后服务端写成 expected_revision+1。",
     "missing_key": "缺键是 VALIDATION_FAILED，不是 null。",
     "empty_string": "VALIDATION_FAILED。",
@@ -603,14 +603,14 @@
       "type": "integer|null",
       "required": true,
       "nullable": true,
-      "rule": "创建不要求旧 revision。更新必须等于当前 revision。"
+      "rule": "键必须存在。缺键是 VALIDATION_FAILED，不是省略。空串是 VALIDATION_FAILED。create 为 true 时值必须是 null；其他值是 VALIDATION_FAILED。create 为 false 时值必须是正整数并等于已存储的当前 revision；null、零或负数是 VALIDATION_FAILED，与已存储当前值不一致是 STALE_REVISION，不覆盖。档案内 revision 与本字段不一致是 VALIDATION_FAILED，先于对已存储值的 CAS。"
     },
     "profile": "完整 profile_schema。",
     "approval_ref": {
       "type": "string|null",
       "required": true,
       "nullable": true,
-      "rule": "发布必填。空值是 APPROVAL_REJECTED。字段形式 OPEN-L-C-APPROVAL。"
+      "rule": "键缺失、null 和空串都是 APPROVAL_REJECTED，不是省略，也不是发布许可。过期、企业、目标或 revision 不一致同样是 APPROVAL_REJECTED。字段形式仍是 OPEN-L-C-APPROVAL。"
     }
   },
   "output": {
@@ -713,7 +713,7 @@
     "mode": "TENANT_OPERATION_REQUEST_KEY",
     "scope": "可信 tenant_id + publish_instance_profile + request_key",
     "order": [
-      "先核现时 D 权限",
+      "先按共享求值顺序处理未认证、企业隔离、现时 D 权限、模块关闭和端口缺失；这些拒绝不回放旧成功正文",
       "再查原键",
       "只有结果库明确确认该键不存在的新请求，才进入当前 CAS 和批准"
     ],
@@ -727,7 +727,7 @@
   "revision": {
     "mode": "COMPARE_AND_SWAP",
     "create": "成功后服务端把 revision 写成 1。调用者请求里的 revision 必须是 null。",
-    "update": "成功后服务端把 revision 写成 expected_revision+1。请求里的 revision 必须等于 expected_revision，不得提前填写新值。",
+    "update": "成功后服务端把 revision 写成 expected_revision+1。请求里的 revision 必须等于 expected_revision，不得提前填写新值。两者不一致是 VALIDATION_FAILED，先于 CAS。",
     "stale": "expected_revision 与当前值不一致则 STALE_REVISION，不覆盖。",
     "authority": "企业档案正文、实例值和不可变版本归 L。G 只保存机制、模块开关和对 L 版本的引用。见 OPEN-L-G-PORT。"
   },
@@ -1002,7 +1002,7 @@
     "official_expectation": "同幂等键同载荷重复提交只产生一个逻辑操作；不同载荷为冲突",
     "preconditions": "同一企业、同一 request_key。",
     "action": "publish_instance_profile",
-    "expected": "先核现时权限。同摘要的已确认结果不产生第二修订，也不再次消费批准。不同载荷 IDEMPOTENCY_CONFLICT。OUTCOME_UNKNOWN、OUTCOME_PENDING 和 NO_RECORD_YET 都不是换新键重做的许可。新键不绕过 expected_revision。",
+    "expected": "先按共享求值顺序处理未认证、企业隔离、现时权限、模块关闭和端口缺失，这些拒绝不回放旧成功。然后查原键。同摘要的已确认结果不产生第二修订，也不再次消费批准。不同载荷 IDEMPOTENCY_CONFLICT。OUTCOME_UNKNOWN、OUTCOME_PENDING 和 NO_RECORD_YET 都不是换新键重做的许可。新键不绕过 expected_revision。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   },
@@ -1088,9 +1088,9 @@
     "cites": "本任务补充，不是新的官方 TC",
     "applicability": "适用。",
     "official_expectation": "缺键、null 和空串不能混成同一种省略",
-    "preconditions": "tenant_claim、get 的 profile_id，或发布档案里的 revision。",
+    "preconditions": "tenant_claim、读取用的 profile_id、档案 revision、expected_revision 或 approval_ref。",
     "action": "get_instance_profile；publish_instance_profile",
-    "expected": "键缺失才走省略规则。null 和空串是 VALIDATION_FAILED。发布请求里的 revision 只能是创建时的 null 或更新时的当前值。服务端成功后才写成 1 或 expected_revision+1。调用者不生成新版本。",
+    "expected": "tenant_claim 和读取用的 profile_id：只有键缺失才走省略规则，null 和空串是 VALIDATION_FAILED。档案 revision 与 expected_revision 的缺键、空串，以及不该出现的 null，都是 VALIDATION_FAILED，不是省略。创建时这两个值必须是 null；更新时必须等于已存储的当前 revision。两者互相不一致是 VALIDATION_FAILED。与已存储当前值不一致是 STALE_REVISION。服务端成功后才写成 1 或 expected_revision+1。调用者不生成新版本。approval_ref 的缺键、null 和空串是 APPROVAL_REJECTED。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   },
