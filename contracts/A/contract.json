@@ -1,0 +1,488 @@
+{
+  "module_id": "A",
+  "contract_version": "0.1.0-proposed",
+  "status": "DRAFT",
+  "phase": "P1",
+  "task_id": "P1-A-M0-01",
+  "owner_epoch": 1,
+  "requirements": [1, 2, 5, 27, 55, 76],
+  "scope": {
+    "description": "模块A：数据源登记、资料资产元数据与血缘、只读查询、企业知识检索入口边界、A自有资产备份清单的M0候选契约",
+    "inclusions": [
+      "数据源登记与资料资产导入的元数据、请求去重和目标唯一性规则",
+      "只读查询的结果状态与错误判别（合法无记录、未接入、关闭、缺配置、依赖不可用、能力未实现、来源异常、超时）",
+      "基于D可信上下文与对象归属解析的企业/对象/动作权限边界与隐蔽原则",
+      "企业知识检索(RAG)只读入口边界（P1检索能力UNAVAILABLE）",
+      "A自有系统表的一致性备份清单（只读），交F保存/恢复"
+    ],
+    "runtime": "本M0没有运行时。所有操作当前调用结果均为CAPABILITY_UNAVAILABLE；契约候选不等于模拟器或实现已运行。"
+  },
+  "non_goals": [
+    "连接真实行业数据源、ERP/MES/WMS或客户系统；选定真实连接协议",
+    "建立数据库表、迁移、导入器、内容存储、索引或备份表；生成仿真业务数据",
+    "接入真实模型/向量检索引擎",
+    "执行备份保存、恢复、清理或系统重置（F编排）；列出其他模块拥有的资产或G/L拥有的配置值",
+    "代替D签发身份/权限/审计，代替C签发审批或消费授权，代替E建立连接器会话",
+    "自动导入Bot/Muse公开候选资料包；接收ENTERPRISE_PRIVATE真实客户资料",
+    "原需求57（REMOVED）；H/I/J/K、M1及修改公共格式/检查脚本"
+  ],
+  "shared_semantics": {
+    "trusted_context": "企业(tenant_id)、执行主体(principal_id)只取自D verify_identity产生的可信上下文。请求中的enterprise_id只是声明：与可信企业不一致时拒绝（PERMISSION_DENIED，不写入、不返回对象正文），不能用来构造身份或提升到平台范围。",
+    "object_resolution": "A自行解析source_id、asset_id、parent_asset_id的实际所属企业与当前revision，再交D authorize_action判定；不信任请求自报归属。解析端口对D的公开形式见OPEN-A-02/OPEN-D-02。",
+    "error_envelope": {
+      "fields": "code（必填）/reason（可空，仅VALIDATION_FAILED、CAPABILITY_UNAVAILABLE、DEPENDENCY_UNAVAILABLE使用）/dependency（可空，D|G|L|E）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "rules": "错误响应不含data、results或他企业任何标识/存在信息；retryable不授予业务重试权，写入结果未知必须先按原request_id核对。",
+      "vocabulary_source": "错误码与已批准D/E M0候选（main 91e55f3）词汇对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/IDEMPOTENCY_CONFLICT/RESOURCE_LIMIT_EXCEEDED/AUDIT_UNAVAILABLE取自D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT/RESULT_UNKNOWN取自E。对应关系是否被D/E接受仍OPEN（Q07）。"
+    },
+    "evaluation_order": [
+      "1 输入大小/格式：RESOURCE_LIMIT_EXCEEDED 或 VALIDATION_FAILED（无写入）",
+      "2 可信身份：无可信上下文UNAUTHENTICATED；D身份端口不可用DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "3 模块开关(G)：A关闭MODULE_DISABLED；G端口不可用DEPENDENCY_UNAVAILABLE(dependency=G)",
+      "4 企业实例配置(L)：该企业无A所需配置CONFIG_MISSING；L端口不可用DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "5 能力实现：本操作无获准实现CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
+      "6 对象归属与权限：对象不存在或属他企业RESOURCE_NOT_VISIBLE（两者响应相同）；D判DENY为PERMISSION_DENIED；D判UNAVAILABLE为DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "7 执行：见outcome_matrix"
+    ],
+    "outcome_matrix": [
+      {"situation": "有权、合法、无记录", "applies_to": ["fetch_data", "search_knowledge"], "carrier": "status", "value": "NO_RECORD", "data": "fetch_data: data=null, lineage_id=null, revision=null；search_knowledge: results=[]", "is_success": "否（明确空状态，不是业务结论）"},
+      {"situation": "数据源连接器未接入（E返回CONNECTOR_NOT_CONNECTED或状态NOT_CONNECTED）", "applies_to": ["fetch_data"], "carrier": "status", "value": "NOT_CONNECTED", "data": "data=null, lineage_id=null, revision=null", "is_success": "否（明确不可用状态，不回退模拟数据）"},
+      {"situation": "命中记录", "applies_to": ["fetch_data", "search_knowledge"], "carrier": "status", "value": "FOUND", "data": "fetch_data: data为object且lineage_id、revision非空；search_knowledge: results非空", "is_success": "是"},
+      {"situation": "模块A关闭", "applies_to": ["ALL"], "carrier": "error", "value": "MODULE_DISABLED", "data": "无", "is_success": "否"},
+      {"situation": "L中该企业缺A所需实例配置", "applies_to": ["ALL"], "carrier": "error", "value": "CONFIG_MISSING", "data": "无", "is_success": "否"},
+      {"situation": "D/G/L/E端口不可用或判定UNAVAILABLE", "applies_to": ["ALL（E仅fetch_data）"], "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "data": "无；dependency标明D/G/L/E", "is_success": "否（默认拒绝）"},
+      {"situation": "能力未获准实现（本M0全部操作）", "applies_to": ["ALL"], "carrier": "error", "value": "CAPABILITY_UNAVAILABLE", "data": "无", "is_success": "否"},
+      {"situation": "来源/连接器返回错误（非超时、非未接入）", "applies_to": ["fetch_data"], "carrier": "error", "value": "SOURCE_ERROR", "data": "无", "is_success": "否"},
+      {"situation": "只读查询超时", "applies_to": ["fetch_data", "search_knowledge", "prepare_backup_manifest"], "carrier": "error", "value": "TIMEOUT", "data": "无；不得返回空数组/null数据冒充NO_RECORD", "is_success": "否"},
+      {"situation": "写入可能已生效但结果丢失", "applies_to": ["register_source", "import_asset"], "carrier": "error", "value": "RESULT_UNKNOWN", "data": "无；按原request_id核对，不换新键", "is_success": "未知"},
+      {"situation": "D审计不可写", "applies_to": ["register_source", "import_asset"], "carrier": "error", "value": "AUDIT_UNAVAILABLE", "data": "无；不执行新写入", "is_success": "否"}
+    ],
+    "e_read_mapping": "fetch_data经E read_external读取时：NO_RECORDS→status NO_RECORD；CONNECTOR_NOT_CONNECTED→status NOT_CONNECTED；MODULE_DISABLED/CONFIG_MISSING/CAPABILITY_UNAVAILABLE/DEPENDENCY_ISOLATED→DEPENDENCY_UNAVAILABLE(dependency=E, reason=E原码)；TIMEOUT/RESULT_UNKNOWN（读）→TIMEOUT；TENANT_FORBIDDEN/OBJECT_FORBIDDEN→RESOURCE_NOT_VISIBLE；其他错误→SOURCE_ERROR。映射待E确认（OPEN-A-04）。",
+    "write_request_rules": {
+      "request_id": "UUIDv4字符串，register_source与import_asset必填；缺失/null/格式错误VALIDATION_FAILED(reason=REQUEST_ID_INVALID)，不写业务状态。一次逻辑请求保持同一request_id；独立的新请求用新request_id。",
+      "key_scope": "(可信tenant_id, operation, request_id)定位请求记录。不同企业的相同request_id属于不同命名空间，互不可见、不共享结果；客户端UUID本身不授予任何访问。",
+      "canonical_payload_digest": "SHA-256，覆盖可信tenant_id、发起principal_id、operation、规范化目标（register_source: 规范化source_name；import_asset: source_id与完整来源元组）及全部业务字段；不含request_id、trace_id与enterprise_id声明。规范化编码OPEN-A-08（与OPEN-D-04对齐），未协定前写入不启用。",
+      "request_record": "绑定key_scope、payload_digest、实际目标引用(source_id或asset_id)、结果与状态(PENDING/COMPLETED/FAILED/UNKNOWN)；保存期限OPEN-A-06，未决记录默认不清理。",
+      "replay": "每次（含重放）先按可信上下文复验身份、企业、目标对象归属与动作权限（D authorize_action），再读同scope请求记录：同键同摘要返回原结果（result_kind=REPLAYED，原目标引用、原revision），不产生第二个逻辑目标；同键异摘要IDEMPOTENCY_CONFLICT，不覆盖原记录；当前权限已撤销则PERMISSION_DENIED或RESOURCE_NOT_VISIBLE，不回放原成功正文。",
+      "unknown_result": "客户端收到RESULT_UNKNOWN或超时后，只能用原request_id与原载荷重交：记录COMPLETED则回放；PENDING/UNKNOWN则继续返回RESULT_UNKNOWN；记录不存在（请求未到达）才作为首次请求执行。不得换新request_id重做，因此不产生新的逻辑请求。",
+      "side_effect": "两种写入都创建一个新的逻辑目标（分配ID、revision=1、追加审计），属于有写入副作用的操作；都不修改已有数据源或资产。M0没有更新/覆盖操作，创建时expected_revision不适用（无既有目标版本）；后续若增加更新操作须另行要求expected_revision。"
+    },
+    "bounds": "JSON请求体默认上限1MiB（沿用主规范技术初始值，与D一致），超限RESOURCE_LIMIT_EXCEEDED；各字段长度上限与速率限制OPEN-A-05，未固定前入口按严格默认拒绝超长输入。",
+    "logging": "日志/诊断只记录code、trace_id、对象ID与摘要；不记录口令、令牌、连接串、请求原文、资产内容或origin_reference中的查询参数（只记其SHA-256摘要）。"
+  },
+  "operations": [
+    {
+      "name": "register_source",
+      "purpose": "登记一个数据源逻辑目标",
+      "input": {
+        "request_id": {"type": "string(UUIDv4)", "required": true, "nullable": false, "rule": "见shared_semantics.write_request_rules.request_id"},
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，须等于可信tenant_id，否则PERMISSION_DENIED"},
+        "source_name": {"type": "string", "required": true, "nullable": false, "rule": "去首尾空白后非空；不得含控制字符、'/'、'\\'或'..'（VALIDATION_FAILED, reason=METADATA_INVALID）；不作为文件路径或存储键使用"},
+        "connector_type": {"type": "string", "required": true, "nullable": false, "rule": "引用E连接器声明的类型；格式与E的connector_id关联OPEN-A-04"},
+        "classification_type": {"type": "string", "enum": ["PUBLIC_REFERENCE", "SYNTHETIC", "ENTERPRISE_PRIVATE"], "required": true, "nullable": false, "rule": "PUBLIC_REFERENCE须能引用公开出处；SYNTHETIC为合成样例；ENTERPRISE_PRIVATE在P1不启用，返回CAPABILITY_UNAVAILABLE(reason=CLASSIFICATION_NOT_ENABLED)，不写入"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["CREATED", "REPLAYED"]},
+        "source_id": {"type": "string(UUIDv4)", "nullable": false, "rule": "A生成"},
+        "revision": {"type": "integer", "nullable": false, "rule": "新目标为1；REPLAYED回显原值"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "DUPLICATE_SOURCE", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN"],
+      "permissions": {
+        "caller": "可信上下文中的用户或获准服务身份",
+        "object": "可信tenant_id下的数据源集合（尚无具体对象）",
+        "action": "a.source.register（动作词汇待D登记，OPEN-A-02）",
+        "decision": "D authorize_action为ALLOW才执行；DENY为PERMISSION_DENIED；UNAVAILABLE为DEPENDENCY_UNAVAILABLE；声明企业不一致直接拒绝"
+      },
+      "idempotency": {
+        "mode": "REQUIRED",
+        "key_scope": "(可信tenant_id, register_source, request_id)",
+        "target_uniqueness": "(可信tenant_id, 规范化source_name)；新request_id命中已存在名称返回DUPLICATE_SOURCE，不创建第二个数据源、不返回既有source_id",
+        "replay_and_unknown": "见shared_semantics.write_request_rules.replay与unknown_result"
+      },
+      "revision": {"mode": "CREATE_ONLY", "reason": "创建新目标，无既有版本，expected_revision不适用；输出revision=1"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "P1只允许PUBLIC_REFERENCE/SYNTHETIC登记，不涉及真实客户资料或外部写入；ENTERPRISE_PRIVATE不启用。A不签发或免除审批。"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "import_asset",
+      "purpose": "在已登记数据源下不可变追加一份资料资产元数据及其血缘",
+      "input": {
+        "request_id": {"type": "string(UUIDv4)", "required": true, "nullable": false, "rule": "见shared_semantics.write_request_rules.request_id"},
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，须等于可信tenant_id"},
+        "source_id": {"type": "string(UUIDv4)", "required": true, "nullable": false, "rule": "A解析归属；不存在或属他企业RESOURCE_NOT_VISIBLE"},
+        "classification_claim": {"type": "string", "required": false, "nullable": false, "rule": "可省略。资产分类始终继承数据源的classification_type；若提供且不一致VALIDATION_FAILED(reason=CLASSIFICATION_CONFLICT)，不能借此改变分类或归属"},
+        "asset_metadata": {
+          "origin_reference": {"type": "string", "required": true, "nullable": false, "rule": "采集出处引用（公开文档标识/URL或合成样例说明）；A不访问、不作为文件路径；缺失VALIDATION_FAILED(reason=METADATA_MISSING)"},
+          "origin_time": {"type": "string(RFC3339 UTC)", "required": true, "nullable": false, "rule": "采集时间；缺失METADATA_MISSING；格式错误或晚于可信时钟METADATA_INVALID"},
+          "original_version": {"type": "string", "required": true, "nullable": false, "rule": "来源提供的原始版本；缺失METADATA_MISSING"},
+          "processed_version": {"type": "string|null", "required": true, "nullable": true, "rule": "键必须出现：null表示未经处理的原始资料，字符串表示处理后版本；键缺失按METADATA_MISSING拒绝，不把缺省当作null"},
+          "checksum": {"type": "string", "required": true, "nullable": false, "rule": "小写十六进制，长度须符合算法（sha256为64）；缺失METADATA_MISSING，格式错误METADATA_INVALID"},
+          "checksum_algorithm": {"type": "string", "enum": ["sha256"], "required": true, "nullable": false, "rule": "其他值VALIDATION_FAILED(reason=CHECKSUM_ALGORITHM_UNSUPPORTED)"},
+          "parent_asset_id": {"type": "string(UUIDv4)|null", "required": true, "nullable": true, "rule": "键必须出现：null表示在FERX内无父资产（血缘起点为origin_reference）；非null时A解析归属，不存在与属他企业均返回RESOURCE_NOT_VISIBLE(field=parent_asset_id)，响应相同；同企业但D拒绝为PERMISSION_DENIED"}
+        },
+        "content": {"rule": "M0不接收资产内容或文件；内容传输通道与存储OPEN-A-03。因此checksum为声明值，A不能声称已校验内容"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["CREATED", "REPLAYED"]},
+        "asset_id": {"type": "string(UUIDv4)", "nullable": false},
+        "lineage_id": {"type": "string(UUIDv4)", "nullable": false, "rule": "关联parent_asset_id或origin_reference"},
+        "classification_type": {"type": "string", "nullable": false, "rule": "继承自数据源"},
+        "checksum_state": {"type": "string", "enum": ["DECLARED_UNVERIFIED"], "rule": "内容通道协定前只能是声明未校验，不得表述为内容已校验"},
+        "revision": {"type": "integer", "nullable": false, "rule": "新资产为1；REPLAYED回显原值"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "DUPLICATE_ASSET", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN"],
+      "permissions": {
+        "caller": "可信上下文中的用户或获准服务身份",
+        "object": "source_id指向的数据源及（若有）parent_asset_id指向的资产，归属均由A解析",
+        "action": "a.asset.import（对source_id）；引用父资产另需a.asset.read（对parent_asset_id）",
+        "decision": "两项判定均为ALLOW才执行；任一不可见/拒绝/不可用即按evaluation_order第6步拒绝，不写入"
+      },
+      "idempotency": {
+        "mode": "REQUIRED",
+        "key_scope": "(可信tenant_id, import_asset, request_id)",
+        "target_uniqueness": "(可信tenant_id, source_id, checksum_algorithm, checksum, origin_reference, original_version, processed_version)。同一内容在不同合法出处或处理版本下是不同目标，可独立创建；新request_id命中完全相同的元组返回DUPLICATE_ASSET，不创建第二份",
+        "replay_and_unknown": "见shared_semantics.write_request_rules.replay与unknown_result"
+      },
+      "revision": {"mode": "CREATE_ONLY", "reason": "不可变追加；不提供在既有asset_id上的覆盖更新，因此旧revision覆盖场景不适用，expected_revision不适用；新版本资料以新资产登记并通过parent_asset_id关联"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "需审批的情形是导入真实客户资料（ENTERPRISE_PRIVATE），P1不启用；PUBLIC_REFERENCE/SYNTHETIC导入不触发审批。若以后启用：批准权威为C，D validate_approval_binding校验当前权限与绑定并审计，A不签发、不免除；规则未协定前该类导入保持不启用（OPEN-A-09）。"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "fetch_data",
+      "purpose": "只读查询某数据源下的单份资产数据",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，须等于可信tenant_id"},
+        "source_id": {"type": "string(UUIDv4)", "required": true, "nullable": false},
+        "query": {"type": "object", "required": true, "nullable": false, "rule": "定位单份资产（asset_id或来源内定位条件）；空条件不得解释为导出全部；列表/分页查询不在M0"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD", "NOT_CONNECTED"], "nullable": false},
+        "data": {"type": "object|null", "nullable": true, "rule": "仅FOUND时为object；NO_RECORD与NOT_CONNECTED时为null"},
+        "lineage_id": {"type": "string|null", "nullable": true, "rule": "仅FOUND时非空"},
+        "revision": {"type": "integer|null", "nullable": true, "rule": "返回资产的实际revision；仅FOUND时非空，不编造版本"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "SOURCE_ERROR", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文中的用户或获准服务身份（I/K等调用方同样适用）",
+        "object": "source_id及命中资产，归属由A解析",
+        "action": "a.asset.read",
+        "decision": "D ALLOW才查询；跨企业与不存在同为RESOURCE_NOT_VISIBLE，不泄露存在性"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读无业务写入，不使用请求记录"},
+      "revision": {"mode": "ECHO_KNOWN", "reason": "只回显资产已知revision，不推进版本，不适用写并发前提"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读，不创建或消费C的授权"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "search_knowledge",
+      "purpose": "企业知识检索的只读入口边界（P1检索能力UNAVAILABLE）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，须等于可信tenant_id"},
+        "query_text": {"type": "string", "required": true, "nullable": false, "rule": "非空；长度上限OPEN-A-05"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"], "nullable": false},
+        "results": {"type": "array", "nullable": false, "rule": "NO_RECORD时为[]；FOUND时每项含asset_id与lineage_id引用，仅限可信企业"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文中的用户或获准服务身份（B为预期调用方）",
+        "object": "可信企业的知识索引",
+        "action": "a.knowledge.search；结果交给B等调用方前是否需D evaluate_data_release见OPEN-A-10",
+        "decision": "D ALLOW才检索；结果只含可信企业对象"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "检索不修改对象"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "prepare_backup_manifest",
+      "purpose": "生成A自有系统表的一致性备份清单（只读），交F保存与恢复",
+      "input": {
+        "scope_kind": {"type": "string", "enum": ["ENTERPRISE", "PLATFORM"], "required": true, "nullable": false},
+        "enterprise_id": {"type": "string|null", "required": true, "nullable": true, "rule": "ENTERPRISE时须等于可信tenant_id；PLATFORM时为null，平台范围只能来自服务端独立验证的平台管理上下文（platform_scope_ref），填企业ID不能提升"}
+      },
+      "output": {
+        "manifest_id": {"type": "string(UUIDv4)", "rule": "标识本次读取结果；A不持久保存清单"},
+        "scope": {"scope_kind": "ENTERPRISE|PLATFORM", "scope_id": "可信tenant_id或platform_scope_ref"},
+        "snapshot": {
+          "snapshot_id": "一致性读视图标识，由快照机制提供（OPEN-A-07）",
+          "snapshot_source": "所用一致性机制的名称与版本（OPEN-A-07）",
+          "snapshot_time": "仅供参考的UTC时间；单独不能证明各条目来自同一版本",
+          "config_revision_ref": "生成时A所用G/L配置版本引用（配置值本身由G/L各自提供备份）"
+        },
+        "entries": {
+          "type": "array",
+          "item": {
+            "asset_ref": "A内资产引用",
+            "asset_class": "DATA_SOURCE | ASSET_METADATA | LINEAGE | KNOWLEDGE_INDEX_META",
+            "scope_kind": "ENTERPRISE | PLATFORM",
+            "scope_id": "条目实际归属",
+            "revision": "正整数，实际修订号",
+            "checksum": "条目内容摘要",
+            "checksum_algorithm": "sha256",
+            "location_ref": "获准的不透明定位引用，不是文件路径；格式OPEN-A-07",
+            "rebuildable": "布尔；KNOWLEDGE_INDEX_META为true（可由资产重建）"
+          },
+          "required_item_fields": ["asset_ref", "asset_class", "scope_kind", "scope_id", "revision", "checksum", "checksum_algorithm", "location_ref", "rebuildable"]
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "UNAUTHENTICATED", "PERMISSION_DENIED", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "SNAPSHOT_INCONSISTENT", "MANIFEST_INCOMPLETE", "TIMEOUT"],
+      "error_rules": {
+        "SNAPSHOT_INCONSISTENT": "无法在同一一致性读视图下取得全部条目时返回，不输出部分清单；仅有时间戳不能替代",
+        "MANIFEST_INCOMPLETE": "任一条目缺revision/checksum/location_ref时返回，不输出部分清单冒充完整"
+      },
+      "permissions": {
+        "caller": "F备份编排服务身份或获准管理身份",
+        "object": "ENTERPRISE：可信企业内A资产；PLATFORM：A平台级资产",
+        "action": "a.backup.manifest",
+        "decision": "D ALLOW才生成；企业身份请求PLATFORM为PERMISSION_DENIED"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读快照，无业务写入；每次调用产生新的manifest_id与snapshot_id"},
+      "revision": {"mode": "ECHO_KNOWN", "reason": "回显各条目实际revision，不推进版本"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读；实际保存/恢复由F编排，恢复是否需审批由F/C定义"},
+      "responsibility": "A只列A自有资产；其他模块资产由各自归属方提供；G/L配置值由G/L提供；保存、恢复、清理由F编排。原需求27的P1系统表/配置备份责任由此分担，不延期到P2。",
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    }
+  ],
+  "data_ownership": [
+    {"asset": "a_data_sources", "owner": "A", "kind": "候选表（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "register_source创建（revision=1）；M0无更新、停用或删除操作；停用/保留期OPEN-A-06", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "a_assets", "owner": "A", "kind": "候选表（未建）", "tenant_scope": "继承数据源tenant", "lifecycle": "import_asset不可变追加；新版本为新资产并以parent_asset_id关联；M0无删除；保留期OPEN-A-06", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "a_lineage_records", "owner": "A", "kind": "候选表（未建）", "tenant_scope": "继承资产tenant；不得跨企业关联", "lifecycle": "随import_asset追加，只追加不修改；保留期不短于对应资产，具体OPEN-A-06", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "a_knowledge_index", "owner": "A", "kind": "候选派生索引（未建）", "tenant_scope": "按tenant分区", "lifecycle": "由资产派生、可重建；资产变化后重建；P1检索UNAVAILABLE，不建索引", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "a_backup_metadata", "owner": "A（仅读取结果）", "kind": "不建表", "tenant_scope": "清单scope", "lifecycle": "prepare_backup_manifest每次即时生成并返回，A不持久保存；保存与留存由F负责", "m0_status": "CONTRACT_ONLY"},
+    {"asset": "请求去重记录", "owner": "A", "kind": "候选记录（未建）", "tenant_scope": "(tenant_id, operation, request_id)", "lifecycle": "写入时创建；保存期OPEN-A-06；未决记录不清理", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "身份、权限决定、审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "A只引用", "m0_status": "A不持有"},
+    {"asset": "连接器声明、会话与连接证据", "owner": "E", "kind": "外部权威", "tenant_scope": "E定义", "lifecycle": "A只经E端口读取", "m0_status": "A不持有"},
+    {"asset": "备份文件、恢复执行", "owner": "F", "kind": "外部权威", "tenant_scope": "F定义", "lifecycle": "A只提供清单", "m0_status": "A不持有"}
+  ],
+  "dependency_semantics": "dependencies列出A装配时需要注入其端口的提供方。任一端口未注入时A仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝），不是硬启动依赖；运行期调用关系写在providers.runtime_use与consumers中。",
+  "dependencies": ["D", "G", "L", "E"],
+  "providers": [
+    {
+      "module": "D",
+      "direction": "A调用D",
+      "load_need": "注入verify_identity、authorize_action、append_audit端口",
+      "runtime_use": "每次请求（含重放）建立可信上下文并判定对象/动作权限；写入及关键拒绝追加审计；search_knowledge结果出域判定待定(OPEN-A-10)",
+      "missing_effect": "全部操作DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "owner": "D模块提供方（当前席位Codex）",
+      "reference": "D M0候选已获批（main 91e55f3，approval_scope为M0文档），D自身dependencies为[]",
+      "status": "OPEN",
+      "open_condition": "D确认A的动作词汇与A对象归属解析端口（OPEN-A-02/OPEN-D-02），双方核对错误码映射"
+    },
+    {
+      "module": "G",
+      "direction": "A读取G",
+      "load_need": "注入模块开关与配置机制的只读快照端口",
+      "runtime_use": "每次请求判断A是否启用并取得config_revision_ref",
+      "missing_effect": "全部操作DEPENDENCY_UNAVAILABLE(dependency=G)；不能判断启用即视为不可用",
+      "owner": "G模块提供方（当前席位Codex）",
+      "reference": "G M0契约在本工作区不可得",
+      "status": "OPEN",
+      "open_condition": "G契约提交后核对开关/配置端口与初始化顺序"
+    },
+    {
+      "module": "L",
+      "direction": "A读取L",
+      "load_need": "注入企业实例配置只读端口",
+      "runtime_use": "取得该企业是否启用A及数据源相关配置；缺配置返回CONFIG_MISSING",
+      "missing_effect": "端口缺失或不可用DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "owner": "L模块提供方（当前席位Grok）",
+      "reference": "L M0契约在本工作区不可得",
+      "status": "OPEN",
+      "open_condition": "L契约提交后核对实例配置字段"
+    },
+    {
+      "module": "E",
+      "direction": "A调用E",
+      "load_need": "注入read_external与get_connection_status端口",
+      "runtime_use": "仅fetch_data经E读取外部来源，按shared_semantics.e_read_mapping映射结果",
+      "missing_effect": "仅fetch_data返回DEPENDENCY_UNAVAILABLE(dependency=E)；其他操作不受影响",
+      "owner": "E模块提供方（当前席位Grok）",
+      "reference": "E M0候选已获批（main 91e55f3），E dependencies为[D,G]，E consumers列有A（OPEN）",
+      "status": "OPEN",
+      "open_condition": "E确认connector引用格式与读结果映射（OPEN-A-04）"
+    }
+  ],
+  "dependency_graph_status": "未确认。已知D=[]、E=[D,G]，A→D、A→E→D/G之间无环；G、L契约不可得，完整图无环检查NOT_RUN。本工作区check_contracts只检查到A（B—L均缺失），其通过不证明无环。",
+  "consumers": [
+    {"module": "B", "direction": "B调用A", "usage": "search_knowledge", "owner": "B模块（当前席位Claude，未到位）", "status": "OPEN"},
+    {"module": "I", "direction": "I调用A", "usage": "fetch_data只读引用数据源与资产字段", "owner": "I模块（Antigravity排队，未开放）", "status": "OPEN"},
+    {"module": "K", "direction": "K调用A", "usage": "fetch_data返回的lineage_id追溯；专用血缘查询不在M0（OPEN-A-10）", "owner": "K模块（Antigravity排队，未开放）", "status": "OPEN"},
+    {"module": "F", "direction": "F调用A", "usage": "prepare_backup_manifest", "owner": "F模块（当前席位Grok）", "status": "OPEN"},
+    {"module": "D", "direction": "D调用A", "usage": "解析A对象的归属与revision（OPEN-D-02要求的资源解析端口；本M0不新增该操作）", "owner": "D模块（当前席位Codex）", "status": "OPEN"}
+  ],
+  "capabilities": [
+    {"id": "source_registration", "requirements": [1], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "asset_metadata_import", "requirements": [1, 2], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "lineage_tracking", "requirements": [5], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "query_outcome_semantics", "requirements": [1], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "knowledge_search_boundary", "requirements": [55], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "backup_manifest", "requirements": [27, 76], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "real_industry_source_connection", "requirements": [1], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_APPLICABLE", "note": "P2/E范围"}
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "P1-A-M0-01-C01", "cites": "TC01",
+      "official_expectation": "无数据/未接入时返回明确空状态，不能生成真实业务结论",
+      "applicability": "适用：fetch_data、search_knowledge",
+      "preconditions": "可信企业tenant_synthetic_a，D ALLOW；数据源已登记但无匹配资产，或其连接器未接入",
+      "action": "fetch_data / search_knowledge",
+      "expected": "无记录：status=NO_RECORD，data=null，lineage_id=null，revision=null（search_knowledge为results=[]）；未接入：status=NOT_CONNECTED，data=null，lineage_id=null，revision=null。二者不同，均不是业务结论，不回退模拟数据；超时为TIMEOUT错误而不是NO_RECORD",
+      "later_verification": "后续经统领批准的P1 A实现里程碑（M1及以后，当前未放行）",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-A-M0-01-C02", "cites": "TC02",
+      "official_expectation": "企业A的用户直接引用企业B对象ID，被拒绝且无数据泄露",
+      "applicability": "适用：所有接收source_id/asset_id/parent_asset_id的操作",
+      "preconditions": "可信企业tenant_synthetic_a，引用tenant_synthetic_b的source_id、asset_id或parent_asset_id；另有一个不存在的ID作对照",
+      "action": "fetch_data / import_asset",
+      "expected": "两种情况均返回RESOURCE_NOT_VISIBLE，响应结构与字段完全相同，不含B的任何字段或存在信息；不写入",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-A-M0-01-C03", "cites": "TC04",
+      "official_expectation": "缓存、文件、任务、会话、审计和导出均不串企业",
+      "applicability": "按项：缓存—M0无缓存，NOT_APPLICABLE，启用时键须含tenant；文件—M0不接收文件（OPEN-A-03），NOT_APPLICABLE；任务—A无异步任务/worker，NOT_APPLICABLE；会话—A不持有会话，身份由D提供，NOT_APPLICABLE；审计—适用，A经D append_audit以可信tenant记录；导出—适用，prepare_backup_manifest仅输出可信scope内条目；另：请求去重记录与血缘按tenant隔离，适用",
+      "preconditions": "两个合成企业tenant_synthetic_a/b各有数据源与资产；相同request_id在两企业各提交一次",
+      "action": "import_asset、prepare_backup_manifest、查看各自审计引用",
+      "expected": "审计事件tenant与可信上下文一致；清单只含本scope条目；同request_id互不回放；血缘不跨企业关联",
+      "later_verification": "同C01；未启用项在启用该能力的里程碑重新判定",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-A-M0-01-C04", "cites": "TC06",
+      "official_expectation": "关闭模块或缺配置时明确拒绝，不静默启用模拟成功",
+      "applicability": "适用：全部操作",
+      "preconditions": "情形1：G中A关闭；情形2：L中该企业无A配置；情形3：G或L端口不可用",
+      "action": "任一操作",
+      "expected": "情形1 MODULE_DISABLED；情形2 CONFIG_MISSING；情形3 DEPENDENCY_UNAVAILABLE(dependency=G或L)。三者不同，均不写入、不返回模拟成功或NO_RECORD",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-A-M0-01-C05", "cites": "TC19",
+      "official_expectation": "日志/诊断包不含密码、令牌及未经许可完整客户原文",
+      "applicability": "适用：全部操作的日志、错误与诊断",
+      "preconditions": "请求origin_reference含查询参数；某次请求因VALIDATION_FAILED被拒",
+      "action": "检查日志、错误响应与交给F的诊断引用",
+      "expected": "只含code、trace_id、对象ID与摘要；origin_reference只记摘要；无口令、令牌、连接串、请求原文或资产内容",
+      "later_verification": "同C01；秘密扫描工具本M0未运行",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-A-M0-01-C06", "cites": "TC23",
+      "official_expectation": "危险文件、路径穿越、过量请求或超限载荷被限制且有诊断",
+      "applicability": "按项：危险文件—M0不接收文件，NOT_APPLICABLE，内容通道启用时须先定类型白名单、大小与扫描（OPEN-A-03）；路径穿越—适用，source_name拒绝控制字符、'/'、'\\'、'..'，任何输入不作为文件路径，location_ref为不透明引用；超限载荷—适用，请求体默认1MiB上限；过量请求—速率限制OPEN-A-05",
+      "preconditions": "source_name为'../x'；请求体超过1MiB；字段超长",
+      "action": "register_source / import_asset",
+      "expected": "路径类名称VALIDATION_FAILED(reason=METADATA_INVALID)；超限RESOURCE_LIMIT_EXCEEDED；均不写入，诊断含code与trace_id且不回显载荷；具体字段与速率数值未定时入口按严格默认拒绝",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-01", "cites": "TC07", "kind": "任务内负例（非新增官方编号）",
+      "preconditions": "同企业、同request_id、同规范化载荷提交register_source两次",
+      "expected": "第一次CREATED，第二次REPLAYED并返回同一source_id与revision=1；只有一个数据源",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-02", "cites": "TC07", "kind": "任务内负例",
+      "preconditions": "同企业、同request_id，第二次改变source_name或分类",
+      "expected": "IDEMPOTENCY_CONFLICT；原记录不变，不创建新目标",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-03", "cites": "TC02/TC07", "kind": "任务内负例",
+      "preconditions": "企业A与企业B恰好使用相同request_id各自提交",
+      "expected": "两次各自按本企业命名空间处理；B永远得不到A的结果或ID",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-04", "cites": "无", "kind": "任务内负例",
+      "preconditions": "同企业新request_id登记已存在的source_name",
+      "expected": "DUPLICATE_SOURCE；不创建第二个数据源，不返回既有source_id",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-05", "cites": "TC07", "kind": "任务内负例",
+      "preconditions": "首次请求成功后，调用者的a.source.register或a.asset.import权限被撤销，再以同键同载荷重交",
+      "expected": "PERMISSION_DENIED（对象已不可见时RESOURCE_NOT_VISIBLE）；不回放原成功正文",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-06", "cites": "无", "kind": "任务内负例（第二次独立导入）",
+      "preconditions": "同一source_id下，以新request_id导入相同checksum的资料：情形1 origin_reference或processed_version不同；情形2 来源元组完全相同",
+      "expected": "情形1 CREATED新asset_id；情形2 DUPLICATE_ASSET，不创建第二份",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-07", "cites": "TC13", "kind": "任务内负例",
+      "preconditions": "import_asset提交后客户端得到RESULT_UNKNOWN",
+      "expected": "客户端以原request_id与原载荷重交：记录COMPLETED则REPLAYED，PENDING/UNKNOWN则仍RESULT_UNKNOWN；不得换新request_id，不产生第二个逻辑请求",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-08", "cites": "TC09（NOT_APPLICABLE说明）", "kind": "任务内负例",
+      "preconditions": "客户端试图带expected_revision或既有asset_id覆盖资产",
+      "expected": "契约无覆盖输入，未知字段VALIDATION_FAILED；资产不可变追加，旧revision覆盖场景对M0操作不适用，理由是没有就地更新操作",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-09", "cites": "无", "kind": "任务内负例（元数据）",
+      "preconditions": "分别缺origin_reference；processed_version键缺失；checksum_algorithm=md5；classification_claim与数据源不一致",
+      "expected": "依次VALIDATION_FAILED(METADATA_MISSING / METADATA_MISSING / CHECKSUM_ALGORITHM_UNSUPPORTED / CLASSIFICATION_CONFLICT)；均不创建资产，不报告导入成功",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-10", "cites": "TC02", "kind": "任务内负例（血缘）",
+      "preconditions": "parent_asset_id分别为他企业资产与不存在的ID",
+      "expected": "均为RESOURCE_NOT_VISIBLE(field=parent_asset_id)，响应相同；不写入",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-11", "cites": "TC21（清单前提）", "kind": "任务内负例（备份清单）",
+      "preconditions": "情形1 某条目缺revision；情形2 无法取得一致读视图；情形3 企业身份请求PLATFORM范围",
+      "expected": "情形1 MANIFEST_INCOMPLETE；情形2 SNAPSHOT_INCONSISTENT；情形3 PERMISSION_DENIED；均不输出部分清单",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "A-NEG-12", "cites": "TC01/TC06", "kind": "任务内负例（结果判别）",
+      "preconditions": "同一fetch_data查询依次置于：有权无记录、未接入、A关闭、L缺配置、D不可用、超时",
+      "expected": "依次status NO_RECORD、status NOT_CONNECTED、MODULE_DISABLED、CONFIG_MISSING、DEPENDENCY_UNAVAILABLE(dependency=D)、TIMEOUT；六者互不相同",
+      "result": "NOT_RUN"
+    }
+  ],
+  "open_questions": [
+    {"id": "OPEN-A-01", "providers": ["D", "G", "L", "E", "bootstrap"], "question": "A装配时端口注入顺序与完整依赖图是否无环", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
+    {"id": "OPEN-A-02", "providers": ["D", "A"], "question": "A动作词汇（a.source.register等）登记，以及A对象归属/revision解析端口形式（对应OPEN-D-02）", "default_until_resolved": "未登记动作由D拒绝；入口不启用", "status": "OPEN"},
+    {"id": "OPEN-A-03", "providers": ["A", "F", "D"], "question": "资产内容传输通道、存储位置、文件类型白名单与内容校验", "default_until_resolved": "不接收内容或文件；checksum_state仅DECLARED_UNVERIFIED", "status": "OPEN"},
+    {"id": "OPEN-A-04", "providers": ["E", "A"], "question": "connector_type与E connector_id关联格式，以及e_read_mapping是否被E接受", "default_until_resolved": "fetch_data不启用", "status": "OPEN"},
+    {"id": "OPEN-A-05", "providers": ["A", "G"], "question": "各字段长度上限与速率限制数值", "default_until_resolved": "入口按严格默认拒绝超长输入；请求体1MiB", "status": "OPEN"},
+    {"id": "OPEN-A-06", "providers": ["A", "D", "F"], "question": "数据源停用、资产/血缘/去重记录保存期与清理规则（关联OPEN-D-07）", "default_until_resolved": "不清理；未决请求记录保留", "status": "OPEN"},
+    {"id": "OPEN-A-07", "providers": ["A", "F"], "question": "一致性快照机制、snapshot_id来源与location_ref格式", "default_until_resolved": "prepare_backup_manifest返回SNAPSHOT_INCONSISTENT或CAPABILITY_UNAVAILABLE", "status": "OPEN"},
+    {"id": "OPEN-A-08", "providers": ["A", "D", "C"], "question": "规范化载荷摘要编码（与OPEN-D-04对齐）", "default_until_resolved": "写入不启用", "status": "OPEN"},
+    {"id": "OPEN-A-09", "providers": ["C", "D", "A"], "question": "若以后导入真实客户资料，审批触发条件与绑定载荷", "default_until_resolved": "ENTERPRISE_PRIVATE不启用", "status": "OPEN"},
+    {"id": "OPEN-A-10", "providers": ["B", "I", "K", "D"], "question": "B检索结果是否需D evaluate_data_release；I字段引用格式；K是否需要专用血缘查询", "default_until_resolved": "search_knowledge UNAVAILABLE；不新增操作", "status": "OPEN"}
+  ],
+  "review_status": {
+    "author_static_check": "见DELIVERY交付记录",
+    "q07_provider_consumer_confirmation": "NOT_RUN / OPEN",
+    "independent_review": "NOT_RUN",
+    "candidate_linux_merge": "NOT_RUN（作者未执行；由统领执行）",
+    "actual_main_recheck": "NOT_RUN",
+    "T04": "NOT_RUN"
+  }
+}
