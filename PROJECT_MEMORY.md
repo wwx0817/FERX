@@ -589,3 +589,17 @@ Ant旧bundle HEAD头由新门禁拒绝后，核实际原作者任务分支确实
 当前M0_APPROVED九模块A/D/E/F/G/H/I/K/L，节点9/48=18.75%、M0 9/12=75%，非代码工时比例；B/C等待Claude，J返修，M1/M2/M3零。Grok/Codex本批完成产品FROZEN/write_paths空，无新复核或修复任务；Ant只J原范围。控制/scheduling/TASK/BASELINE同步，不因定时器开M1。总T04 docs/reviews/P1-M0最终返修复验-20261005-T04.md，private intake/evidence 20261005-M0-final-repair。统领仅权限/检验/受控原字节合并，不写产品/公共/迁移，不启动作者/子代理/CLI模型或发消息，用户亲自发J修订单。
 
 Bot/Muse辅助持续30天和有条件限定仿真试制、合法采集v2.1最新要求不回退，原辅助记忆WIP已按准确字节暂存/恢复并保留恢复stash，仅自己PROJECT_MEMORY，没动作者WIP或称数据库独立验收。最后实际产品main ada31e9，后续统领文档/备份提交SHA另记，不冒称同产品SHA运行检查。
+
+## 2026-10-06 J-R2复验与原范围R3、M1继续等待用户
+
+用户要求“Antigravity完成了，你看看能到m1了吗，到了就等我指令”。本聊天仅交付检验/权限/候选准备，未写产品/公共/迁移代码、未启动作者/模型/子代理或发其他聊天消息。M1仍WAITING_USER_EXPLICIT_M1_START_AFTER_CHECKS，不能沿旧通过前置自动开权；用户亲自转发修订单。
+
+准确J原base25999b40ed577e3c28ea8dd833314f3c3447dddc/epoch1，R1起点29494fce9e88b3018501d3389258c01112cee644，R2实际作者source cb86d3cbd6471704059a69499967b2205190f0ab，原分支codex/kickoff-20261005/antigravity/j-m0。作者T03停写、真实锁空闲/工作树干净、三文件/bundle/祖先/SHA核对通过。原bundle SHA 1c5e4ff4e73bebe34ef3a5a037c869df56b68e0cd936060ffe4dcf15faed1b3a；报告source_commit填R1，head_commit/bundle/真实分支才是R2，原件保全，归一化wrapper如实映射，不伪改作者报告。原HEAD bundle另以核准实际作者分支/source导出明确标识的coordinator包，原双摘要保全，模块字节没改。
+
+现有可信ferx_merge.py prepare，target24b9944591d6f7cd98da7f6e1bc4644c2b2799d7，candidate/integrated c5b9fd165061d37c5ec9d77eca321ee826efae65，Linux实际ruff/mypy/158公共夹具/契约静态退出0。统领未参与J，独立实际内容意见CHANGES_REQUIRED；没有apply，J未合入，actual_main新增产品复验NOT_RUN。六操作/六需求/十四原用例/九OPEN保留，业务NOT_RUN/运行UNAVAILABLE/能力CONTRACT_ONLY，不以公共测试或模板PASS冒充运行。
+
+原会话状态/绑定null与岗位隐蔽已关闭，模板绕过已移除；集中三组R3：get_department_progress的统计status枚举/approval_tasks单count与三count/status_snapshot统计与健康不同；get_agent_profile.mode的JSON三枚举与MD四枚举不同；L端口缺失在字段规则CONFIG_MISSING但共享/provider/OPEN是DEPENDENCY_UNAVAILABLE。前两组R1已存在，统领上一轮漏查完整输出字段，此轮集中列齐并承担覆盖不足，不称作者本次新回退；本次以现有JSON结构为基准对齐三文件，不加业务/接口。报告轮次/source键/旧检查引用/环境措辞顺手勘误，未记历史时间UNKNOWN，不为低影响元数据再单独轮次。
+
+集中单docs/修订单/P1-J-M0-R2复验-20261006/01-Antigravity-J接口一致性集中返修.md及Ant DELIVERY副本；T04 docs/reviews/P1-J-M0-R2-20261006-T04.md，私有intake/evidence 20261006-J-R2及机器T04/独立文件。确认需修同次恢复原J范围READY，不等再宣布，同epoch/base/分支/WIP；TASK/BASELINE的per_task_records与task_records已同步，policy仅contracts/J/docs/modules/J；实际两目录可写、A/H/I/K/根配置/TASK/BASELINE/源码拒写，J准确R2/tree不变。桌面普通chmod非OS安全沙箱，仍席位锁，检验须作者停写。
+
+进度仍九模块A/D/E/F/G/H/I/K/L获批，9/48=18.75%、M0 9/12=75%，非代码工时比例；B/C等待Claude，M1/M2/M3零、替补PAUSED。Codex/Grok本批完成FROZEN/write_paths空；COMMON公共开发G0已批准/安装，业务DEV PG/RLS/单迁移未准入，不重开旧独立。最后实际已验产品main仍ada31e9a713f191aa1fb52d4a3652c1c7d7518a5，之后仅统领文档/备份SHA不当产品复验。Bot/Muse30天持续辅助/有条件限定SYNTHETIC和合法采集v2.1保持，未本轮云检查或启动。

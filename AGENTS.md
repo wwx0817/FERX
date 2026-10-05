@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，最终返修复验）：M0_COMMON_HIKL_APPROVED_J_R2_READY_M1_WAIT_USER。A/D/E/F/G/H/I/K/L九模块M0 APPROVED，最后实际产品main=ada31e9a713f191aa1fb52d4a3652c1c7d7518a5，实际Linux复验PASS，节点9/48=18.75%。COMMON作者0b749ce/epoch2获真实Grok独立，公共候选/实际main eb245cc4已受控合入，新任务级工具已安装且真实冻结/只读/J选择检查PASS；公共开发G0批准不等于业务DB/RLS/迁移已准入。Ant仅J-R2 CHANGES_REQUIRED同次原范围READY，epoch1/base25999/J原source29494fc及历史保全，其他完成模块只读，Codex/Grok完成FROZEN。先读docs/reviews/P1-M0最终返修复验-20261005-T04.md及docs/修订单/P1-M0最终复验-20261005/01-Antigravity-J最后三项返修.md。用户最新明确验完等本人开始M1指令，覆盖旧通过前置自动准入安排；M1未READY不自动开，Claude B/C等待、替补PAUSED。统领不写产品/公共/迁移代码、不启动作者/模型或消息，用户亲自转发。桌面普通chmod非OS沙箱，任务准入已可选择，仍席位锁并须停写后检验。
+当前执行快照（2026-10-06，J-R2复验）：M0_NINE_APPROVED_J_R3_READY_M1_WAIT_USER。A/D/E/F/G/H/I/K/L九模块M0 APPROVED，节点9/48=18.75%；J作者cb86d3c/epoch1/base25999，候选c5b9fd16静态及158公共检查PASS，但统计字段/Agent模式跨JSON与MD不同、L端口缺失错误码矛盾，CHANGES_REQUIRED且未apply。原J白名单同次R3 READY，真实正反权限通过，原提交/报告/bundle保全；用户亲发集中修订单，统领不代写产品或启动作者。先读docs/reviews/P1-J-M0-R2-20261006-T04.md和docs/修订单/P1-J-M0-R2复验-20261006/01-Antigravity-J接口一致性集中返修.md，再核实际TASK/BASELINE/控制。COMMON公共开发G0已批准安装，实际业务PG/RLS/单迁移未准入；Codex/Grok完成FROZEN，Claude B/C等待，替补PAUSED。最新用户明确检验后等本人M1指令，M1未READY，不自动放权。统领仅权限/检验/受控合并，不写任何产品/公共/迁移代码、不启动模型/作者/子代理或消息；桌面普通chmod非OS沙箱。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
