@@ -4,6 +4,8 @@
 任务 P1-D-M0-01；owner_epoch=2；基线 5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71。
 本文件与 contract.json 对应同一候选设计。所有操作 CONTRACT_ONLY，运行行为 NOT_RUN；业务服务、持久化、RLS和秘密解析 UNAVAILABLE。没有T04批准。
 
+R1局部返修：保留原被审提交7ad71ec518b065f955861f8ec8757b84589fdbfa，追加修正审计entity_id、身份VERIFIED枚举与管理请求幂等键；版本仍0.1.0-proposed/DRAFT/P1，三文件候选及全部运行NOT_RUN。原T04为CHANGES_REQUIRED，R1等待新T04。
+
 ## 范围与原需求
 
 | 原编号 | 名称 | P1范围 | 后续边界 |
@@ -48,15 +50,16 @@
 - principal_kind：USER | SERVICE；Agent/Bot产品身份本轮只保留边界，未启用
 - security_resource_kind：ENTERPRISE_BINDING | USER | SERVICE；企业安全绑定本身不冒充可登录主体
 - mutation：CREATE | PATCH | REVOKE；CREATE返回D生成UUIDv4；PATCH/REVOKE必须定位现存同企业UUID并带revision
-- create_ref：新建的企业内有界逻辑请求引用，用于幂等canonical_target；不是身份或业务授权
+- create_ref：仅CREATE必填的企业内有界非空逻辑目标引用；绑定canonical_target，不是请求幂等键、身份或业务授权；同一创建重试同时复用create_ref与idempotency_key；PATCH/REVOKE不提供create_ref，用现存UUID定位目标。
 - opaque_ref：受限非空字符串，仅引用；secret_ref具体编码仍OPEN-D-05，不以任意URL表示凭证
 - digest：规范化载荷/审批绑定的SHA-256十六进制摘要；规范化算法与C确认OPEN-D-04，摘要不是访问凭证
 - action：版本化动作词汇的有界字符串；未注册动作拒绝；词汇与资源端口OPEN-D-02
-- audit_event：event_id/event_type/tenant_id/object_id/occurred_at/schema_version/trace_id/correlation_id/actor/action/结果及受限payload；业务对象实体ID属生产方
-- decision：ALLOW/DENY/UNAVAILABLE或专门VERIFY/VALID枚举；DENY是完整检查后的拒绝，UNAVAILABLE表示不能可靠完成检查，一律不许执行
+- audit_event：event_id/event_type/tenant_id/entity_id/occurred_at/schema_version/trace_id/correlation_id/actor/action/result/payload；可空关联字段attempt_ref/preview_ref/approval_ref/versions/parameter_digest/before_digest/after_digest。entity_id字段必填，类型UUIDv4|null；无已解析实体时为null，不伪造ID，不把未验证客户端ID当可信实体。非null时由实体所属模块可信端口/获准生产者确认实体与tenant归属；D只持审计引用。本候选审计不另设object/object_id别名；resource_context.object_id仍为权限资源字段。
+- decision：verify_identity只在身份验证成功时输出VERIFIED，失败走IDENTITY_INVALID/UNAUTHENTICATED/DEPENDENCY_UNAVAILABLE等错误，不输出VERIFY或VALID；validate_approval_binding与validate_secret_reference输出VALID/INVALID/UNAVAILABLE；authorize_action与evaluate_data_release输出ALLOW/DENY/UNAVAILABLE。各枚举不可互换；VERIFIED/VALID不授予业务权限、C批准/授权消费或执行许可，ALLOW也不表示已批准/已执行；DENY/INVALID/UNAVAILABLE均不许新执行。DENY为完整权限检查后的拒绝，UNAVAILABLE为不能可靠完成检查，不能用空数据假成功。
 - grants：企业/部门/对象/字段/动作范围数组；不能授予平台范围或超出可授予集合；最终具体schema仍OPEN-D-02
+- idempotency_key：UUIDv4字符串，revise_security_principal与revise_role_grants的input必填，CREATE/PATCH/REVOKE均要求；缺失/null/格式错误为VALIDATION_FAILED（422），且不写业务状态。一次逻辑请求保持同键，同对象后续独立修改用新键；不含秘密、不授予权限。
 
-身份/权限/绑定校验：成功验证返回类型化决策；策略拒绝为DENY/INVALID且映射对应403/404/412/422；依赖/能力不可用为UNAVAILABLE且映射503/422。外部HTTP不返回200+ALLOW掩盖错误；当前仅候选内部端口。
+verify_identity成功仅输出VERIFIED，身份不合法/未认证/依赖缺失走明确错误；审批绑定/秘密引用为VALID/INVALID/UNAVAILABLE，权限/出域为ALLOW/DENY/UNAVAILABLE；不是枚举别名。拒绝/无效映射操作对应403/404/412/422，依赖/能力不可用映射503/422；外部HTTP不返回200+ALLOW掩盖错误；所有成功决策均不表示C已批准、授权已消费或业务已执行。当前仅候选内部端口。
 校验的“无业务写入”不排除受控安全审计。需要记录的关键拒绝/管理/审批/出域由端口产生同trace受限审计，事件责任/事务协议OPEN-D-03；拒绝审计失败仍拒绝访问并告警，不可提升为ALLOW。
 
 ## 公开操作（内部类型端口提案）
@@ -75,7 +78,7 @@
 
 输出：
 - trusted_context：验证通过产生上方限定字段；来源为D认证入口
-- decision：VERIFIED；此结果不包含业务操作许可
+- decision：VERIFIED；仅表示身份验证成功，不包含业务操作权限、C批准/授权消费或执行许可
 
 错误：IDENTITY_INVALID, UNAUTHENTICATED, DEPENDENCY_UNAVAILABLE, RESOURCE_LIMIT_EXCEEDED。
 权限：{"caller": "获准服务端认证入口", "object": "身份材料和企业安全绑定", "action": "identity.verify；无可信材料默认拒绝"}。
@@ -92,10 +95,11 @@
 - trusted_context：现时可验证管理身份
 - principal_ref：resource_kind=ENTERPRISE_BINDING/USER/SERVICE；CREATE不接受外部指定内部ID，返回D生成UUIDv4；PATCH/REVOKE用现存同企业UUID。企业安全绑定不冒充登录主体
 - patch：白名单身份状态/企业绑定字段；不接受权限角色的批量赋值，不包含密码/密钥值
-- expected_revision：更新必填；新建按唯一约束/幂等
+- expected_revision：CREATE为空；PATCH/REVOKE必填当前正整数revision；新键提交缺失428、过期412；已完成同键同载荷重交按重放规则返回原结果
 - change_ref：获批变更证据引用；起始平台身份准入OPEN-D-01
 - mutation：CREATE | PATCH | REVOKE；非白名单字段拒绝；新建expected_revision为空，修改/撤销必填
-- create_ref：仅CREATE必填；企业内逻辑请求引用，作为新建幂等目标；更新/撤销不用此引用代替现存UUID
+- create_ref：仅CREATE必填的企业内有界非空逻辑目标引用；绑定canonical_target，不是请求幂等键、身份或业务授权；同一创建重试同时复用create_ref与idempotency_key；PATCH/REVOKE不提供create_ref，用现存UUID定位目标。
+- idempotency_key：UUIDv4字符串，revise_security_principal与revise_role_grants的input必填，CREATE/PATCH/REVOKE均要求；缺失/null/格式错误为VALIDATION_FAILED（422），且不写业务状态。一次逻辑请求保持同键，同对象后续独立修改用新键；不含秘密、不授予权限。
 
 输出：
 - principal_ref：同企业安全记录引用
@@ -104,8 +108,8 @@
 
 错误：UNAUTHENTICATED, PERMISSION_DENIED, RESOURCE_NOT_VISIBLE, IDEMPOTENCY_CONFLICT, PRECONDITION_REQUIRED, REVISION_CONFLICT, AUDIT_UNAVAILABLE, VALIDATION_FAILED。
 权限：{"caller": "有相应security.principal.manage范围的管理身份；无万能账号", "object": "当前企业安全记录；平台级企业绑定管理权限另列OPEN-D-01", "action": "principal.create/update/revoke；禁止自我扩权/跨企业绑定"}。
-幂等：{"mode": "REQUIRED", "key_scope": "tenant_id + operation + canonical_target", "payload": "规范化载荷摘要；同键同载荷回原逻辑记录，不同载荷409；未确认写结果先查原记录", "retention": "覆盖声明的重试/恢复窗口；具体期限由获批配置决定，默认不清未决记录"}。
-修订：{"mode": "REQUIRED", "precondition": "可变对象提供revision；修改要求If-Match/等价expected_revision，缺失428，过期412；新建不要求旧revision"}。
+幂等：{"mode": "REQUIRED", "key_field": "input.idempotency_key；CREATE/PATCH/REVOKE必填UUIDv4；缺失/null/格式错误VALIDATION_FAILED（422），无业务写入", "key_scope": "(可信tenant_id, operation, idempotency_key)定位请求记录；canonical_target是该键不可变的绑定范围，不是对象终身唯一请求键", "canonical_target": "CREATE为(resource_kind,create_ref)，内部UUID由D生成；PATCH/REVOKE为(resource_kind,principal_ref的现存同企业UUID)，create_ref不适用。由可信端口解析归属，不能信请求自报tenant。", "payload": "SHA-256摘要绑定可信tenant_id/发起principal_id、operation、mutation、canonical_target、白名单patch/grants、expected_revision和change_ref；不把trace_id/verified_at等瞬时元数据或idempotency_key本身加入业务载荷。规范化版本随候选schema固定：对象键有序，只有明确集合型字段排序，顺序型数组保持顺序；具体编码与C摘要协定仍OPEN-D-04，未协定不启用写入。", "replay": "每次先复验当前身份、企业、目标归属与动作权限，再读同scope的请求记录；同键同规范化载荷返回原逻辑结果/原revision/audit_ref，不产生第二次修改，不因原成功已推进revision而误报412；同键异载荷或改绑目标为IDEMPOTENCY_CONFLICT（409）。权限撤销后拒绝并不泄露旧结果；旧结果不能授予当前权限。", "new_request": "同对象新idempotency_key及当前expected_revision可进行第二次合法PATCH/REVOKE；新键的旧revision为REVISION_CONFLICT（412）、缺revision为PRECONDITION_REQUIRED（428）。CREATE的新键不能绕过同企业/resource_kind/create_ref的创建唯一性而生成第二实体；重复创建目标冲突409。", "tenant_isolation": "tenant_id只取可信上下文；跨企业目标RESOURCE_NOT_VISIBLE（404），不查询/返回他企业键记录；相同键字符串在另一企业属于不同命名空间，不能重放原企业请求；合法本企业请求独立校验，不设全平台对象或请求键共享。", "unknown_result": "写结果未知先查询该scope下原请求/对账；未决记录保留，不用新键盲目重复副作用", "retention": "覆盖获批重试/恢复窗口并保留原结果/目标绑定/摘要/状态；期限及规范化版本由获批配置/schema固定，未协定不开启写入；到期后的重试规则须先协定，不能静默把已完成请求当新请求；未决记录默认不清理。"}。
+修订：{"mode": "REQUIRED", "precondition": "新逻辑请求的PATCH/REVOKE要求If-Match/等价expected_revision，缺失428、过期412；CREATE不要求旧revision。复验现时权限后，已完成同键同载荷重交返回原结果而不再执行revision变更；旧键异载荷409，不能用重放绕过新请求前提。"}。
 审批绑定：{"mode": "CHANGE_REFERENCE", "reason": "安全管理需授权变更依据；是否经C审批及管理工作流OPEN-D-04；未确认高权限变更不执行，D不消费一次性授权"}。
 归属：D。能力CONTRACT_ONLY；运行NOT_RUN。
 
@@ -115,12 +119,13 @@
 
 输入：
 - trusted_context：管理身份
-- role_ref：CREATE使用企业内角色逻辑引用、由D分配UUIDv4；PATCH/REVOKE用现存同企业角色UUID
+- role_ref：CREATE不接受外部指定内部UUID，逻辑目标只由create_ref确定、由D分配UUIDv4；PATCH/REVOKE用现存同企业角色UUID
 - grants：明确allow范围白名单；默认deny；授予者不能超过自身可授予范围
-- expected_revision：CREATE为空；PATCH/REVOKE当前revision必填，旧值不覆盖新授权
+- expected_revision：CREATE为空；PATCH/REVOKE必填当前正整数revision；新键提交缺失428、过期412；已完成同键同载荷重交按重放规则返回原结果
 - change_ref：授权/证据引用
 - mutation：CREATE | PATCH | REVOKE；非白名单字段拒绝；新建expected_revision为空，修改/撤销必填
-- create_ref：仅CREATE必填；企业内逻辑请求引用，作为新建幂等目标；更新/撤销不用此引用代替现存UUID
+- create_ref：仅CREATE必填的企业内有界非空逻辑目标引用；绑定canonical_target，不是请求幂等键、身份或业务授权；同一创建重试同时复用create_ref与idempotency_key；PATCH/REVOKE不提供create_ref，用现存UUID定位目标。
+- idempotency_key：UUIDv4字符串，revise_security_principal与revise_role_grants的input必填，CREATE/PATCH/REVOKE均要求；缺失/null/格式错误为VALIDATION_FAILED（422），且不写业务状态。一次逻辑请求保持同键，同对象后续独立修改用新键；不含秘密、不授予权限。
 
 输出：
 - role_ref：当前企业角色
@@ -129,8 +134,8 @@
 
 错误：UNAUTHENTICATED, PERMISSION_DENIED, RESOURCE_NOT_VISIBLE, IDEMPOTENCY_CONFLICT, PRECONDITION_REQUIRED, REVISION_CONFLICT, AUDIT_UNAVAILABLE, VALIDATION_FAILED。
 权限：{"caller": "security.role.manage权限及delegation范围", "object": "同企业角色与grant", "action": "role.create/update/revoke；只读投影不扩大业务权限"}。
-幂等：{"mode": "REQUIRED", "key_scope": "tenant_id + operation + canonical_target", "payload": "规范化载荷摘要；同键同载荷回原逻辑记录，不同载荷409；未确认写结果先查原记录", "retention": "覆盖声明的重试/恢复窗口；具体期限由获批配置决定，默认不清未决记录"}。
-修订：{"mode": "REQUIRED", "precondition": "可变对象提供revision；修改要求If-Match/等价expected_revision，缺失428，过期412；新建不要求旧revision"}。
+幂等：{"mode": "REQUIRED", "key_field": "input.idempotency_key；CREATE/PATCH/REVOKE必填UUIDv4；缺失/null/格式错误VALIDATION_FAILED（422），无业务写入", "key_scope": "(可信tenant_id, operation, idempotency_key)定位请求记录；canonical_target是该键不可变的绑定范围，不是对象终身唯一请求键", "canonical_target": "CREATE为(ROLE,create_ref)，内部UUID由D生成；PATCH/REVOKE为(ROLE,role_ref的现存同企业UUID)，create_ref不适用；归属由可信端口解析。", "payload": "SHA-256摘要绑定可信tenant_id/发起principal_id、operation、mutation、canonical_target、白名单patch/grants、expected_revision和change_ref；不把trace_id/verified_at等瞬时元数据或idempotency_key本身加入业务载荷。规范化版本随候选schema固定：对象键有序，只有明确集合型字段排序，顺序型数组保持顺序；具体编码与C摘要协定仍OPEN-D-04，未协定不启用写入。", "replay": "每次先复验当前身份、企业、目标归属与动作权限，再读同scope的请求记录；同键同规范化载荷返回原逻辑结果/原revision/audit_ref，不产生第二次修改，不因原成功已推进revision而误报412；同键异载荷或改绑目标为IDEMPOTENCY_CONFLICT（409）。权限撤销后拒绝并不泄露旧结果；旧结果不能授予当前权限。", "new_request": "同对象新idempotency_key及当前expected_revision可进行第二次合法PATCH/REVOKE；新键的旧revision为REVISION_CONFLICT（412）、缺revision为PRECONDITION_REQUIRED（428）。CREATE的新键不能绕过同企业/resource_kind/create_ref的创建唯一性而生成第二实体；重复创建目标冲突409。", "tenant_isolation": "tenant_id只取可信上下文；跨企业目标RESOURCE_NOT_VISIBLE（404），不查询/返回他企业键记录；相同键字符串在另一企业属于不同命名空间，不能重放原企业请求；合法本企业请求独立校验，不设全平台对象或请求键共享。", "unknown_result": "写结果未知先查询该scope下原请求/对账；未决记录保留，不用新键盲目重复副作用", "retention": "覆盖获批重试/恢复窗口并保留原结果/目标绑定/摘要/状态；期限及规范化版本由获批配置/schema固定，未协定不开启写入；到期后的重试规则须先协定，不能静默把已完成请求当新请求；未决记录默认不清理。"}。
+修订：{"mode": "REQUIRED", "precondition": "新逻辑请求的PATCH/REVOKE要求If-Match/等价expected_revision，缺失428、过期412；CREATE不要求旧revision。复验现时权限后，已完成同键同载荷重交返回原结果而不再执行revision变更；旧键异载荷409，不能用重放绕过新请求前提。"}。
 审批绑定：{"mode": "CHANGE_REFERENCE", "reason": "权限变更依据OPEN-D-04；D不产生/消费C业务授权；高权限路径未获确认保持不可用"}。
 归属：D。能力CONTRACT_ONLY；运行NOT_RUN。
 
@@ -185,9 +190,9 @@
 
 输入：
 - trusted_context：身份/企业或获准的系统审计身份；认证失败不能伪造用户tenant
-- event_id：同企业唯一事件ID
-- event：event_id/event_type/tenant_id/entity_id/occurred_at/schema_version/trace_id/correlation_id及actor/object/action/attempt、preview/approval引用、版本、参数摘要、前后状态摘要、结果；归属/发起身份由可信生产者校验
-- payload：有界脱敏摘要或受控引用；不能保存秘密/不必要客户原文
+- event_id：必填UUIDv4事件ID；必须与event.event_id完全相同；同企业唯一，缺失/格式错误/不一致VALIDATION_FAILED（422）
+- event：event_id/event_type/tenant_id/entity_id/occurred_at/schema_version/trace_id/correlation_id/actor/action/result/payload；可空关联字段attempt_ref/preview_ref/approval_ref/versions/parameter_digest/before_digest/after_digest。entity_id字段必填，类型UUIDv4|null；无已解析实体时为null，不伪造ID，不把未验证客户端ID当可信实体。非null时由实体所属模块可信端口/获准生产者确认实体与tenant归属；D只持审计引用。本候选审计不另设object/object_id别名；resource_context.object_id仍为权限资源字段。
+- payload：必须与event.payload一致的有界脱敏摘要或受控引用；不一致VALIDATION_FAILED（422）；不能保存秘密/不必要客户原文
 - atomicity_context：本地事务参与端口/可靠意图协议OPEN-D-03
 
 输出：
@@ -196,7 +201,7 @@
 
 错误：UNAUTHENTICATED, PERMISSION_DENIED, VALIDATION_FAILED, IDEMPOTENCY_CONFLICT, AUDIT_UNAVAILABLE, RESOURCE_LIMIT_EXCEEDED。
 权限：{"caller": "获准审计生产者和发起身份；仅可在明确企业范围追加", "object": "D追加审计集合", "action": "audit.append；普通应用账号无更新/删除历史权限"}。
-幂等：{"mode": "REQUIRED", "key_scope": "tenant_id + event_id", "payload": "同ID同规范化事件返回原记录；不同载荷冲突，不覆盖历史"}。
+幂等：{"mode": "REQUIRED", "key_scope": "tenant_id + event_id", "payload": "同ID同规范化事件返回原记录；不同载荷IDEMPOTENCY_CONFLICT（409），不覆盖历史；重放仍先复验当前身份、企业和追加权限", "key_field": "input.event_id（等于event.event_id）；逻辑追加键，无需另加idempotency_key"}。
 修订：{"mode": "APPEND_ONLY", "reason": "单事件不修改；事件schema_version可识别；回写执行结果用新关联事件"}。
 审批绑定：{"mode": "NOT_APPLICABLE", "reason": "不创建或消费C的业务授权；仅权限查询/记录/读取，不能因此发起外部动作"}。
 归属：D。能力CONTRACT_ONLY；运行NOT_RUN。
@@ -272,11 +277,12 @@
 用途：保存可追溯的工程/安全变更证据引用。需求：75,36,71。提供方D；调用方：G,F,C,ALL；确认OPEN。
 
 输入：
-- trusted_context：获准记录者
-- change_id：同企业或明确平台scope的变更ID
+- trusted_context：获准记录者；TENANT使用现时可信tenant_id；PLATFORM要求服务端独立验证的平台管理上下文及platform_scope_ref（受限非空字符串），不能用客户端自报值或伪造tenant替代
+- change_id：必填UUIDv4，标识一次逻辑变更记录并直接作为去重键；缺失/null/格式错误VALIDATION_FAILED（422）；后续更正或独立变更用新change_id，原历史不覆盖
 - reason_requirements：变更原因/原需求号/受影响模块和路径
 - versions：base/source/contract/config版本与检查证据引用
 - approval_ref：真实有效批准记录引用；不是自由填写APPROVED
+- change_scope：必填TENANT | PLATFORM；作用域ID分别取可信tenant_id或独立获准平台上下文的platform_scope_ref，不接受请求自报scope_id
 
 输出：
 - change_ref：追加记录引用
@@ -284,7 +290,7 @@
 
 错误：UNAUTHENTICATED, PERMISSION_DENIED, VALIDATION_FAILED, IDEMPOTENCY_CONFLICT, AUDIT_UNAVAILABLE。
 权限：{"caller": "change.record权限；平台scope单独获准，不能伪造tenant", "object": "D变更记录引用", "action": "change.record；不等同研发T04/客户投产批准"}。
-幂等：{"mode": "REQUIRED", "key_scope": "tenant_id + operation + canonical_target", "payload": "规范化载荷摘要；同键同载荷回原逻辑记录，不同载荷409；未确认写结果先查原记录", "retention": "覆盖声明的重试/恢复窗口；具体期限由获批配置决定，默认不清未决记录"}。
+幂等：{"mode": "REQUIRED", "key_field": "input.change_id就是逻辑去重键；不另设idempotency_key", "key_scope": "(change_scope, 可信scope_id, record_change, change_id)；TENANT的scope_id为可信tenant_id，PLATFORM为独立获准platform_scope_ref；两类命名空间严格分开", "canonical_target": "当前scope下change_id标识的追加记录；同一目标记录更正必须新change_id并关联原记录，不改历史", "payload": "SHA-256绑定scope、可信发起principal_id、change_id、reason_requirements、versions/证据引用和approval_ref的规范化载荷；具体规范化版本与C摘要协定仍OPEN-D-04，未协定不启用写入", "replay": "先复验当前记录权限及可信企业/平台scope；同change_id同规范化载荷返回原change_ref/audit_ref，无第二条记录；异载荷IDEMPOTENCY_CONFLICT（409）；不能读取/重放他企业或未获准平台记录", "retention": "覆盖获批重试/恢复窗口；具体期限/到期重试规则由获批配置协定，不静默重建原请求；未决记录默认不清理"}。
 修订：{"mode": "APPEND_ONLY", "reason": "历史不覆盖；更正追加关联新记录"}。
 审批绑定：{"mode": "REFERENCE_ONLY", "reason": "记录研发T04/获批配置变更的准确引用；D不签发批准、不替代用户越界授权或C业务授权"}。
 归属：D。能力CONTRACT_ONLY；运行NOT_RUN。
@@ -325,6 +331,17 @@ F编排实际备份恢复，D提供身份/权限/审计/秘密引用的资产与
 | D-M0-CASE-04 | 取消/恢复期间C未决动作、权限撤销或审计结果未知 | D保留校验/审计证据；C控制停止/恢复；不自动清授权/重发动作；不声明撤回已完成副作用 | D及所列依赖模块 | M1/M2与C联合 |
 | D-M0-CASE-05 | 审计查询零条与后端不可用；未知行业词汇或来源 | 零条仅成功空数据；后端失败明确不可用；行业未知交I/业务人工，D不产生行业结论 | D及所列依赖模块 | M1/M2 |
 | D-M0-CASE-06 | 测试身份/模拟写执行器试图进入生产组合 | 装配拒绝生产组合；D提供身份发行器标记；不把SYNTHETIC或PUBLIC_REFERENCE改成REAL | D及所列依赖模块 | M1/M2与G/L；对应原TC22联合，非新增官方TC |
+
+R1补充场景与原用例并存，以下运行结果均NOT_RUN：
+
+| 用例 | 前提/操作 | 预期不变量 | 后续验证阶段 |
+|---|---|---|---|
+| D-R1-CASE-01 | 首次请求：现时有权管理身份、同企业目标、新idempotency_key、PATCH/REVOKE当前revision；CREATE同时提交新的create_ref、revision为空 | 完成一次逻辑变更并保存键/目标/规范化载荷/原结果；必要审计满足原子性；无协定时UNAVAILABLE而不伪造成功 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
+| D-R1-CASE-02 | 已完成请求同键同载荷重交；原成功已推进revision；另检查重交前权限撤销 | 权限仍有效则返回原结果/原revision/audit_ref，不再写入、不因原expected_revision变旧而412；权限撤销则拒绝，不泄露旧结果 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
+| D-R1-CASE-03 | 原请求键改patch/grants、expected_revision、change_ref或canonical_target后重交；record_change同change_id异载荷 | 现时权限通过后IDEMPOTENCY_CONFLICT（409），不改绑目标/覆盖历史/执行第二次；跨企业目标先按404保护存在信息 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
+| D-R1-CASE-04 | 同对象第一次修改成功后，用新idempotency_key、当前revision提交第二次合法修改；PATCH/REVOKE不伪造create_ref | 现时权限/归属通过后可完成独立第二次修改，revision再次推进且独立关联审计；对象不是终身只能有一个请求 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
+| D-R1-CASE-05 | 新idempotency_key提交旧revision或缺revision；另检查缺失/null/无效请求键 | 旧revision拒绝412；缺revision拒绝428；缺失/null/无效请求键拒绝422；均无业务写入；已完成原键同载荷重放按CASE-02处理 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
+| D-R1-CASE-06 | 企业A可信身份携带原键请求B目标，或试图取B键记录；平台scope未获独立授权；另一企业使用同一键字符串访问自身目标 | 跨企业目标404且不返回他企业键/记录；无平台权限403；同字符串跨企业为独立命名空间，不能重放/暴露原企业结果，合法本企业请求独立校验 | M1获准实现与schema/事务协定后；M2真实持久化重放/冲突/权限撤销/跨企业验证 |
 
 D-M0-CASE-*为任务补充ID，不是新增官方TC。TC05数据库/TC04文件缓存/TC23文件解析等按能力启用阶段验证；当前database_scope=NONE。
 专业含义未知转I/业务人工，不由D猜测；后续测试数据标SYNTHETIC，实际公共参考PUBLIC_REFERENCE，未知来源不升级为REAL。
