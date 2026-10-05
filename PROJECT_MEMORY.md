@@ -1,8 +1,6 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），用户本人宣布本批开工；当前8个原M0前置任务READY，M1仍待真实G0/阶段门禁；本聊天仅权限和交付检验，不编写代码，进度3/48。
-
-当前先读最末「2026-10-05 本批开工与权限实际开放」及docs/派工包/P1-M1-20261005/08-正式开工与权限说明.md，实际TASK/BASELINE/RUNTIME_POLICY优先。公共代码原任务移交Codex开发席位epoch2；返修确认原范围即时恢复。
+最后更新：2026-10-06（交接准备），先读 `docs/交接包/20261006-Codex统领接力/00-新聊天先读.md` 与最末「2026-10-06 统领接力交接、实际证据兼容缺口与旧监督暂停」。当前十模块M0文档批准、M1等待本人指令；统领不写代码。旧顶端3/48/READY指引已过时并保全，不再作为工作入口。
 
 ## 用户要求
 
@@ -619,3 +617,21 @@ J APPROVED/FROZEN表示完成后停写；Ant原A/H/I/J/K五M0全部完成，旧J
 最新“到了就等我指令”持续有效，M1未READY/released_m1_tasks空，不自动开权。公共开发G0已批准/真实安装检查，不重复原独立；实际业务DEV PG/RLS/单迁移另须适用准入。用户本人启动后也需准确下一T01/TASK/base/范围/前置，B/C未到位独立部分可按获准任务先行，完整会话审批/业务DB不能假接入。本聊天仅权限/检查/受控合并，不设计新任务/写产品或公共/迁移，不启动作者/模型/子代理或消息。Bot/Muse合法v2.1/30天持续资产/有条件小规模SYNTHETIC不变，本轮未云检查或启动。
 
 完整T04 docs/reviews/P1-J-M0-R3-20261006-验收T04.md；私有intake/evidence 20261006-J-R3，机器独立及T04在.control/reviews。已验产品main21d50a80，后续统领文档/备份SHA另记，不冒称同一产品SHA测试。
+
+## 2026-10-06 统领接力交接、实际证据兼容缺口与旧监督暂停
+
+用户指出本聊天出现幻觉风险，要求汇总文件/文档交新Codex聊天，指定阅读顺序、接下来的任务、开工以来问题和防偏差办法。已按实际工程/控制/最终T04/原件/源码重新核查，制作 docs/交接包/20261006-Codex统领接力（00先读、01事实证据JSON、02文件索引、03原M1与部署边界、04历史复盘、05可粘贴首条消息、06接收核对、07真实M1格式检查）。这是本机统领接力准备，不创建/发送新聊天，不声称新窗口已接受。
+
+角色不变：新聊天接替本统领权限/准入/交付检查/准确字节合并/文档与部署协调，不写产品/公共/迁移代码。原Codex开发D/G/COMMON epoch2、桌面Ant A/H/I/J/K epoch1、Grok Build E/F/L epoch1、Claude预留B/C仍原唯一写入者。产品任务保持FROZEN/Claude WAITING_DEPENDENCY、全部write_paths=[]，M1待用户本人新明确启动；本次交接不是M1开工或生产上线许可。替补PAUSED，四席位主力不是两AI限制，用户亲发任务/修订单，无作者/模型/子代理/CLI启动或外部/其他聊天消息。
+
+已实际核十个最终M0批准、准确source/candidate/actualmain祖先、作者三blob/mode等于主线；制作前main a71dda9cc8fdd4985df3b357e22665617420482b树干净，最后实际已验产品main仍21d50a80d0df2df653b84db153c0c43817a9a2c4。新文档提交不冒称新产品测试。十M0仅CONTRACT_ONLY/业务NOT_RUN/运行UNAVAILABLE；API仅health/live、worker不存在、迁移0001为空；源码选型为Python3.13/FastAPI/Pydantic2/SQLAlchemy2/Alembic/PG17，十二manifest默认关闭且dependencies=[]不证明未来业务装配。节点10/48=20.83%，M0 10/12=83.33%，B/C无批准，M1/M2/M3均零；2027-02-28原条件目标不作保证。
+
+本次真实只读导入已安装ferx_sandbox.validate_prerequisites，对十个模块构造现存最终G0/M0/独立记录真实path/hash/source引用，均在G0抛Prerequisite T04/main validation is incomplete。逐字段发现COMMON/A/H/I/J/K/L T04实际保存actual_main_check/原始main日志，但没有当前门禁要求main_check.exit_code；D/E真实实施参与者保存描述句而非seat固定字符串，当前精确contains不匹配。F/G该组字段无缺项，但全路径同受G0阻断。不能因158夹具PASS就声称M1真实准入READY；也不撤销真实M0批准、不改公共代码或伪造PASS。新统领先保全原件、真实SHA与日志，诚实派生绑定/精确兼容建议、实际全套验证，再核适用业务DEV PG/RLS/单迁移/可信身份/共享装配和新T01；公共代码需要时交获准唯一原作者并真实非Codex独立。
+
+本次控制校核还发现Codex/Grok工作区BASELINE旧task_records别名未同步、Claude缺per_task_records，私有任务/政策已拒写没有权限泄漏。真实锁空闲、全部树干净；原件存.control/handoffs/20261006-codex/before/。锁内仅同步BASELINE两个别名为现有.control/tasks的per_task_records并还原模式，四席位最终一致，epoch/base/branch/HEAD/产品字节/政策不变。报告在baseline-alias-normalization.json。四席位RUNTIME_POLICY.md实际不存在，可选缺失不假说已读。
+
+根README/记忆顶端及旧计划/开工入口加明确当前交接指针，历史正文/原ZIP/旧SHA清单保留；原M1内容/需求ID/13任务/12节点和4—5h有效窗口不改。不自动再跑旧J/A修订单；J整体查询TIMEOUT无业务data与软统计nullable分开、I示例概括句待第一获准对应任务顺手对齐。实质权限/事务/未知写/审计OPEN及Q07完整提供方确认在启用前关闭，低影响报告勘误不拉单独轮次。
+
+旧ferx自动化经app工具真实更新PAUSED（原每日14:30 rrule和旧target保留），避免新旧聊天双统领，旧prompt/TOML已私有保全。新窗口ID/绑定/接收UNKNOWN，接收前旧聊天封存后不主动调度，恢复新监督等实际用户安排，不假配置。私有handoff STATUS为PREPARED_PENDING_USER_NEW_CHAT_ACCEPTANCE，最终封存/备份精确SHA/hash/检查在SEAL.json；新窗口按06写真实接收回执，遇差异保全并停相关准入。
+
+Bot/Muse既有合法采集v2.1、S1实际续单起30天和有条件限定SYNTHETIC S2保持，不是产品M1。云端定时/新续单是否已发送未核；首报告存在、ZIP403/SQLite独立重跑NOT_RUN，不伪称数据库APPROVED。未来部署按原P1 M1/M2/M3/G1—G4及P2/P3范围、真实版本/安装升级恢复和所需人类投产批准，生产目标/SLO/域名/TLS/客户数据/预算未知不猜。不复制凭证/完整控制/工作区/卷/商业PDF入Github或交接公开包。

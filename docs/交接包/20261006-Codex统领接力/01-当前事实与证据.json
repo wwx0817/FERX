@@ -1,0 +1,909 @@
+{
+  "captured_at_utc": "2026-10-05T17:28:43.140146+00:00",
+  "coordinator_checkpoint_main": "a71dda9cc8fdd4985df3b357e22665617420482b",
+  "last_actually_tested_product_main": "21d50a80d0df2df653b84db153c0c43817a9a2c4",
+  "scope": "READ_ONLY_STATE_AND_REAL_EVIDENCE_COMPATIBILITY; no product tests/code changes/no admission",
+  "approvals": {
+    "COMMON": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/G0-public-development-approved-20261005.T04.json",
+      "t04_sha256": "08fbc8b2ef58585273af45290ca9996d33f38574d5af39a2670bfbbfdc1e652f",
+      "decision": "APPROVED",
+      "scope": "PUBLIC_DEVELOPMENT_GATE_ONLY",
+      "seat": "codex",
+      "owner_epoch": 2,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "0b749ceaeff18d0bdadb5d3a1da23d18a708bddd",
+      "legacy_t04_source_commit": "0b749ceaeff18d0bdadb5d3a1da23d18a708bddd",
+      "candidate_commit": "eb245cc4abc689334ea952ca324702887a992e14",
+      "target_base_commit": "299f7368e1ad514ca259162d25995d8ac3e8dea5",
+      "actual_main_commit": "eb245cc4abc689334ea952ca324702887a992e14",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-COMMON-M0-01-independent-approved-20261005.json",
+      "independent_review_sha256": "d28de629fa4dd5a81e67d02e18232308a592120115a51265ca1460251d4f8aca",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [],
+      "test_reference": {
+        "path": "reviews/G0-public-development-approved-20261005.T04.json",
+        "record_sha256": "08fbc8b2ef58585273af45290ca9996d33f38574d5af39a2670bfbbfdc1e652f",
+        "source_commit": "0b749ceaeff18d0bdadb5d3a1da23d18a708bddd",
+        "independent_review": {
+          "path": "reviews/P1-COMMON-M0-01-independent-approved-20261005.json",
+          "sha256": "d28de629fa4dd5a81e67d02e18232308a592120115a51265ca1460251d4f8aca"
+        }
+      }
+    },
+    "A": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-A-M0-01-R4-20261005.T04.json",
+      "t04_sha256": "a7d8345ba68af741fb08c25d6f72291ace9e8114c635b117cce1095bccb405f8",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "antigravity",
+      "owner_epoch": 1,
+      "author_base_commit": "5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71",
+      "author_source_commit": "6129b472cfc0e51c8e7792f3d32ef51206b53f2d",
+      "legacy_t04_source_commit": "8260e8d2bcd0936d776771d597ffae99e377a944",
+      "candidate_commit": "43efb57cb19228dbe68e444c940c9533f79e3ab7",
+      "target_base_commit": "a149ec5749569da749deb1d50fce401f5a1f937c",
+      "actual_main_commit": "43efb57cb19228dbe68e444c940c9533f79e3ab7",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-A-M0-01-R4-independent-codex-20261005.json",
+      "independent_review_sha256": "809ba55bc14c8e559b401d7b7abce859fc82f875816dd3389b0f340ba09da784",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/A/contract.json",
+          "author_tree": "100644 blob 97205a9519bbf438873af50c28cec2c112de782e\tcontracts/A/contract.json",
+          "checkpoint_tree": "100644 blob 97205a9519bbf438873af50c28cec2c112de782e\tcontracts/A/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/A/contract.md",
+          "author_tree": "100644 blob 6e4c74ee2b2d7d20ed81edd3220640ac941da0e4\tcontracts/A/contract.md",
+          "checkpoint_tree": "100644 blob 6e4c74ee2b2d7d20ed81edd3220640ac941da0e4\tcontracts/A/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/A/M0.md",
+          "author_tree": "100644 blob 7945da79b90b1f622e5c02784667475ee9433670\tdocs/modules/A/M0.md",
+          "checkpoint_tree": "100644 blob 7945da79b90b1f622e5c02784667475ee9433670\tdocs/modules/A/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-A-M0-01-R4-20261005.T04.json",
+        "record_sha256": "a7d8345ba68af741fb08c25d6f72291ace9e8114c635b117cce1095bccb405f8",
+        "source_commit": "8260e8d2bcd0936d776771d597ffae99e377a944",
+        "independent_review": {
+          "path": "reviews/P1-A-M0-01-R4-independent-codex-20261005.json",
+          "sha256": "809ba55bc14c8e559b401d7b7abce859fc82f875816dd3389b0f340ba09da784"
+        }
+      }
+    },
+    "D": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-D-M0-01-20261005.T04.json",
+      "t04_sha256": "df168eb340447343072c993cf1a3b1aa1e2acdcbe9bbe1713d4f09940e526ed3",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "codex",
+      "owner_epoch": 2,
+      "author_base_commit": "5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71",
+      "author_source_commit": "73a278931801b77cd5eb66c83f3a14205455f5c3",
+      "legacy_t04_source_commit": "e20d81f9a67e0d2e46307d6a7858c87b7f78dba5",
+      "candidate_commit": "8bb1de1e2b4f221397865bc768f97343036e56bd",
+      "target_base_commit": "06074a276b51097c92f51a2a54bde3d962bf214c",
+      "actual_main_commit": "8bb1de1e2b4f221397865bc768f97343036e56bd",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-D-M0-01-R1-independent-grok-received-20261005.json",
+      "independent_review_sha256": "1c971d378ec6b25bc50d35347b67783fd5b94830813e774ea75dee7d61d41689",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": true,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": false,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "review.author_listed"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/D/contract.json",
+          "author_tree": "100644 blob a4c7b30f7e0d77f6ffe174cd4de27dc9387dda7a\tcontracts/D/contract.json",
+          "checkpoint_tree": "100644 blob a4c7b30f7e0d77f6ffe174cd4de27dc9387dda7a\tcontracts/D/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/D/contract.md",
+          "author_tree": "100644 blob 0c9f537ea44d60c9afbb46f72d1b5c55c2e30bf1\tcontracts/D/contract.md",
+          "checkpoint_tree": "100644 blob 0c9f537ea44d60c9afbb46f72d1b5c55c2e30bf1\tcontracts/D/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/D/M0.md",
+          "author_tree": "100644 blob ddc91b0e638b9aa705968c1c8404a019bf8c77f5\tdocs/modules/D/M0.md",
+          "checkpoint_tree": "100644 blob ddc91b0e638b9aa705968c1c8404a019bf8c77f5\tdocs/modules/D/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-D-M0-01-20261005.T04.json",
+        "record_sha256": "df168eb340447343072c993cf1a3b1aa1e2acdcbe9bbe1713d4f09940e526ed3",
+        "source_commit": "e20d81f9a67e0d2e46307d6a7858c87b7f78dba5",
+        "independent_review": {
+          "path": "reviews/P1-D-M0-01-R1-independent-grok-received-20261005.json",
+          "sha256": "1c971d378ec6b25bc50d35347b67783fd5b94830813e774ea75dee7d61d41689"
+        }
+      }
+    },
+    "E": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-E-M0-01-20261005.T04.json",
+      "t04_sha256": "773a5f87acc077ee08c8b2bb5b55f834d95536da4b9b05e885dfbba9320a38da",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "grok-build",
+      "owner_epoch": 1,
+      "author_base_commit": "5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71",
+      "author_source_commit": "7581d917ca73f5828be40ebcd5c2caf6bc91ef65",
+      "legacy_t04_source_commit": "1f2f2cf23b45844e6de041fb4f6c5f7ab2c86b8d",
+      "candidate_commit": "91e55f3aed20683fb0adf27e980f1369ca5e3ba0",
+      "target_base_commit": "8bb1de1e2b4f221397865bc768f97343036e56bd",
+      "actual_main_commit": "91e55f3aed20683fb0adf27e980f1369ca5e3ba0",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-E-M0-R1-after-D-independent-codex-20261005.json",
+      "independent_review_sha256": "870b895afa3c71ed857b099646a69629eb8ab7902b70bbacf266bd6cbc7341d4",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": true,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": false,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "review.author_listed"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/E/contract.json",
+          "author_tree": "100644 blob dcb51740ef4c1c4e4b2a199270d6ff14209304f9\tcontracts/E/contract.json",
+          "checkpoint_tree": "100644 blob dcb51740ef4c1c4e4b2a199270d6ff14209304f9\tcontracts/E/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/E/contract.md",
+          "author_tree": "100644 blob cf2b2fd7599a16a37b8b27a83bf9079973adfd99\tcontracts/E/contract.md",
+          "checkpoint_tree": "100644 blob cf2b2fd7599a16a37b8b27a83bf9079973adfd99\tcontracts/E/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/E/M0.md",
+          "author_tree": "100644 blob d84118d427e85186c963087d0eefd8f9158d74d3\tdocs/modules/E/M0.md",
+          "checkpoint_tree": "100644 blob d84118d427e85186c963087d0eefd8f9158d74d3\tdocs/modules/E/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-E-M0-01-20261005.T04.json",
+        "record_sha256": "773a5f87acc077ee08c8b2bb5b55f834d95536da4b9b05e885dfbba9320a38da",
+        "source_commit": "1f2f2cf23b45844e6de041fb4f6c5f7ab2c86b8d",
+        "independent_review": {
+          "path": "reviews/P1-E-M0-R1-after-D-independent-codex-20261005.json",
+          "sha256": "870b895afa3c71ed857b099646a69629eb8ab7902b70bbacf266bd6cbc7341d4"
+        }
+      }
+    },
+    "F": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-F-M0-01-20261005.T04.json",
+      "t04_sha256": "0ceab8f5bb23727539898272a505f0a5c7ff4dd37444bc63f8c8c78f3a1f1154",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "grok-build",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "b2ca8602349555422b160047145684aaecd90dae",
+      "legacy_t04_source_commit": "2c130ad7883800e77ff30b8b1851d66fe405e1f6",
+      "candidate_commit": "cbfe6bb67d28f538f1df989294afce6a695c5125",
+      "target_base_commit": "a9c35d500e9f34359cef2214a6590e3e025e3f59",
+      "actual_main_commit": "cbfe6bb67d28f538f1df989294afce6a695c5125",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-F-M0-01-independent-20261005.json",
+      "independent_review_sha256": "df2df9f94010ddfafdf744c3e4e3d458e712faaef2c0968df369787907de1823",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": true,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/F/contract.json",
+          "author_tree": "100644 blob 4bb179b38c9dd3f9559fd40d647ad103ea4fa5be\tcontracts/F/contract.json",
+          "checkpoint_tree": "100644 blob 4bb179b38c9dd3f9559fd40d647ad103ea4fa5be\tcontracts/F/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/F/contract.md",
+          "author_tree": "100644 blob 42f59902ea1e542466e323dcae0e6d23a5d0f309\tcontracts/F/contract.md",
+          "checkpoint_tree": "100644 blob 42f59902ea1e542466e323dcae0e6d23a5d0f309\tcontracts/F/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/F/M0.md",
+          "author_tree": "100644 blob 6bced6e1c8fb9c334544a7a5f19fc2c29306cbba\tdocs/modules/F/M0.md",
+          "checkpoint_tree": "100644 blob 6bced6e1c8fb9c334544a7a5f19fc2c29306cbba\tdocs/modules/F/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-F-M0-01-20261005.T04.json",
+        "record_sha256": "0ceab8f5bb23727539898272a505f0a5c7ff4dd37444bc63f8c8c78f3a1f1154",
+        "source_commit": "2c130ad7883800e77ff30b8b1851d66fe405e1f6",
+        "independent_review": {
+          "path": "reviews/P1-F-M0-01-independent-20261005.json",
+          "sha256": "df2df9f94010ddfafdf744c3e4e3d458e712faaef2c0968df369787907de1823"
+        }
+      }
+    },
+    "G": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-G-M0-01-final-20261005.T04.json",
+      "t04_sha256": "9fed4b65cf1da1471988362d59bc88c147002d0c5f3dbee03e4234dfaed63644",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "codex",
+      "owner_epoch": 2,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "f9c385d5bd3ec05f9413b4469726ef3a0ef6390b",
+      "legacy_t04_source_commit": "6b261dfa7ed40bb679ed09583cc7d0a7c9929646",
+      "candidate_commit": "79502e6d40653d93f48627bce0ba3549b320c0b1",
+      "target_base_commit": "7b1c8635ff7ccd89d64778a4b57365a75ce78d57",
+      "actual_main_commit": "79502e6d40653d93f48627bce0ba3549b320c0b1",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-G-M0-01-independent-final-20261005.json",
+      "independent_review_sha256": "12d5c14bb18d3eb200347adedb8fb5a1820b6adef5843b07d6b532ffeaa28fe4",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": true,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/G/contract.json",
+          "author_tree": "100644 blob b66f746970fc07d4270a6b86a15270a18d6a4bf5\tcontracts/G/contract.json",
+          "checkpoint_tree": "100644 blob b66f746970fc07d4270a6b86a15270a18d6a4bf5\tcontracts/G/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/G/contract.md",
+          "author_tree": "100644 blob 98e1255def7d9c47353465e511b96f47b9258915\tcontracts/G/contract.md",
+          "checkpoint_tree": "100644 blob 98e1255def7d9c47353465e511b96f47b9258915\tcontracts/G/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/G/M0.md",
+          "author_tree": "100644 blob 8d93fa77672c7c112bc9295f83f313f7e8f01c7c\tdocs/modules/G/M0.md",
+          "checkpoint_tree": "100644 blob 8d93fa77672c7c112bc9295f83f313f7e8f01c7c\tdocs/modules/G/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-G-M0-01-final-20261005.T04.json",
+        "record_sha256": "9fed4b65cf1da1471988362d59bc88c147002d0c5f3dbee03e4234dfaed63644",
+        "source_commit": "6b261dfa7ed40bb679ed09583cc7d0a7c9929646",
+        "independent_review": {
+          "path": "reviews/P1-G-M0-01-independent-final-20261005.json",
+          "sha256": "12d5c14bb18d3eb200347adedb8fb5a1820b6adef5843b07d6b532ffeaa28fe4"
+        }
+      }
+    },
+    "H": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-H-M0-final-approved-20261005.T04.json",
+      "t04_sha256": "6f8bd14ebcae81a34ca4dc68bc314896ab9e711fa8afdbf19385717af42689b1",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "antigravity",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "6e704b3126b03ef20c982106e630f2a3dfed8df2",
+      "legacy_t04_source_commit": "6e704b3126b03ef20c982106e630f2a3dfed8df2",
+      "candidate_commit": "211812a30b136cbd93622afbcb4de381a4263240",
+      "target_base_commit": "eb245cc4abc689334ea952ca324702887a992e14",
+      "actual_main_commit": "211812a30b136cbd93622afbcb4de381a4263240",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-H-M0-final-independent-20261005.json",
+      "independent_review_sha256": "7dc477b588fea0dd2e2e7e808b2635eb63e940eebb1c8d3b43fd11ed0a15afa4",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/H/contract.json",
+          "author_tree": "100644 blob 5096cb80a9550a5ac736ffeb4ba4b416ac4d4e82\tcontracts/H/contract.json",
+          "checkpoint_tree": "100644 blob 5096cb80a9550a5ac736ffeb4ba4b416ac4d4e82\tcontracts/H/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/H/contract.md",
+          "author_tree": "100644 blob 17843a300f0030a2339a6214a3cf1875ae5eb36b\tcontracts/H/contract.md",
+          "checkpoint_tree": "100644 blob 17843a300f0030a2339a6214a3cf1875ae5eb36b\tcontracts/H/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/H/M0.md",
+          "author_tree": "100644 blob 0b2abd16dbfc92db6526cc71f37517b2cb1f36ae\tdocs/modules/H/M0.md",
+          "checkpoint_tree": "100644 blob 0b2abd16dbfc92db6526cc71f37517b2cb1f36ae\tdocs/modules/H/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-H-M0-final-approved-20261005.T04.json",
+        "record_sha256": "6f8bd14ebcae81a34ca4dc68bc314896ab9e711fa8afdbf19385717af42689b1",
+        "source_commit": "6e704b3126b03ef20c982106e630f2a3dfed8df2",
+        "independent_review": {
+          "path": "reviews/P1-H-M0-final-independent-20261005.json",
+          "sha256": "7dc477b588fea0dd2e2e7e808b2635eb63e940eebb1c8d3b43fd11ed0a15afa4"
+        }
+      }
+    },
+    "I": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-I-M0-final-approved-20261005.T04.json",
+      "t04_sha256": "f1e2fba31ac1f630d92546b4f41aa34dcd84aad3692ad5ce43c717ebb90dbaf4",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "antigravity",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "3c02ef1e2298e7d77671462d7a862f6aa0449c8f",
+      "legacy_t04_source_commit": "3c02ef1e2298e7d77671462d7a862f6aa0449c8f",
+      "candidate_commit": "c67c8746d9bef8f2880866b560f8fe080679437c",
+      "target_base_commit": "211812a30b136cbd93622afbcb4de381a4263240",
+      "actual_main_commit": "c67c8746d9bef8f2880866b560f8fe080679437c",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-I-M0-final-independent-20261005.json",
+      "independent_review_sha256": "c4dfd9b1cec7c07ca95b907078d5f30a9fb286b5ba2c2de481df284ac9c0c976",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/I/contract.json",
+          "author_tree": "100644 blob f9e270595c900045abf1f237a388f6b553621853\tcontracts/I/contract.json",
+          "checkpoint_tree": "100644 blob f9e270595c900045abf1f237a388f6b553621853\tcontracts/I/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/I/contract.md",
+          "author_tree": "100644 blob 1a003b60d0eb703d8804f8dbab0253a25a58f811\tcontracts/I/contract.md",
+          "checkpoint_tree": "100644 blob 1a003b60d0eb703d8804f8dbab0253a25a58f811\tcontracts/I/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/I/M0.md",
+          "author_tree": "100644 blob 0baa91010af9f9413d0781915af74a5f3aaa5ea5\tdocs/modules/I/M0.md",
+          "checkpoint_tree": "100644 blob 0baa91010af9f9413d0781915af74a5f3aaa5ea5\tdocs/modules/I/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-I-M0-final-approved-20261005.T04.json",
+        "record_sha256": "f1e2fba31ac1f630d92546b4f41aa34dcd84aad3692ad5ce43c717ebb90dbaf4",
+        "source_commit": "3c02ef1e2298e7d77671462d7a862f6aa0449c8f",
+        "independent_review": {
+          "path": "reviews/P1-I-M0-final-independent-20261005.json",
+          "sha256": "c4dfd9b1cec7c07ca95b907078d5f30a9fb286b5ba2c2de481df284ac9c0c976"
+        }
+      }
+    },
+    "J": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-J-M0-R3-20261006.T04.json",
+      "t04_sha256": "12b9688191ede5eba4c234eb4fa93ab8ffc668f3f4bb2f16d4a1e620634b0cb2",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "antigravity",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "9fdd2ef0eb0947ea99895dfd4e76d6038ca2e971",
+      "legacy_t04_source_commit": "9fdd2ef0eb0947ea99895dfd4e76d6038ca2e971",
+      "candidate_commit": "21d50a80d0df2df653b84db153c0c43817a9a2c4",
+      "target_base_commit": "e7b810c25148aebf8912deed2c0154068d48d4ba",
+      "actual_main_commit": "21d50a80d0df2df653b84db153c0c43817a9a2c4",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-J-M0-R3-independent-20261006.json",
+      "independent_review_sha256": "bba56121537af269c27c007b06317cf5218f85400c1b536f287b160c805cc389",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/J/contract.json",
+          "author_tree": "100644 blob 98e65396b71f498a30198d9e68c72feb63770d5f\tcontracts/J/contract.json",
+          "checkpoint_tree": "100644 blob 98e65396b71f498a30198d9e68c72feb63770d5f\tcontracts/J/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/J/contract.md",
+          "author_tree": "100644 blob 2997f647c69749cc59b429d39fc7cb48984a2761\tcontracts/J/contract.md",
+          "checkpoint_tree": "100644 blob 2997f647c69749cc59b429d39fc7cb48984a2761\tcontracts/J/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/J/M0.md",
+          "author_tree": "100644 blob 0edf0180509f851572713850a57f8fc7a57b3ab2\tdocs/modules/J/M0.md",
+          "checkpoint_tree": "100644 blob 0edf0180509f851572713850a57f8fc7a57b3ab2\tdocs/modules/J/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-J-M0-R3-20261006.T04.json",
+        "record_sha256": "12b9688191ede5eba4c234eb4fa93ab8ffc668f3f4bb2f16d4a1e620634b0cb2",
+        "source_commit": "9fdd2ef0eb0947ea99895dfd4e76d6038ca2e971",
+        "independent_review": {
+          "path": "reviews/P1-J-M0-R3-independent-20261006.json",
+          "sha256": "bba56121537af269c27c007b06317cf5218f85400c1b536f287b160c805cc389"
+        }
+      }
+    },
+    "K": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-K-M0-final-approved-20261005.T04.json",
+      "t04_sha256": "65b5d796c058413b671313e5d3ce55b34dc0f4a3a0f09e7ffc0904a9aae9bbab",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "antigravity",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "b88864c5cccdbbaa559a41472fd09bb053c771da",
+      "legacy_t04_source_commit": "b88864c5cccdbbaa559a41472fd09bb053c771da",
+      "candidate_commit": "101272b5d351fc32b23c4df6f516c180ea6e2e3f",
+      "target_base_commit": "c67c8746d9bef8f2880866b560f8fe080679437c",
+      "actual_main_commit": "101272b5d351fc32b23c4df6f516c180ea6e2e3f",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-K-M0-final-independent-20261005.json",
+      "independent_review_sha256": "a4855f4a6704e3c06a282beea9811618f9dc6031de5ab419ce1c1fe9138796b0",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/K/contract.json",
+          "author_tree": "100644 blob ee6d09d95e7143669377360fb894054668d8ca5d\tcontracts/K/contract.json",
+          "checkpoint_tree": "100644 blob ee6d09d95e7143669377360fb894054668d8ca5d\tcontracts/K/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/K/contract.md",
+          "author_tree": "100644 blob a67a469a83d37b07e108b635d4927cbab4d6b9e7\tcontracts/K/contract.md",
+          "checkpoint_tree": "100644 blob a67a469a83d37b07e108b635d4927cbab4d6b9e7\tcontracts/K/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/K/M0.md",
+          "author_tree": "100644 blob 48196b8534a6160eb24f9adcd700de260aa99df8\tdocs/modules/K/M0.md",
+          "checkpoint_tree": "100644 blob 48196b8534a6160eb24f9adcd700de260aa99df8\tdocs/modules/K/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-K-M0-final-approved-20261005.T04.json",
+        "record_sha256": "65b5d796c058413b671313e5d3ce55b34dc0f4a3a0f09e7ffc0904a9aae9bbab",
+        "source_commit": "b88864c5cccdbbaa559a41472fd09bb053c771da",
+        "independent_review": {
+          "path": "reviews/P1-K-M0-final-independent-20261005.json",
+          "sha256": "a4855f4a6704e3c06a282beea9811618f9dc6031de5ab419ce1c1fe9138796b0"
+        }
+      }
+    },
+    "L": {
+      "t04_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-L-M0-final-approved-20261005.T04.json",
+      "t04_sha256": "adb8f729fe5fcc68c066e3bac9a7355e84a0a422a677a691fec3f2167ba2f34c",
+      "decision": "APPROVED",
+      "scope": "M0_DOCUMENTS_ONLY; CONTRACT_ONLY; BUSINESS_NOT_RUN",
+      "seat": "grok-build",
+      "owner_epoch": 1,
+      "author_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "author_source_commit": "f02fabe6d31087c3c7ad588f3249b0c4c9eb544e",
+      "legacy_t04_source_commit": "f02fabe6d31087c3c7ad588f3249b0c4c9eb544e",
+      "candidate_commit": "ada31e9a713f191aa1fb52d4a3652c1c7d7518a5",
+      "target_base_commit": "101272b5d351fc32b23c4df6f516c180ea6e2e3f",
+      "actual_main_commit": "ada31e9a713f191aa1fb52d4a3652c1c7d7518a5",
+      "actual_main_ancestor_of_checkpoint": true,
+      "independent_review_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/reviews/P1-L-M0-final-independent-20261005.json",
+      "independent_review_sha256": "47d7667e14217bd13807ab6323f7f1155c1bf3167814eda1ed00e9a8c96d69a2",
+      "current_gate_required_field_checks": {
+        "decision": true,
+        "commander": true,
+        "module": true,
+        "milestone": true,
+        "actual_main_commit": true,
+        "main_check.exit_code": false,
+        "reviewer_differs_from_author": true,
+        "review.reviewer": true,
+        "review.decision": true,
+        "review.nonimplementer": true,
+        "review.author_listed": true,
+        "review.source_matches_legacy_t04_source": true,
+        "review.candidate_matches": true,
+        "review.evidence": true
+      },
+      "current_gate_missing_or_mismatched_fields": [
+        "main_check.exit_code"
+      ],
+      "author_approved_blob_mode_comparison": [
+        {
+          "path": "contracts/L/contract.json",
+          "author_tree": "100644 blob cac88278ad073a2cb7c331a6affbec09f46b52e3\tcontracts/L/contract.json",
+          "checkpoint_tree": "100644 blob cac88278ad073a2cb7c331a6affbec09f46b52e3\tcontracts/L/contract.json",
+          "equal": true
+        },
+        {
+          "path": "contracts/L/contract.md",
+          "author_tree": "100644 blob c97884b9a97fa7d2b761a823db301cfd0e1081ce\tcontracts/L/contract.md",
+          "checkpoint_tree": "100644 blob c97884b9a97fa7d2b761a823db301cfd0e1081ce\tcontracts/L/contract.md",
+          "equal": true
+        },
+        {
+          "path": "docs/modules/L/M0.md",
+          "author_tree": "100644 blob 45323566c54f98d95a0d2ed284e3faa2244f4e6d\tdocs/modules/L/M0.md",
+          "checkpoint_tree": "100644 blob 45323566c54f98d95a0d2ed284e3faa2244f4e6d\tdocs/modules/L/M0.md",
+          "equal": true
+        }
+      ],
+      "test_reference": {
+        "path": "reviews/P1-L-M0-final-approved-20261005.T04.json",
+        "record_sha256": "adb8f729fe5fcc68c066e3bac9a7355e84a0a422a677a691fec3f2167ba2f34c",
+        "source_commit": "f02fabe6d31087c3c7ad588f3249b0c4c9eb544e",
+        "independent_review": {
+          "path": "reviews/P1-L-M0-final-independent-20261005.json",
+          "sha256": "47d7667e14217bd13807ab6323f7f1155c1bf3167814eda1ed00e9a8c96d69a2"
+        }
+      }
+    }
+  },
+  "seats": {
+    "codex": {
+      "state": "FROZEN",
+      "owner_epoch": 2,
+      "head": "0b749ceaeff18d0bdadb5d3a1da23d18a708bddd",
+      "branch": "codex/kickoff-20261005/codex/common-m0",
+      "working_tree_clean": true,
+      "lock_available_at_probe": true,
+      "write_paths": [],
+      "control_task_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/tasks/codex.json",
+      "control_task_sha256": "130f0cb5ae16386d0b3f93e0aa123ef9b9bc63a4e7d623fc6b91fb101da9b5c0",
+      "policy_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/policies/codex.json",
+      "policy_sha256": "b1f24d2a6dc52d360b9eca494bd75d728af2207f94ea8e523b103eb258a5f13d",
+      "baseline_path": "/home/bbj/文档/ChatGPT/FERX工程/workspaces/codex/BASELINE.json",
+      "baseline_sha256": "34392727d30faf3b7e96d869be8fbd6168902d2d57b72a0e7befac89a44ebbd7",
+      "per_task_records_matches_control": true,
+      "legacy_task_records_matches_control": true,
+      "optional_runtime_policy_exists": false,
+      "before_normalization_baseline_sha256": "77dee1d6a3ce79c2e09f8b82d47a26d386cb22f0ebd1999b564c02fe70dd8ecf"
+    },
+    "antigravity": {
+      "state": "FROZEN",
+      "owner_epoch": 1,
+      "head": "9fdd2ef0eb0947ea99895dfd4e76d6038ca2e971",
+      "branch": "codex/kickoff-20261005/antigravity/j-m0",
+      "working_tree_clean": true,
+      "lock_available_at_probe": true,
+      "write_paths": [],
+      "control_task_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/tasks/antigravity.json",
+      "control_task_sha256": "fbb2c53492ca77581fea83fb0554caa1352df1a5e6181042fa8bd51aa63640c3",
+      "policy_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/policies/antigravity.json",
+      "policy_sha256": "5c0944cfb5e12e74a068b1c4ee160be0a215ab0e60cf068874ba0f756524d9db",
+      "baseline_path": "/home/bbj/文档/ChatGPT/FERX工程/workspaces/antigravity/BASELINE.json",
+      "baseline_sha256": "8084447374c5c0670330d7e1343b4bac0780c1b25373f8bad58bd0a564707a41",
+      "per_task_records_matches_control": true,
+      "legacy_task_records_matches_control": true,
+      "optional_runtime_policy_exists": false,
+      "before_normalization_baseline_sha256": "8084447374c5c0670330d7e1343b4bac0780c1b25373f8bad58bd0a564707a41"
+    },
+    "grok-build": {
+      "state": "FROZEN",
+      "owner_epoch": 1,
+      "head": "f02fabe6d31087c3c7ad588f3249b0c4c9eb544e",
+      "branch": "codex/kickoff-20261005/grok-build/l-m0",
+      "working_tree_clean": true,
+      "lock_available_at_probe": true,
+      "write_paths": [],
+      "control_task_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/tasks/grok-build.json",
+      "control_task_sha256": "05770e525727ebfdf1f7efa38e1ed875a6c5a5b5e96b008e4253739b2486c4fd",
+      "policy_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/policies/grok-build.json",
+      "policy_sha256": "d7cdcccd13d268de8accbce9a2edd10012ca746150c595655369d8d6de6e3a3a",
+      "baseline_path": "/home/bbj/文档/ChatGPT/FERX工程/workspaces/grok-build/BASELINE.json",
+      "baseline_sha256": "6751f8b12b27cf80a94e67b36bea679d6af356b407a7174d73fc9c135b3898ad",
+      "per_task_records_matches_control": true,
+      "legacy_task_records_matches_control": true,
+      "optional_runtime_policy_exists": false,
+      "before_normalization_baseline_sha256": "ac04321c66aa166d16ea6f2094360fa481183e7594c9fe55faf9ae6c061ec057"
+    },
+    "claude": {
+      "state": "WAITING_DEPENDENCY",
+      "owner_epoch": 1,
+      "head": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+      "branch": "codex/kickoff-20261005/claude/b-m0",
+      "working_tree_clean": true,
+      "lock_available_at_probe": true,
+      "write_paths": [],
+      "control_task_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/tasks/claude.json",
+      "control_task_sha256": "0e1b9b267f6f20fafe1a0ed86e031876bac99a8f35229840771ae9b30ad45e05",
+      "policy_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/policies/claude.json",
+      "policy_sha256": "8bd5ea63b238cf7dcc60d28d439284b2f99af52eaf6fdad4a028bb0f8a893e56",
+      "baseline_path": "/home/bbj/文档/ChatGPT/FERX工程/workspaces/claude/BASELINE.json",
+      "baseline_sha256": "2ab70ba68f457306826d7ed1b4849bf0a5aee3f35a81d45136cbd0bcf8661c0c",
+      "per_task_records_matches_control": true,
+      "legacy_task_records_matches_control": true,
+      "optional_runtime_policy_exists": false,
+      "before_normalization_baseline_sha256": "9ed4743fd7f234a9c3054fabfa5d94dbbaa3a5fbc2d431e847555c53ad47b45b"
+    }
+  },
+  "actual_m1_prerequisite_probe": {
+    "A": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "D": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "E": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "F": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "G": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "H": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "I": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "J": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "K": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    },
+    "L": {
+      "result": "BLOCKED",
+      "exception": "ValueError",
+      "message": "Prerequisite T04/main validation is incomplete: G0"
+    }
+  },
+  "baseline_metadata_normalization": {
+    "timestamp_utc": "2026-10-05T17:30:13.347036+00:00",
+    "preserved_originals": "before/workspaces/<seat>/BASELINE.json",
+    "changes": [
+      {
+        "seat": "codex",
+        "old_sha256": "77dee1d6a3ce79c2e09f8b82d47a26d386cb22f0ebd1999b564c02fe70dd8ecf",
+        "new_sha256": "34392727d30faf3b7e96d869be8fbd6168902d2d57b72a0e7befac89a44ebbd7",
+        "state": "FROZEN",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "only_change": "synchronize BASELINE task_records/per_task_records from current private task records; no permission or task/author/source change",
+        "mode_restored": true
+      },
+      {
+        "seat": "grok-build",
+        "old_sha256": "ac04321c66aa166d16ea6f2094360fa481183e7594c9fe55faf9ae6c061ec057",
+        "new_sha256": "6751f8b12b27cf80a94e67b36bea679d6af356b407a7174d73fc9c135b3898ad",
+        "state": "FROZEN",
+        "owner_epoch": 1,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "only_change": "synchronize BASELINE task_records/per_task_records from current private task records; no permission or task/author/source change",
+        "mode_restored": true
+      },
+      {
+        "seat": "claude",
+        "old_sha256": "9ed4743fd7f234a9c3054fabfa5d94dbbaa3a5fbc2d431e847555c53ad47b45b",
+        "new_sha256": "2ab70ba68f457306826d7ed1b4849bf0a5aee3f35a81d45136cbd0bcf8661c0c",
+        "state": "WAITING_DEPENDENCY",
+        "owner_epoch": 1,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "only_change": "synchronize BASELINE task_records/per_task_records from current private task records; no permission or task/author/source change",
+        "mode_restored": true
+      }
+    ]
+  },
+  "handover": {
+    "state": "PREPARED_PENDING_USER_NEW_CHAT_ACCEPTANCE",
+    "new_chat_id": "UNKNOWN_NOT_CREATED_OR_MESSAGED",
+    "new_chat_role": "REPLACEMENT_COORDINATOR_ONLY; original product developer seats unchanged",
+    "M1_started": false,
+    "all_product_write_paths_empty": true,
+    "ferx_old_chat_heartbeat": "PAUSED_ACTUALLY_CONFIRMED_BY_APP_TOOL",
+    "last_verified_product_main_not_handover_docs_commit": "21d50a80d0df2df653b84db153c0c43817a9a2c4",
+    "actual_runtime_business_implementation": "NOT_IMPLEMENTED",
+    "actual_business_database_admission": "NOT_APPROVED",
+    "production_deployment_authorization": "NOT_GIVEN"
+  },
+  "framework_facts": {
+    "architecture": "modular monolith; API and planned worker separate processes",
+    "python_requirement": ">=3.13,<3.14",
+    "actual_dependencies": [
+      "FastAPI",
+      "Pydantic 2",
+      "SQLAlchemy 2",
+      "Alembic",
+      "psycopg",
+      "uvicorn"
+    ],
+    "dependency_lock": "uv.lock",
+    "actual_api": "GET /health/live only; business_readiness=NOT_IMPLEMENTED",
+    "actual_migration": "0001_public_baseline, empty upgrade/downgrade",
+    "actual_worker": "README only, not implemented",
+    "all_module_manifests": "CONTRACT_ONLY, enabled_by_default=false, dependencies=[]; not proof future business assembly"
+  },
+  "progress": {
+    "M0_approved": 10,
+    "M0_total": 12,
+    "M1_approved": 0,
+    "M2_approved": 0,
+    "M3_approved": 0,
+    "unweighted_nodes": 10,
+    "total_nodes": 48,
+    "measure": "NOT CODE/HOURS/OVERALL WEIGHTED COMPLETION",
+    "missing_M0": [
+      "B",
+      "C"
+    ]
+  }
+}
