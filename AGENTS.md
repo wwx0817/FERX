@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，第二里程碑设计完成）：按用户新指令完成原P1四家M1任务设计分配，文档在docs/派工包/P1-M1-20261005。M1_DESIGN_COMPLETE_WAIT_START_AND_GATES，不是实际开工；A/D/E M0 APPROVED，模块批准节点3/48=6.25%（非工时/代码百分比），其余九模块M0未完成。作者产品仍FROZEN/Claude WAITING_DEPENDENCY，未改新任务READY、未写业务。开工前公共G0/真实M1门禁/准确base与路径/适用DB准入必须就绪，缺M0模块先M0后M1。每窗240—300分钟有效估算，原分工不变，C复杂目标可多窗；确认同任务返修时同次保全旧交付并立即恢复原白名单，不等用户再宣布，跨界仍按原约束。用户亲自转发，本聊天不启动作者/发消息/自动跨M2或P2。先读本包00说明/共同规则、docs/P1进度.md及实际TASK/BASELINE/T04。
+当前执行快照（2026-10-05，本人已宣布本批开工）：USER_STARTED_M0_PREREQUISITES_READY_M1_WAIT_GATES。Codex开发席位epoch2接续原P1-COMMON-M0-01并补G-M0；桌面Antigravity epoch1 H/I/J/K-M0 READY；Grok Build epoch1 L/F-M0 READY；Claude B/C已备分支，实际准入未到WAITING_DEPENDENCY。A/D/E-M0 APPROVED字节和原交付保留，进度仍3/48=6.25%。本聊天仅权限、交付检验和受控合并，不写任何产品/公共/迁移代码、不启动作者或消息。公共旧实现者已停写，接续代码唯一写入者为用户Codex开发聊天，公共任务任期1→2，独立Grok。M1仍未READY：G0独立DEFERRED、M1门禁/适用DB前置未完成；按本次启动授权真实核准后放权限，不重复要求宣布。先读docs/派工包/P1-M1-20261005/08-正式开工与权限说明.md、09公共接续T01/10交接T05及各自最新TASK/BASELINE/RUNTIME_POLICY。当前base25999b40ed577e3c28ea8dd833314f3c3447dddc；每任务独立分支已建、旧分支/bundle已保全，不reset。确认同任务返修同次立即恢复原白名单。当前真实冻结仅席位级，不假称模块级能力；替补PAUSED、M2/P2未放行。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
@@ -77,3 +77,11 @@ Codex D/G、桌面Antigravity A/H/I/J/K、Grok Build E/F/L、Claude B/C主责保
 公共G0独立仍DEFERRED不假批准，不自动旧CLI重试；ferx_merge.py当前M0限定，M1阶段/代码/测试/迁移检查需在原公共M0范围准备。G0未批准只做实际READY的M0，不能借纯逻辑写M1。G0/自身M0通过且M1 TASK READY后，个别提供方/DB缺失才可做无关纯逻辑；真PG/RLS/单迁移证据不能用Mock或M0探针替代。设计不等于当前代码准入。
 
 同任务确认CHANGES_REQUIRED时，保全旧提交/报告/bundle并形成具体修订单，同次恢复原白名单READY、同步TASK/BASELINE/控制并核可写与越界拒写，不等文档已发或用户重复宣布；不接力/增epoch/reset/代写产品。低影响报告勘误留T04，真实权限/数据/未知写/关键审计矛盾仍阻断。
+
+## 最新覆盖：本批正式开工、统领仅权限与检验（2026-10-05）
+
+当前执行快照（2026-10-05，本人已宣布本批开工）：USER_STARTED_M0_PREREQUISITES_READY_M1_WAIT_GATES。Codex开发席位epoch2接续原P1-COMMON-M0-01并补G-M0；桌面Antigravity epoch1 H/I/J/K-M0 READY；Grok Build epoch1 L/F-M0 READY；Claude B/C已备分支，实际准入未到WAITING_DEPENDENCY。A/D/E-M0 APPROVED字节和原交付保留，进度仍3/48=6.25%。本聊天仅权限、交付检验和受控合并，不写任何产品/公共/迁移代码、不启动作者或消息。公共旧实现者已停写，接续代码唯一写入者为用户Codex开发聊天，公共任务任期1→2，独立Grok。M1仍未READY：G0独立DEFERRED、M1门禁/适用DB前置未完成；按本次启动授权真实核准后放权限，不重复要求宣布。先读docs/派工包/P1-M1-20261005/08-正式开工与权限说明.md、09公共接续T01/10交接T05及各自最新TASK/BASELINE/RUNTIME_POLICY。当前base25999b40ed577e3c28ea8dd833314f3c3447dddc；每任务独立分支已建、旧分支/bundle已保全，不reset。确认同任务返修同次立即恢复原白名单。当前真实冻结仅席位级，不假称模块级能力；替补PAUSED、M2/P2未放行。
+
+当前用户明确“我宣布开工，你放权限，你这个聊天仅负责放收权限和交付结果检查，不承担代码书写任务”。此要求覆盖历史本聊天公共代码实现职责。原公共任务的公共脚本/质量/隔离/环境前置代码按09移交到Codex开发席位独立分支和精确白名单；不把宿主/.control/控制/锁/全部业务目录交给开发者。该接续是原任务收尾，不新增模块/业务。
+
+本批缺失M0可在同席位逐个独立分支执行和分别交付；M1不是当前代码准入。只有真实G0/本模块M0/阶段门禁/准确TASK和适用DB前置通过后，统领按已获本批授权开放相应M1，无需再次宣布。Claude实际到位准入同理，不自行改READY。每个模块交付停该分支，旧入口检验仍需席位锁空闲；收权用于准确检验，其他已获准范围和同任务返修结束检验后及时恢复，不长时间挡作者。

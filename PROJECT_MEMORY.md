@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），原P1第二里程碑M1四家任务设计分配完成；首批A/D/E M0批准不变，执行未启动，真实批准节点3/48。
+最后更新：2026-10-05（Asia/Shanghai），用户本人宣布本批开工；当前8个原M0前置任务READY，M1仍待真实G0/阶段门禁；本聊天仅权限和交付检验，不编写代码，进度3/48。
 
-当前先读最末「2026-10-05 第一工程第二里程碑设计分配」与docs/派工包/P1-M1-20261005/00-第二里程碑设计与用户操作.md。产品仍FROZEN/Claude等待；G0及M1入口/准确基线/适用DB前置未完不能开M1；返修确认后原范围立即恢复。
+当前先读最末「2026-10-05 本批开工与权限实际开放」及docs/派工包/P1-M1-20261005/08-正式开工与权限说明.md，实际TASK/BASELINE/RUNTIME_POLICY优先。公共代码原任务移交Codex开发席位epoch2；返修确认原范围即时恢复。
 
 ## 用户要求
 
@@ -487,3 +487,19 @@ G0独立批准、M1合并入口阶段/代码/测试/迁移支持、旧作者保�
 真实docs/P1进度.md：模块等计数批准节点3/48=6.25%，M0契约3/12=25%，M1/M2/M3各0/12。非工时/代码或总工程加权百分比；G0另列未批，G1—G4未验收；文档设计/候选/提交/测试数不计完成，不据比例线性外推工期。
 
 调度M1_DESIGN_COMPLETE_WAIT_START_AND_GATES，设计COMPLETE、任务DESIGN_ASSIGNED_EXECUTION_NOT_RELEASED、released_m1_tasks空；三个产品FROZEN/APPROVED、Claude WAITING_DEPENDENCY和替补PAUSED不变，仅设计资料复制各自报告目录。用户转发并启动后统领按实际前置准入，不重复小审批；本轮无作者/模型/其他聊天消息，无业务/迁移/GUI/模型代码。设计核验.control/evidence/P1-M1-design-validation-20261005.json，包/文档/私有GitHub最终SHA另记P1-M1-design-final-20261005.json。
+
+## 2026-10-05 本批开工与权限实际开放
+
+用户本人最新宣布“我宣布开工，你放权限，你这个聊天仅负责放收权限和交付结果检查，不承担代码书写任务”。本批启动等待解除，不要求第二次宣布；统领职责限权限、证据/任务登记、交付检验及受控合并，不编写产品、公共门禁/隔离脚本或迁移代码，不启动作者/子代理/CLI模型/其他聊天或外部消息。用户仍亲自发文档。
+
+实际读取最新记忆/AGENTS/开工总控/计划/设计包/TASK/BASELINE/政策/公共T01/T04/复盘与T05/R02规则后，确认公共G0仍未独立批准，ferx_merge.py仍M0-only；不能在宣布后伪造M1 READY。原设计包已有公共收尾任务，现将P1-COMMON-M0-01的原代码所有权从本统领epoch1冻结交接到用户Codex开发席位epoch2，模块D/G原epoch2不变。精确公共白名单仅09列的脚本单文件/两原公共测试文件/tests/common/docs/public/deploy；主工程、控制、pyproject锁、shared/bootstrap/装配/业务源码、正式迁移和DB仍不开放。真实独立Grok/备用Antigravity，不用当前Codex唯一自批。原公共取消/超时/DEFERRED保留，不自动重试旧模型。
+
+当前Codex READY公共任务及G-M0；Antigravity READY H/I/J/K-M0；Grok Build READY L/F-M0。原A/D/E已批准三个M0不重开。Claude B/C分支/资料准备但实际工具准入未到，state WAITING_DEPENDENCY、write_paths空，理由仅真实工具/订阅到位，不再等用户宣布。M1/M2/P2和替补未放行。Bot/Muse资料辅助无新验收不计完成，仿真工程DEFERRED。
+
+四席位真实锁空闲/工作树干净后保全旧TASK/BASELINE/政策/完整bundle/原分支和archive refs；base=25999b40ed577e3c28ea8dd833314f3c3447dddc，准确每任务分支在BASELINE.task_branches，未reset/rebase、删旧交付或把规划SHA当实施base。旧作者HEAD为Codex73a2789/Antigravity6129b47/Grok7581d91/Claude5e5075c；本轮只checkout新授权base，已审A/D/E字节完整保留。私有证据.control/evidence/P1-M1-kickoff-baseline-20261005.json，保全目录.control/backups/20261005-M1-kickoff。
+
+物理权限：Codex/Grok沙箱按当前白名单，桌面Antigravity正常账号/VPN只读保护，H/I/J/K目录已可写；不是OS安全沙箱、不恢复agy。ROOT/已批准A/D/E/模块源码/控制仍拒写。真实准入探针分别记录于P1-M1-kickoff-*permissions-20261005.json，不是业务测试或G0批准。当前脚本冻结仅席位级，交付先确认停止/锁空闲，短暂冻准确版本并保全；检验后立即开原范围返修或其余已READY任务，不假称已有单模块锁。公共接续要求实现/实测任务级能力后再声明可用。
+
+新放行文件08实际权限/用户操作、09Codex公共接续T01、10T05已写并复制各自output/DELIVERY。TASK准确引用/output或DELIVERY附件，本base内没有新附件不造成读不到；M1原文档的未开工快照被本最新入口覆盖。M0每模块独立分支与三文件提交，COMMON不得混G改动。各模块M1仍须公共G0和真实阶段门禁、自身M0批准、准确新基线/白名单及适用准入；通过后按本次已获启动授权开放，无须用户再批准每一步，不能定时器盲开未通过阶段。
+
+调度USER_STARTED_M0_PREREQUISITES_READY_M1_WAIT_GATES；真实READY任务8（原公共1+模块M0七个）、released_m1_tasks仍空。开权限不增加节点，进度仍3/48=6.25%、M0批准3/12=25%。本次未改任何src/scripts/tests/deploy/apps/锁/正式迁移产品文件；准确文档提交与私有GitHub备份记录最终证据，不冒充新业务测试或G0完成。

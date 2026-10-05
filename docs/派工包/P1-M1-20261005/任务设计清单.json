@@ -2,7 +2,7 @@
   "version": "FERX-P1-M1-PLAN-v1",
   "phase": "P1",
   "milestone": "M1",
-  "state": "DESIGN_COMPLETE_EXECUTION_NOT_RELEASED",
+  "state": "USER_STARTED_M0_PREREQUISITES_READY_M1_WAIT_GATES",
   "planning_base_commit": "ebf7bddfe47fa3cc86bb3f6c84c6bcfbdb30c870",
   "first_batch_approved_M0": [
     "A",
@@ -10,7 +10,7 @@
     "E"
   ],
   "G0": "DEFERRED independent / not APPROVED",
-  "product_writes_opened": false,
+  "product_writes_opened": true,
   "backup_team": "PAUSED",
   "future_window_effective_minutes": [
     240,
@@ -32,7 +32,7 @@
       ],
       "first_work_goal": "D身份、企业用户角色权限、审计与引用策略最小实现",
       "document": "docs/派工包/P1-M1-20261005/01-Codex-第二里程碑任务.md",
-      "runtime_task_state_changed": false,
+      "runtime_task_state_changed": true,
       "requirements_by_module": {
         "D": [
           33,
@@ -82,12 +82,13 @@
       },
       "task_branch_rule": "commander records exact per-module branch and base before start; no common author branch mixing unreviewed module commits",
       "reviewer": "grok-build (antigravity backup)",
-      "admission_state": "NOT_CHECKED / EXECUTION_NOT_RELEASED",
+      "admission_state": "READY_M0_PREREQUISITES_ONLY",
       "db_scope_before_actual_admission": "NONE",
       "effective_first_window_budget_minutes": [
         240,
         300
-      ]
+      ],
+      "M1_state": "WAITING_G0_AND_M1_GATE_AND_MODULE_PREREQUISITES"
     },
     "antigravity": {
       "owner_epoch_planned": 1,
@@ -106,7 +107,7 @@
       ],
       "first_work_goal": "A轻量来源/资产引用接口和明确空/不可用结果",
       "document": "docs/派工包/P1-M1-20261005/02-Antigravity-第二里程碑任务.md",
-      "runtime_task_state_changed": false,
+      "runtime_task_state_changed": true,
       "requirements_by_module": {
         "A": [
           1,
@@ -212,12 +213,13 @@
       },
       "task_branch_rule": "commander records exact per-module branch and base before start; no common author branch mixing unreviewed module commits",
       "reviewer": "codex coordinator, not implementation author",
-      "admission_state": "NOT_CHECKED / EXECUTION_NOT_RELEASED",
+      "admission_state": "READY_M0_PREREQUISITES_ONLY",
       "db_scope_before_actual_admission": "NONE",
       "effective_first_window_budget_minutes": [
         240,
         300
-      ]
+      ],
+      "M1_state": "WAITING_G0_AND_M1_GATE_AND_MODULE_PREREQUISITES"
     },
     "grok-build": {
       "owner_epoch_planned": 1,
@@ -232,7 +234,7 @@
       ],
       "first_work_goal": "E模拟连接器、读取/状态及可复现故障",
       "document": "docs/派工包/P1-M1-20261005/03-Grok-Build-第二里程碑任务.md",
-      "runtime_task_state_changed": false,
+      "runtime_task_state_changed": true,
       "requirements_by_module": {
         "E": [
           42,
@@ -309,12 +311,13 @@
       },
       "task_branch_rule": "commander records exact per-module branch and base before start; no common author branch mixing unreviewed module commits",
       "reviewer": "codex coordinator, not implementation author",
-      "admission_state": "NOT_CHECKED / EXECUTION_NOT_RELEASED",
+      "admission_state": "READY_M0_PREREQUISITES_ONLY",
       "db_scope_before_actual_admission": "NONE",
       "effective_first_window_budget_minutes": [
         240,
         300
-      ]
+      ],
+      "M1_state": "WAITING_G0_AND_M1_GATE_AND_MODULE_PREREQUISITES"
     },
     "claude": {
       "owner_epoch_planned": 1,
@@ -328,7 +331,7 @@
       ],
       "first_work_goal": "B独立会话保存、Agent/Bot策略占位和模拟模型",
       "document": "docs/派工包/P1-M1-20261005/04-Claude-回归与第二里程碑任务.md",
-      "runtime_task_state_changed": false,
+      "runtime_task_state_changed": true,
       "requirements_by_module": {
         "B": [
           16,
@@ -392,12 +395,35 @@
       },
       "task_branch_rule": "commander records exact per-module branch and base before start; no common author branch mixing unreviewed module commits",
       "reviewer": "codex coordinator, not implementation author",
-      "admission_state": "NOT_CHECKED / EXECUTION_NOT_RELEASED",
+      "admission_state": "WAITING_DEPENDENCY_REAL_TOOL",
       "db_scope_before_actual_admission": "NONE",
       "effective_first_window_budget_minutes": [
         240,
         300
-      ]
+      ],
+      "M1_state": "WAITING_G0_AND_M1_GATE_AND_MODULE_PREREQUISITES"
     }
+  },
+  "user_start_authorization": "我宣布开工，你放权限，你这个聊天仅负责放收权限和交付结果检查，不承担代码书写任务。",
+  "execution_base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+  "M0_prerequisite_writes_opened": true,
+  "M1_product_writes_opened": false,
+  "current_released_tasks": [
+    "P1-COMMON-M0-01",
+    "P1-G-M0-01",
+    "P1-H-M0-01",
+    "P1-I-M0-01",
+    "P1-J-M0-01",
+    "P1-K-M0-01",
+    "P1-L-M0-01",
+    "P1-F-M0-01"
+  ],
+  "execution_reference": "08-正式开工与权限说明.md",
+  "coordinator_code_implementation": false,
+  "common_code_task_handoff": {
+    "task_id": "P1-COMMON-M0-01",
+    "old_owner": "coordinator epoch1 FROZEN",
+    "new_owner": "codex developer epoch2",
+    "document": "09-Codex-公共前置接续T01.md"
   }
 }
