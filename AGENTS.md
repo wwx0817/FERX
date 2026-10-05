@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，A-R4验收完成）：首批D/A/E三个模块M0文档全部APPROVED并合入main，Linux实际主线复验PASS，产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7。三作者产品FROZEN表示完成后停写，无原阻断返修；当前M0_FIRST_BATCH_APPROVED_WAIT_USER。先读docs/reviews/P1-M0-R4-20261005-首批交付验收T04.md及实际TASK/BASELINE/T04。能力CONTRACT_ONLY、运行UNAVAILABLE、业务NOT_RUN；A的Q07完整会签和10OPEN、D/E运行OPEN仍保留，不伪造PASS。其他九模块M0/P1未完成；下一模块、M1、第二里程碑具体设计及新派工等待用户指令，本聊天不代写产品/启动作者/发外部消息。
+当前执行快照（2026-10-05，第二里程碑设计完成）：按用户新指令完成原P1四家M1任务设计分配，文档在docs/派工包/P1-M1-20261005。M1_DESIGN_COMPLETE_WAIT_START_AND_GATES，不是实际开工；A/D/E M0 APPROVED，模块批准节点3/48=6.25%（非工时/代码百分比），其余九模块M0未完成。作者产品仍FROZEN/Claude WAITING_DEPENDENCY，未改新任务READY、未写业务。开工前公共G0/真实M1门禁/准确base与路径/适用DB准入必须就绪，缺M0模块先M0后M1。每窗240—300分钟有效估算，原分工不变，C复杂目标可多窗；确认同任务返修时同次保全旧交付并立即恢复原白名单，不等用户再宣布，跨界仍按原约束。用户亲自转发，本聊天不启动作者/发消息/自动跨M2或P2。先读本包00说明/共同规则、docs/P1进度.md及实际TASK/BASELINE/T04。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
@@ -67,3 +67,13 @@ Codex D、桌面Antigravity A、Grok Build E三家准确首M0任务READY，其�
 用户要求先检验Antigravity，能交付则等待本人指令再设计第二里程碑。本次准确作者A source=6129b472cfc0e51c8e7792f3d32ef51206b53f2d/epoch1、整合source=8260e8d2bcd0936d776771d597ffae99e377a944、候选与实际产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7，target=a149ec5749569da749deb1d50fce401f5a1f937c；三个产品文件原字节未改，D/E已审字节未改。实际独立A内容阅读/已批准D/E公开契约组合比较、门禁apply与Linux主线复验已完成。Q07 NOT_RUN/OPEN保留的是运行前完整双向接口确认，不把统领比較冒充他方会签；原R3要求的诚实OPEN/default-denial达到本轮M0文档标准。无新增模块权限、无下一轮返修，报告低影响勘误留T04。
 
 D/E既有批准/真实独立与双方职责意见不重开。A/D/E均FROZEN停写，其他排队模块与M1没有放行；Claude等待、替补PAUSED，Bot/Muse无新验收不假说建库，仿真业务数据DEFERRED。下次设计/派工先读统领内部复盘，约4—5小时完整有效工作包偏好保留；当前不开始设计，不发送作者消息。
+
+## 最新覆盖：P1第二里程碑设计分配完成（2026-10-05）
+
+当前执行快照（2026-10-05，第二里程碑设计完成）：按用户新指令完成原P1四家M1任务设计分配，文档在docs/派工包/P1-M1-20261005。M1_DESIGN_COMPLETE_WAIT_START_AND_GATES，不是实际开工；A/D/E M0 APPROVED，模块批准节点3/48=6.25%（非工时/代码百分比），其余九模块M0未完成。作者产品仍FROZEN/Claude WAITING_DEPENDENCY，未改新任务READY、未写业务。开工前公共G0/真实M1门禁/准确base与路径/适用DB准入必须就绪，缺M0模块先M0后M1。每窗240—300分钟有效估算，原分工不变，C复杂目标可多窗；确认同任务返修时同次保全旧交付并立即恢复原白名单，不等用户再宣布，跨界仍按原约束。用户亲自转发，本聊天不启动作者/发消息/自动跨M2或P2。先读本包00说明/共同规则、docs/P1进度.md及实际TASK/BASELINE/T04。
+
+Codex D/G、桌面Antigravity A/H/I/J/K、Grok Build E/F/L、Claude B/C主责保持，76有效需求及57REMOVED、13个原M1规划ID已核。Claude先B/C-M0后M1；其他独立部分可先行，缺C证明E写默认拒绝、完整审批闭环待B/C。
+
+公共G0独立仍DEFERRED不假批准，不自动旧CLI重试；ferx_merge.py当前M0限定，M1阶段/代码/测试/迁移检查需在原公共M0范围准备。G0未批准只做实际READY的M0，不能借纯逻辑写M1。G0/自身M0通过且M1 TASK READY后，个别提供方/DB缺失才可做无关纯逻辑；真PG/RLS/单迁移证据不能用Mock或M0探针替代。设计不等于当前代码准入。
+
+同任务确认CHANGES_REQUIRED时，保全旧提交/报告/bundle并形成具体修订单，同次恢复原白名单READY、同步TASK/BASELINE/控制并核可写与越界拒写，不等文档已发或用户重复宣布；不接力/增epoch/reset/代写产品。低影响报告勘误留T04，真实权限/数据/未知写/关键审计矛盾仍阻断。

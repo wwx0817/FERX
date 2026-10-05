@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），A-R4 M0文档APPROVED并受控合入main，实际Linux复验PASS；首批D/A/E文档交付完成，等待用户指令设计第二里程碑。
+最后更新：2026-10-05（Asia/Shanghai），原P1第二里程碑M1四家任务设计分配完成；首批A/D/E M0批准不变，执行未启动，真实批准节点3/48。
 
-当前实况先读最末「2026-10-05 Antigravity R4批准与首批交付停止点」及最新T04。三个作者FROZEN表示完成后停写，其他九模块及M1未完成/未放行；第二里程碑设计和派工均等待用户。
+当前先读最末「2026-10-05 第一工程第二里程碑设计分配」与docs/派工包/P1-M1-20261005/00-第二里程碑设计与用户操作.md。产品仍FROZEN/Claude等待；G0及M1入口/准确基线/适用DB前置未完不能开M1；返修确认后原范围立即恢复。
 
 ## 用户要求
 
@@ -467,3 +467,23 @@ A作者source6129b472cfc0e51c8e7792f3d32ef51206b53f2d，epoch1，原base5e5075c7
 首批D/A/E三个M0文档现在可交付，D/E原批准8bb1de1/91e55f3不重开，A最新T04为APPROVED。全十二模块M0/第一工程P1没有完成，其他九模块未交付。三个作者产品FROZEN表示已完成后停写；scheduling=M0_FIRST_BATCH_APPROVED_WAIT_USER、next_milestone_design/next_task=WAITING_USER_INSTRUCTION，M1/下一模块/替补未放行。当前用户无需转发原A返修单。Claude等待；Bot/Muse不在本轮验收，无新交付不称已建库，仿真业务数据DEFERRED。
 
 完整验收见docs/reviews/P1-M0-R4-20261005-首批交付验收T04.md；私有证据在.control/intake/20261005-A-M0-R4、evidence/P1-A-M0-265872a5.json、A-M0-R4-candidate-validation-20261005.json、main-43efb57cb19228dbe68e444c940c9533f79e3ab7.json及reviews/P1-A-M0-01-R4-20261005.T04.json。统领文档/私有GitHub备份准确SHA另记.control/evidence/A-M0-R4-final-20261005.json，不把文档后续提交冒称经过同一产品SHA运行检查。现有监督保持每日14:30、仅新交付/真实放行/失败/需用户操作时通知，等待阶段静默，不自动下任务或重试模型。下次用户批准设计后必读内部复盘，按4—5小时完整有效工作包偏好；当前等待指令。
+
+## 2026-10-05 第一工程第二里程碑设计分配
+
+用户已明确授权四家第二里程碑任务设计分配，重读AI开工和复盘，沿原P1分工、不加产品任务、尽量4—5小时有效包、返修及时打开权限并报告真实进度。本次只设计，没有宣布本批实际开工。此前7%为用户自报额度，未知窗口，不据此自查个人凭证/买套餐/切付费或新聊天规避共享额度。
+
+实际原AI开工24文件核验，17原Markdown发布副本一致；重点复读P1范围/M0—M3/原台账/规范相关条款、T01—T05/T08/T11、Q/TC、分工额度接力及统领复盘全部9节。两个PDF沿用前次全文提取/来源，本轮未重精读610页，不修改原源文件或模型参考/技术路线。复读证据.control/evidence/P1-M1-design-source-reread-20261005.json。
+
+完整包docs/派工包/P1-M1-20261005含四家独立文档、00用户操作、05共同执行与返修、06最小契约/T03示例、07真实进度、JSON设计清单/校验/ZIP。原主责Codex开发D/G（计划epoch2）、桌面Antigravity A/H/I/J/K（1）、Grok Build E/F/L（1）、Claude预留B/C（1）保持。原76有效编号主责全覆盖、57REMOVED、13个M1规划ID均出自原台账，没增业务/模块/里程碑。规划参考ebf7bddfe47fa3cc86bb3f6c84c6bcfbdb30c870，不冒称未来实施base；准确TASK/BASELINE/任务分支要开工时核。
+
+首个有效窗口均240—300分钟预算：Codex主D身份权限审计、G-M0前置与后续配置；Antigravity主A轻量来源/引用，H/I/J/K先补M0后按原轻量M1；Grok主E模拟连接器/读/状态/故障，L/F先M0后实例/运维；Claude回归先B/C-M0，批准后B会话/模拟策略，C任务审批/一次性领取/恢复可多个窗口。等待/登录/额度/前置M0与M1有效工时分开，不强制凑五小时或承诺全部模块一窗做完，未完保全同任务WIP/T05。
+
+Claude延后不挡其他三家获准独立范围；完整B/C相关审批执行与实际C领取/事务协议有真实依赖。缺C证明E公开写关闭，测试桩不代C签署；模拟fixture仅原P1开发验证，Bot/Muse仿真数据工程仍DEFERRED，不称已建库。
+
+G0独立批准、M1合并入口阶段/代码/测试/迁移支持、旧作者保全后的新基线/分支/白名单及适用DEV PG/受限RLS角色/批准单迁移是真前置。当前ferx_merge.py为M0限定；旧取消/超时不自动重试/G0不假APPROVED。G0未批只做READY的M0，不提前写M1逻辑；G0/自身M0通过且M1 TASK READY，仅个别依赖或DB未到位时可做不受影响部分，DB未准入NONE/持久化NOT_RUN，不拿M0探针当业务库。公共准备沿原P1-COMMON-M0-01，不新增产品任务，本轮未实施公共代码扩展。
+
+复盘改进已落在任务：原操作保留、每操作类型/null/状态/错误/权限/请求键/revision/批准和副作用；C/D/E单权威、相关OPEN启用前关闭/未到位方不假签；D/G与G0计划Grok只读独立、Antigravity备用，统领独立审非自写模块；原19框架测试非业务、真实时间/摘要/原日志/计数/版本、轻微勘误不整篇反复返修。确认同任务返修同次保全+具体修订单+原范围READY+TASK/BASELINE/控制+正反权限验证，不等用户再宣布或文档已发；用户亲自转发、不启动另一作者，不增epoch或删WIP，跨界仍用户决定。
+
+真实docs/P1进度.md：模块等计数批准节点3/48=6.25%，M0契约3/12=25%，M1/M2/M3各0/12。非工时/代码或总工程加权百分比；G0另列未批，G1—G4未验收；文档设计/候选/提交/测试数不计完成，不据比例线性外推工期。
+
+调度M1_DESIGN_COMPLETE_WAIT_START_AND_GATES，设计COMPLETE、任务DESIGN_ASSIGNED_EXECUTION_NOT_RELEASED、released_m1_tasks空；三个产品FROZEN/APPROVED、Claude WAITING_DEPENDENCY和替补PAUSED不变，仅设计资料复制各自报告目录。用户转发并启动后统领按实际前置准入，不重复小审批；本轮无作者/模型/其他聊天消息，无业务/迁移/GUI/模型代码。设计核验.control/evidence/P1-M1-design-validation-20261005.json，包/文档/私有GitHub最终SHA另记P1-M1-design-final-20261005.json。
