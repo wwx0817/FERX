@@ -603,3 +603,19 @@ Bot/Muse辅助持续30天和有条件限定仿真试制、合法采集v2.1最新
 集中单docs/修订单/P1-J-M0-R2复验-20261006/01-Antigravity-J接口一致性集中返修.md及Ant DELIVERY副本；T04 docs/reviews/P1-J-M0-R2-20261006-T04.md，私有intake/evidence 20261006-J-R2及机器T04/独立文件。确认需修同次恢复原J范围READY，不等再宣布，同epoch/base/分支/WIP；TASK/BASELINE的per_task_records与task_records已同步，policy仅contracts/J/docs/modules/J；实际两目录可写、A/H/I/K/根配置/TASK/BASELINE/源码拒写，J准确R2/tree不变。桌面普通chmod非OS安全沙箱，仍席位锁，检验须作者停写。
 
 进度仍九模块A/D/E/F/G/H/I/K/L获批，9/48=18.75%、M0 9/12=75%，非代码工时比例；B/C等待Claude，M1/M2/M3零、替补PAUSED。Codex/Grok本批完成FROZEN/write_paths空；COMMON公共开发G0已批准/安装，业务DEV PG/RLS/单迁移未准入，不重开旧独立。最后实际已验产品main仍ada31e9a713f191aa1fb52d4a3652c1c7d7518a5，之后仅统领文档/备份SHA不当产品复验。Bot/Muse30天持续辅助/有条件限定SYNTHETIC和合法采集v2.1保持，未本轮云检查或启动。
+
+## 2026-10-06 J-R3验收、三家M0全部完成、等待用户M1指令
+
+用户“antigravity已完成，检查”后实际核R3原件和内容，三组接口冲突关闭。J任务P1-J-M0-01/epoch1/原base25999b40ed577e3c28ea8dd833314f3c3447dddc；R2起点cb86d3cbd6471704059a69499967b2205190f0ab，R3作者source9fdd2ef0eb0947ea99895dfd4e76d6038ca2e971，原任务分支不改。原bundle SHA665c289b4c8c127185b5cace49d9f10e825d6974625540d81ce145db638a4ea1，source/head/作者分支一致。停写/真实空闲锁/干净树、三获准文档与base/祖先/摘要通过。原R0-R3历史原件保全，未reset或代写产品。
+
+进度统计status/单count/status_snapshot跨JSON/MD/M0对齐；Agent mode统一COPILOT_ASSIST/SUPERVISED_EXECUTION/READ_ONLY_SUMMARY且L版本仅示例；L端口不可用DEPENDENCY_UNAVAILABLE与企业缺必需配置CONFIG_MISSING分开。原会话BOUND/UNBOUND/UNAVAILABLE及绑定null、岗位隐蔽/模板L来源成果保留；六操作/需求6/7/8/9/10/59/十四原用例/九运行OPEN保留。统领实际完整阅读、比较D/H/K/L公开职责，未参与J实现，可真实独立APPROVED；作者T03一般参与者列Codex指协调/检查，实际唯一实现Ant，独立记录明确区别，不冒称双方完整Q07会签。
+
+原HEAD bundle经实际保留作者分支/source核对后在检查clone另导出标明coordinator-branch-export包，原包/原T03/双摘要保全，wrapper仅受控元数据，不改源码。真实已安装ferx_merge.py prepare，targete7b810c25148aebf8912deed2c0154068d48d4ba，candidate/integrated及实际已验产品main21d50a80d0df2df653b84db153c0c43817a9a2c4。版本绑定的未参与者独立/T04后apply，准确候选重验、受控ff-only合入和实际main完整跟踪cloneLinux复验均PASS，158公共夹具和静态不是业务；三作者blob/mode及既有模块/公共字节保留。业务NOT_RUN/能力CONTRACT_ONLY/运行UNAVAILABLE，DB/RLS/迁移无伪运行。
+
+非阻断勘误：MD status_snapshot段“整体查询超时在此体现”概括偏宽，任务已指定现JSON为本轮基准，JSON共享outcome_matrix规定整体查询TIMEOUT用顶层错误且无业务data，只有软统计TIMEOUT/null可在业务统计字段体现；该强制规则保留，第一获准J-M1契约细化对齐概括句并在运行准入前验证，当前不单开M0返修/代改源。M0 Q05/Q15旧R1日志/轮次引用作历史，当前R3原报告/日志/包和实际统领检查已核，下一获准任务顺手纠正。作者完整时段/model未记UNKNOWN，不伪补。R1/R2/R3日志摘要不同；统领初次按同长度误写相同的私有行政记录已另存并更正，不认定作者复制。
+
+J APPROVED/FROZEN表示完成后停写；Ant原A/H/I/J/K五M0全部完成，旧J-R3返修单不执行。policy.write_paths空，TASK/BASELINE两记录同步，实际J/根/TASK/BASELINE拒写，作者Git/source不变。Codex D/G、Grok E/F/L既有APPROVED/FROZEN不重开旧修复/独立。调度M0_TEN_APPROVED_M1_WAIT_USER，十模块A/D/E/F/G/H/I/J/K/L，M0 10/12=83.33%，节点10/48=20.83%非代码/工时；Claude B/C未交付等待、替补PAUSED，M1/M2/M3仍零。
+
+最新“到了就等我指令”持续有效，M1未READY/released_m1_tasks空，不自动开权。公共开发G0已批准/真实安装检查，不重复原独立；实际业务DEV PG/RLS/单迁移另须适用准入。用户本人启动后也需准确下一T01/TASK/base/范围/前置，B/C未到位独立部分可按获准任务先行，完整会话审批/业务DB不能假接入。本聊天仅权限/检查/受控合并，不设计新任务/写产品或公共/迁移，不启动作者/模型/子代理或消息。Bot/Muse合法v2.1/30天持续资产/有条件小规模SYNTHETIC不变，本轮未云检查或启动。
+
+完整T04 docs/reviews/P1-J-M0-R3-20261006-验收T04.md；私有intake/evidence 20261006-J-R3，机器独立及T04在.control/reviews。已验产品main21d50a80，后续统领文档/备份SHA另记，不冒称同一产品SHA测试。
