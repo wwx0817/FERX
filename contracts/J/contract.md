@@ -29,7 +29,7 @@
 1. **输入合法性/大小**：超限返回 `RESOURCE_LIMIT_EXCEEDED`（默认上限 1MiB）；格式错误返回 `VALIDATION_FAILED`（严格遵循字段范围：`limit` 必须在 1-100 之间，超限报 `LIMIT_OUT_OF_BOUNDS` 拒绝，严禁隐式截断；`offset` 必须 >= 0，负数报 `OFFSET_INVALID` 拒绝；非法枚举报 `VALIDATION_FAILED`）。
 2. **可信身份**：无可信上下文返回 `UNAUTHENTICATED`；D 认证端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
 3. **模块开关 (G)**：J 模块在 G 中关闭返回 `MODULE_DISABLED`；G 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="G")`。
-4. **企业实例配置 (L)**：L 中该企业缺少 J 所需配置返回 `CONFIG_MISSING`；L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`。
+4. **企业实例配置检查 (L)**：L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`；L 端口可用但该企业缺少 J 必需配置返回 `CONFIG_MISSING`。
 5. **能力实现检查**：本操作无获准实现返回 `CAPABILITY_UNAVAILABLE`（本 M0 所有操作停在此步）。
 6. **对象归属与权限检查**：部门或岗位属他企业或未解析返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
 7. **业务执行与状态判别 (J-R1-01, J-R1-02, J-R1-03)**：
@@ -73,18 +73,18 @@
 - **输入**：`enterprise_id` (string)、`department_id` (string)、`time_range` (`1D` | `7D` | `30D`, 默认 `7D`)。
 - **输出**：`status` (`FOUND` | `NO_RECORD`)、`progress_summary`（仅 `FOUND` 时非空，无记录时为 `null`）：
   - `department_id` (string)。
-  - `tasks_summary` (object): `status` (`MEASURED` | `UNAVAILABLE`), `total_tasks` (integer|null), `completed_tasks` (integer|null), `in_progress_tasks` (integer|null), `blocked_tasks` (integer|null)。C 软依赖不可用或未接入时，`status="UNAVAILABLE"` 且各 count 为 null，绝不伪造为 0。
-  - `approval_tasks` (object): `status` (`MEASURED` | `UNAVAILABLE`), `pending_approval_count` (integer|null), `approved_count` (integer|null), `rejected_count` (integer|null)。
-  - `status_snapshot` (`NORMAL` | `DELAYED` | `BLOCKED` | `UNAVAILABLE`)。
+  - `tasks_summary` (object): `status` (`MEASURED` | `UNAVAILABLE` | `NOT_CONNECTED` | `TIMEOUT`), `total_tasks` (integer|null), `completed_tasks` (integer|null), `in_progress_tasks` (integer|null), `blocked_tasks` (integer|null)。明确MEASURED才是实际测量值（允许0）；C软依赖不可用/未接通/超时等状态下计数字段为null，缺C仍UNAVAILABLE，绝不伪造0。
+  - `approval_tasks` (object): `status` (`MEASURED` | `UNAVAILABLE` | `NOT_CONNECTED` | `TIMEOUT`), `count` (integer|null)。
+  - `status_snapshot` (`MEASURED` | `UNAVAILABLE` | `NOT_CONNECTED` | `TIMEOUT`)。表示整体统计数据的可用状态载体，区别于全链路监测的业务health_status；整体查询超时与软依赖统计不可用如实在此体现。
 - **权限**：动作 `j.progress.view`（`OPEN-J-02`）。
 
 ### 3.4 岗位 Agent 模拟配置查询 (`get_agent_profile`)
 - **用途**：只读查询指定岗位的 Agent 关联配置与模式（固定模拟配置，P1 无真实运行 Bot）。
 - **输入**：`enterprise_id` (string)、`role_id` (string)。
 - **输出**：`status` (`FOUND` | `NO_RECORD`)、`agent_profile`（仅 `FOUND` 时非空，无配置时为 `null`）：
-  - `role_id` (string)、`agent_name` (string)、`mode` (`ASSISTANT` | `COPILOT` | `MONITOR` | `INACTIVE`)、`capabilities` (array)。
+  - `role_id` (string)、`agent_name` (string)、`mode` (`COPILOT_ASSIST` | `SUPERVISED_EXECUTION` | `READ_ONLY_SUMMARY`)、`capabilities` (array)。保持 `is_simulated=true`，P1阶段仅只读模拟配置，不引入真实Agent、自主执行或第四种模式。
   - `session_binding` (object): `status` (`BOUND` | `UNBOUND` | `UNAVAILABLE`), `session_id` (string|null), `binding_scope` (string|null)。B 模块为会话引用的唯一权威源；BOUND表示B已确认绑定，UNBOUND表示B已确认无绑定；B 未到位/不可用时固定返回 `status="UNAVAILABLE"` 且 `session_id=null`，J 不自建会话库，不声称已联通。
-  - `config_source` (object): `source_module` ("L"), `config_version` ("0.1.0-simulated"), `mode_selection_rule`。说明Agent配置严格由L企业配置来源形成；L配置缺失时严格拒绝(`CONFIG_MISSING`)；若需模板也必须由L配置可信引用产生，J不建立第二配置中心。
+  - `config_source` (object): `source_module` ("L"), `config_version` (如 "0.1.0-simulated"，仅为L提供版本的示例，非J固定)、`mode_selection_rule`。说明Agent配置严格由L企业配置形成；L端口不可用报`DEPENDENCY_UNAVAILABLE(dependency=L)`，配置缺失报`CONFIG_MISSING`；若需模板也必须由L配置可信引用产生，J不建立第二配置中心。
   - `is_simulated`: true。
 - **权限**：动作 `j.agent.profile`（`OPEN-J-02`）。
 

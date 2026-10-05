@@ -5,7 +5,7 @@
   "phase": "P1",
   "task_id": "P1-J-M0-01",
   "owner_epoch": 1,
-  "repair_round": 1,
+  "repair_round": 3,
   "requirements": [6, 7, 8, 9, 10, 59],
   "scope": {
     "description": "模块J (departments)：部门组织配置、岗位Agent模拟关联、部门进度只读共享与全链路监测骨架的M0候选契约",
@@ -47,7 +47,7 @@
       "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，limit必须在1-100之间，超限报LIMIT_OUT_OF_BOUNDS拒绝，严禁隐式截断；offset必须>=0；非法枚举报VALIDATION_FAILED）",
       "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "3 模块启停检查(G)：J模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
-      "4 企业实例配置检查(L)：该企业缺少J所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "4 企业实例配置检查(L)：L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)；L端口可用但该企业缺少J必需配置返回CONFIG_MISSING",
       "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
       "6 对象归属与权限检查：部门或岗位属他企业或未解析返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "7 业务执行与状态判别：见outcome_matrix"
@@ -238,7 +238,7 @@
               "type": "object",
               "nullable": false,
               "properties": {
-                "source_module": {"type": "string", "enum": ["L"], "nullable": false, "rule": "岗位Agent配置严格由L企业配置来源形成；L端口/配置缺失时严格拒绝(CONFIG_MISSING)；J不建立第二配置中心"},
+                "source_module": {"type": "string", "enum": ["L"], "nullable": false, "rule": "岗位Agent配置严格由L企业配置来源形成；L端口不可用报DEPENDENCY_UNAVAILABLE(dependency=L)，端口可用但该企业缺必需配置报CONFIG_MISSING；J不建立第二配置中心"},
                 "config_version": {"type": "string", "nullable": false},
                 "mode_selection_rule": {"type": "string", "nullable": false, "rule": "说明Agent运行模式由L模块企业策略与岗位级别共同决定；若需模板，也必须由L配置可信引用产生"}
               }
@@ -390,7 +390,7 @@
       "direction": "J读取L",
       "load_need": "注入企业组织参数与偏好配置端口",
       "runtime_use": "读取企业启用的部门架构规则与模式参数",
-      "missing_effect": "缺少企业配置返回CONFIG_MISSING；端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "missing_effect": "端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)；端口可用但缺少必需企业配置返回CONFIG_MISSING",
       "owner": "L模块提供方（Grok席位）",
       "reference": "L M0契约尚在排队",
       "status": "OPEN",
