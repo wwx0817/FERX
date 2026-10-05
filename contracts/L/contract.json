@@ -30,7 +30,7 @@
       "name": "Enterprise Profile",
       "p1": "两家虚拟企业",
       "later": "P2 能力配置；P3 档案管理",
-      "this_contract": "只固定两家 SYNTHETIC 示例的形状，本 M0 不装载"
+      "this_contract": "两家 SYNTHETIC 示例含不同的模块选择、责任路由和术语，本 M0 不装载"
     }
   ],
   "scope": {
@@ -39,7 +39,7 @@
       "G 持有通用配置提交和修订存储，L 持有档案语义",
       "创建与更新分开",
       "企业隔离、未知字段拒绝、缺责任人待分配",
-      "两家虚拟企业只说明形状可以不同"
+      "两家虚拟企业有完整且不同的模块选择、责任路由和术语示例，且未装载"
     ],
     "phase_limit": "P1 契约。没有运行时、种子、第二配置库或正式词典。",
     "runtime": "当前调用结果都是 CAPABILITY_UNAVAILABLE。"
@@ -208,21 +208,149 @@
   "schema_examples": [
     {
       "tenant_id": "tenant_synthetic_a",
-      "display_name": "synthetic-enterprise-a",
+      "profile_id": null,
+      "revision": null,
       "deployment_class": "SYNTHETIC_DEV",
       "data_origin": "SYNTHETIC",
+      "display_name": "synthetic-enterprise-a",
       "mode": "AGENT_PLACEHOLDER",
-      "note": "与另一家的模块选择不同。这里不填公司、工艺、设备、人数或生产参数，也不是已装载数据。"
+      "module_selection": {
+        "A": "SELECTED",
+        "B": "NOT_SELECTED",
+        "C": "SELECTED",
+        "D": "SELECTED",
+        "E": "SELECTED",
+        "F": "SELECTED",
+        "G": "SELECTED",
+        "H": "NOT_SELECTED",
+        "I": "NOT_SELECTED",
+        "J": "SELECTED",
+        "K": "NOT_SELECTED",
+        "L": "SELECTED"
+      },
+      "responsibility_routes": [
+        {
+          "route_id": "instance_admin",
+          "subject_kind": "instance_profile",
+          "principal_ref": null,
+          "post_ref": null,
+          "status": "PENDING_ASSIGNMENT"
+        }
+      ],
+      "term_examples": [
+        {
+          "term_id": "sample_term_a",
+          "source_label": "synthetic-label",
+          "example_text": "synthetic-term-alpha",
+          "confirmation": "EXAMPLE_UNCONFIRMED",
+          "data_origin": "SYNTHETIC"
+        }
+      ]
     },
     {
       "tenant_id": "tenant_synthetic_b",
-      "display_name": "synthetic-enterprise-b",
+      "profile_id": null,
+      "revision": null,
       "deployment_class": "SYNTHETIC_DEV",
       "data_origin": "SYNTHETIC",
+      "display_name": "synthetic-enterprise-b",
       "mode": "BOT_PLACEHOLDER",
-      "note": "模式占位不同，用来固定同一代码可保存不同配置。BOT_PLACEHOLDER 不是云电脑已经存在。"
+      "module_selection": {
+        "A": "SELECTED",
+        "B": "NOT_SELECTED",
+        "C": "SELECTED",
+        "D": "SELECTED",
+        "E": "SELECTED",
+        "F": "SELECTED",
+        "G": "SELECTED",
+        "H": "NOT_SELECTED",
+        "I": "NOT_SELECTED",
+        "J": "NOT_SELECTED",
+        "K": "NOT_SELECTED",
+        "L": "SELECTED"
+      },
+      "responsibility_routes": [
+        {
+          "route_id": "instance_admin",
+          "subject_kind": "instance_profile",
+          "principal_ref": "principal_synthetic_b",
+          "post_ref": null,
+          "status": "REFERENCE_UNCONFIRMED"
+        }
+      ],
+      "term_examples": [
+        {
+          "term_id": "sample_term_b",
+          "source_label": "public-marker-label",
+          "example_text": "public-reference-marker",
+          "confirmation": "EXAMPLE_UNCONFIRMED",
+          "data_origin": "PUBLIC_REFERENCE"
+        }
+      ]
     }
   ],
+  "example_comparison": {
+    "seeded": false,
+    "loaded_before_publish": false,
+    "profile_data_origin": "SYNTHETIC",
+    "not_a_quotation": "public-reference-marker 只是来源标记，不是引文，也不是工厂、工艺、设备、人数或生产参数。",
+    "differs_by": [
+      "mode",
+      "module_selection.J",
+      "responsibility_routes[0].status",
+      "responsibility_routes[0].principal_ref",
+      "term_examples[0].term_id",
+      "term_examples[0].data_origin"
+    ],
+    "tenant_synthetic_a": {
+      "mode": "AGENT_PLACEHOLDER",
+      "selected": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "J",
+        "L"
+      ],
+      "not_selected": [
+        "B",
+        "H",
+        "I",
+        "K"
+      ],
+      "route_status": "PENDING_ASSIGNMENT",
+      "principal_ref": null,
+      "post_ref": null,
+      "term_id": "sample_term_a",
+      "term_origin": "SYNTHETIC"
+    },
+    "tenant_synthetic_b": {
+      "mode": "BOT_PLACEHOLDER",
+      "selected": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "L"
+      ],
+      "not_selected": [
+        "B",
+        "H",
+        "I",
+        "J",
+        "K"
+      ],
+      "route_status": "REFERENCE_UNCONFIRMED",
+      "principal_ref": "principal_synthetic_b",
+      "post_ref": null,
+      "term_id": "sample_term_b",
+      "term_origin": "PUBLIC_REFERENCE"
+    }
+  },
   "operations": [
     {
       "name": "get_instance_profile",
@@ -534,7 +662,8 @@
         "tenant_synthetic_b"
       ],
       "seeded": false,
-      "public_reference_embedded": false
+      "public_reference_embedded": false,
+      "public_reference_marker": "public-reference-marker 只是来源标记，不是引文，也不是工厂数据。"
     },
     "owns": [
       "档案字段语义、路由状态、术语示例状态",
@@ -634,7 +763,7 @@
       "id": "two_synthetic_shapes",
       "requirement": 68,
       "state": "CONTRACT_ONLY",
-      "meaning": "两家示例只说明配置可以不同。"
+      "meaning": "两家示例的模块选择、路由和术语都已写明，且未装载。"
     },
     {
       "id": "responsibility_mapping",
@@ -809,6 +938,17 @@
       "preconditions": "预览，或发布时 G 端口不存在。",
       "action": "preview_instance_profile；publish_instance_profile",
       "expected": "预览不消费批准、不推进修订。G 缺失时 DEPENDENCY_UNAVAILABLE，不建第二配置库。",
+      "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-L-M0-01-C13",
+      "cites": "本任务补充，不是新的官方 TC",
+      "applicability": "适用。",
+      "official_expectation": "两家虚拟企业的模块选择、责任路由和术语示例都具体且不同，本 M0 不装载",
+      "preconditions": "对照 schema_examples。不调用发布。",
+      "action": "形状核对",
+      "expected": "A 为 AGENT_PLACEHOLDER，J=SELECTED，路由 PENDING_ASSIGNMENT 且 principal_ref 为空，术语 sample_term_a 来源 SYNTHETIC。B 为 BOT_PLACEHOLDER，J=NOT_SELECTED，路由 REFERENCE_UNCONFIRMED 且 principal_ref 为 principal_synthetic_b，术语 sample_term_b 来源 PUBLIC_REFERENCE。两家十二个模块键齐全，post_ref 为空。seeded=false。发布前读取仍是 NO_PROFILE。",
       "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
       "result": "NOT_RUN"
     }
