@@ -93,7 +93,7 @@
         "role_info": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时非空；岗位不存在或不匹配时为null",
+          "rule": "仅status=FOUND时非空；可信本企业有效岗位不匹配指定部门或没有适用记录时才按NO_RECORD返回null；未解析/外企业报错RESOURCE_NOT_VISIBLE，不返回null",
           "properties": {
             "role_id": {"type": "string", "nullable": false},
             "department_id": {"type": "string", "nullable": false},
@@ -229,18 +229,18 @@
               "type": "object",
               "nullable": false,
               "properties": {
-                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED"], "nullable": false, "rule": "B模块为会话唯一权威源；B未就绪时固定为UNAVAILABLE，不创建自有会话库"},
-                "session_id": {"type": "string|null", "nullable": true, "rule": "仅当status=MEASURED且B返回绑定会话时非空；B未到位或无绑定时为null"},
-                "binding_scope": {"type": "string", "enum": ["ROLE_DEDICATED", "DEPARTMENT_SHARED", "NONE"], "nullable": false}
+                "status": {"type": "string", "enum": ["BOUND", "UNBOUND", "UNAVAILABLE"], "nullable": false, "rule": "B模块为会话唯一权威源。BOUND表示B已确认绑定，UNBOUND表示B已确认无绑定，UNAVAILABLE表示B未到位/不可用，不自建会话库"},
+                "session_id": {"type": "string|null", "nullable": true, "rule": "仅当status=BOUND且B返回绑定会话时非空；UNBOUND或UNAVAILABLE时固定为null"},
+                "binding_scope": {"type": "string|null", "enum": ["ROLE_DEDICATED", "DEPARTMENT_SHARED"], "nullable": true, "rule": "仅status=BOUND时为有效值；UNBOUND或UNAVAILABLE时固定为null"}
               }
             },
             "config_source": {
               "type": "object",
               "nullable": false,
               "properties": {
-                "source_module": {"type": "string", "enum": ["L", "DEFAULT_TEMPLATE"], "nullable": false, "rule": "岗位Agent配置由L企业配置来源形成；L未配置时使用受控默认模板"},
+                "source_module": {"type": "string", "enum": ["L"], "nullable": false, "rule": "岗位Agent配置严格由L企业配置来源形成；L端口/配置缺失时严格拒绝(CONFIG_MISSING)；J不建立第二配置中心"},
                 "config_version": {"type": "string", "nullable": false},
-                "mode_selection_rule": {"type": "string", "nullable": false, "rule": "说明Agent运行模式由L模块企业策略与岗位级别共同决定"}
+                "mode_selection_rule": {"type": "string", "nullable": false, "rule": "说明Agent运行模式由L模块企业策略与岗位级别共同决定；若需模板，也必须由L配置可信引用产生"}
               }
             },
             "is_simulated": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true"}

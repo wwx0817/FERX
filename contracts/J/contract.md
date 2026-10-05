@@ -58,7 +58,7 @@
 ### 3.1 岗位归属解析权威端口 (`resolve_role_department`)
 - **用途**：解析并核验指定岗位与部门的归属合法性（供 H 工作台、D 鉴权及 K 分派调用的权威端口）。
 - **输入**：`enterprise_id` (string)、`role_id` (string, 1-64字符)、`department_id` (string|null)。
-- **输出**：`status` (`FOUND` | `NO_RECORD`)、`role_info` (`role_id`, `department_id`, `role_name`, `is_active`, `permission_level`；仅 `FOUND` 时非空，无此岗位时为 `null`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`role_info` (`role_id`, `department_id`, `role_name`, `is_active`, `permission_level`；仅 `FOUND` 时非空，可信本企业有效岗位不匹配指定部门或没有适用记录时才按 `NO_RECORD` 返回 `null`；未解析/外企业报错 `RESOURCE_NOT_VISIBLE`)。
 - **权限**：动作 `j.role.resolve`，由 D 登记并判定（`OPEN-J-02`）。
 - **隐蔽与无记录判别 (J-R1-02)**：显式请求的 `role_id` 若在当前企业未解析或属外企业，严格统一返回 `RESOURCE_NOT_VISIBLE`（隐蔽原则，杜绝跨租户枚举嗅探）；仅当 `role_id` 经可信解析为本企业合法岗位但无绑定/无配置记录时，才返回独立无记录规则（`status="NO_RECORD"` 且 `role_info=null`）。与 H/K 消费方隐蔽边界完全一致。
 
@@ -83,8 +83,8 @@
 - **输入**：`enterprise_id` (string)、`role_id` (string)。
 - **输出**：`status` (`FOUND` | `NO_RECORD`)、`agent_profile`（仅 `FOUND` 时非空，无配置时为 `null`）：
   - `role_id` (string)、`agent_name` (string)、`mode` (`ASSISTANT` | `COPILOT` | `MONITOR` | `INACTIVE`)、`capabilities` (array)。
-  - `session_binding` (object): `status` (`BOUND` | `UNBOUND` | `UNAVAILABLE`), `session_id` (string|null)。B 模块为会话引用的唯一权威源；B 未就绪时固定返回 `status="UNAVAILABLE"` 且 `session_id=null`，J 不自建会话库，不声称已联通。
-  - `config_source` (object): `source_module` ("L"), `profile_version` ("0.1.0-simulated")。
+  - `session_binding` (object): `status` (`BOUND` | `UNBOUND` | `UNAVAILABLE`), `session_id` (string|null), `binding_scope` (string|null)。B 模块为会话引用的唯一权威源；BOUND表示B已确认绑定，UNBOUND表示B已确认无绑定；B 未到位/不可用时固定返回 `status="UNAVAILABLE"` 且 `session_id=null`，J 不自建会话库，不声称已联通。
+  - `config_source` (object): `source_module` ("L"), `config_version` ("0.1.0-simulated"), `mode_selection_rule`。说明Agent配置严格由L企业配置来源形成；L配置缺失时严格拒绝(`CONFIG_MISSING`)；若需模板也必须由L配置可信引用产生，J不建立第二配置中心。
   - `is_simulated`: true。
 - **权限**：动作 `j.agent.profile`（`OPEN-J-02`）。
 
