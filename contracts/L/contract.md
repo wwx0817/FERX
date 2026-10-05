@@ -1,0 +1,955 @@
+# L 客户实例候选契约
+
+版本 `0.1.0-proposed`，status=`DRAFT`，phase=`P1`，task_id=`P1-L-M0-01`，owner_epoch=1。这是候选契约，不是实现，也不是放行。
+
+## 范围
+
+```json
+{
+  "summary": "一家企业一份实例档案。内容是部署类别、模式选择、十二模块选择、责任路由和未确认术语示例。",
+  "in_scope": [
+    "G 持有通用配置提交和修订存储，L 持有档案语义",
+    "创建与更新分开",
+    "企业隔离、未知字段拒绝、缺责任人待分配",
+    "两家虚拟企业只说明形状可以不同"
+  ],
+  "phase_limit": "P1 契约。没有运行时、种子、第二配置库或正式词典。",
+  "runtime": "当前调用结果都是 CAPABILITY_UNAVAILABLE。"
+}
+```
+
+## 非目标
+
+- 建立第二套配置中心、配置表或迁移
+- 写入 D、G、J、B、I、C、K、A、F 的内部数据
+- 装载真实档案或生成行业仿真数据
+- 填写真实公司、工艺、设备、人数或生产参数
+- 把示例术语确认成正式标准
+- 实现 Agent/Bot 运行、真实模型、tool calling、云电脑或 GUI
+- 执行备份恢复
+- 原需求 57（REMOVED）
+- 修改已批准的 A/D/E，或在本任务写 M1
+
+## 原需求映射
+
+```json
+[
+  {
+    "id": 52,
+    "name": "企业语言词典",
+    "p1": "示例客户术语",
+    "later": "P2 人工确认；P3 编辑",
+    "this_contract": "confirmation 只能是 EXAMPLE_UNCONFIRMED"
+  },
+  {
+    "id": 67,
+    "name": "Responsibility Routing",
+    "p1": "责任映射",
+    "later": "P2 真实运行；P3 编辑",
+    "this_contract": "缺人则 PENDING_ASSIGNMENT，不群发"
+  },
+  {
+    "id": 68,
+    "name": "Enterprise Profile",
+    "p1": "两家虚拟企业",
+    "later": "P2 能力配置；P3 档案管理",
+    "this_contract": "只固定两家 SYNTHETIC 示例的形状，本 M0 不装载"
+  }
+]
+```
+
+## 共享语义
+
+```json
+{
+  "evaluation_order": [
+    "UNAUTHENTICATED",
+    "TENANT_FORBIDDEN",
+    "PERMISSION_DENIED",
+    "MODULE_DISABLED",
+    "DEPENDENCY_UNAVAILABLE",
+    "CAPABILITY_UNAVAILABLE",
+    "其余业务拒绝"
+  ],
+  "admission_order": "获准实现后不再用 CAPABILITY_UNAVAILABLE 结束调用，但企业、许可、模块关闭和端口缺失仍先于写入。",
+  "one_profile_per_tenant": true,
+  "effective_enablement": "G 的平台开关 AND L 的 SELECTED。任一未知都不是启用。读取结果在会签前为 NOT_EVALUATED。",
+  "g_boundary": "L 不建平行修订账。G 端口缺失时不本地落盘。",
+  "approval_boundary": "C 是批准权威。D 的 allow 不是批准或消费证明。",
+  "samples_are_not_seeded": true
+}
+```
+
+## 档案字段
+
+```json
+{
+  "tenant_id": {
+    "type": "string",
+    "required": true,
+    "nullable": false,
+    "rule": "必须等于可信 tenant_id。"
+  },
+  "profile_id": {
+    "type": "string(UUIDv4)|null",
+    "required": true,
+    "nullable": true,
+    "rule": "创建请求为 null。更新必须等于该企业现有标识。"
+  },
+  "revision": {
+    "type": "integer|null",
+    "required": true,
+    "nullable": true,
+    "rule": "创建成功后为 1。更新成功后为 expected_revision+1。调用者不能跳号。"
+  },
+  "deployment_class": {
+    "type": "string",
+    "required": true,
+    "nullable": false,
+    "enum": [
+      "SYNTHETIC_DEV",
+      "PRODUCTION_CANDIDATE"
+    ],
+    "rule": "P1 只接受 SYNTHETIC_DEV。"
+  },
+  "data_origin": {
+    "type": "string",
+    "required": true,
+    "nullable": false,
+    "enum": [
+      "SYNTHETIC",
+      "PUBLIC_REFERENCE",
+      "ENTERPRISE_SUPPLIED_UNVERIFIED"
+    ],
+    "rule": "PUBLIC_REFERENCE 不能改标成工厂真实数据。未验证供给也不是已验证客户资料。"
+  },
+  "display_name": {
+    "type": "string",
+    "required": true,
+    "nullable": false,
+    "max_code_points": 80,
+    "rule": "只是标签，不表示真实公司、工艺或人数。"
+  },
+  "mode": {
+    "type": "string",
+    "required": true,
+    "nullable": false,
+    "enum": [
+      "AGENT_PLACEHOLDER",
+      "BOT_PLACEHOLDER"
+    ],
+    "rule": "只保存选择。运行归 B。P1 没有真实模型、tool calling 或云电脑。"
+  },
+  "module_selection": {
+    "type": "object",
+    "required": true,
+    "nullable": false,
+    "keys": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L"
+    ],
+    "value_enum": [
+      "SELECTED",
+      "NOT_SELECTED"
+    ],
+    "rule": "十二个键必须齐全。缺键是 CONFIG_MISSING，不是默认 SELECTED。选择不等于实现。"
+  },
+  "responsibility_routes": {
+    "type": "array",
+    "required": true,
+    "nullable": false,
+    "item": {
+      "route_id": "[a-z0-9_]{1,64}",
+      "subject_kind": "[a-z0-9_]{1,64}",
+      "principal_ref": "string|null，最长 128，不复制 D 的人员表",
+      "post_ref": "string|null，最长 128",
+      "status": [
+        "ASSIGNED",
+        "PENDING_ASSIGNMENT",
+        "REFERENCE_UNCONFIRMED"
+      ]
+    },
+    "rules": [
+      "PENDING_ASSIGNMENT 必须 principal_ref=null，接收者为空，不群发。",
+      "ASSIGNED 必须被 D 解析，否则 REFERENCE_INVALID，整单不写。",
+      "post_ref 非空才查询 J。J 不能解析则 REFERENCE_INVALID；J 端口缺失则 DEPENDENCY_UNAVAILABLE。",
+      "post_ref 为空不要求装配 J。"
+    ]
+  },
+  "term_examples": {
+    "type": "array",
+    "required": true,
+    "nullable": false,
+    "item": {
+      "term_id": "[a-z0-9_]{1,64}",
+      "source_label": "最长 80",
+      "example_text": "最长 200 个 Unicode 码位",
+      "confirmation": [
+        "EXAMPLE_UNCONFIRMED"
+      ],
+      "data_origin": [
+        "SYNTHETIC",
+        "PUBLIC_REFERENCE"
+      ]
+    },
+    "rules": [
+      "P1 不能写成 CONFIRMED。正式确认归 I，在 P2。",
+      "不得把公开资料改标成 SYNTHETIC 或工厂真实数据。"
+    ]
+  },
+  "forbidden_keys": [
+    "password",
+    "token",
+    "secret",
+    "connection_string",
+    "credential"
+  ],
+  "unknown_field_policy": "UNKNOWN_FIELD"
+}
+```
+
+## 两家示例的形状
+
+示例不是已装载数据。
+
+```json
+[
+  {
+    "tenant_id": "tenant_synthetic_a",
+    "display_name": "synthetic-enterprise-a",
+    "deployment_class": "SYNTHETIC_DEV",
+    "data_origin": "SYNTHETIC",
+    "mode": "AGENT_PLACEHOLDER",
+    "note": "与另一家的模块选择不同。这里不填公司、工艺、设备、人数或生产参数，也不是已装载数据。"
+  },
+  {
+    "tenant_id": "tenant_synthetic_b",
+    "display_name": "synthetic-enterprise-b",
+    "deployment_class": "SYNTHETIC_DEV",
+    "data_origin": "SYNTHETIC",
+    "mode": "BOT_PLACEHOLDER",
+    "note": "模式占位不同，用来固定同一代码可保存不同配置。BOT_PLACEHOLDER 不是云电脑已经存在。"
+  }
+]
+```
+
+## 操作
+
+### get_instance_profile
+
+读取可信企业唯一的当前档案。
+
+```json
+{
+  "name": "get_instance_profile",
+  "purpose": "读取可信企业唯一的当前档案。",
+  "input": {
+    "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
+    "tenant_claim": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+    },
+    "profile_id": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "省略则读该企业唯一档案。标识不属于该企业时 TENANT_FORBIDDEN，不透露别家是否拥有该标识。"
+    }
+  },
+  "output": {
+    "m0_result": "CAPABILITY_UNAVAILABLE。本 M0 不返回成功档案。",
+    "later_shape": "NO_PROFILE，或一份 profile_schema。effective_enablement 固定 NOT_EVALUATED，直到 G 的开关端口会签。",
+    "not_success": [
+      "默认十二模块全开",
+      "revision 0",
+      "已确认术语"
+    ]
+  },
+  "errors": [
+    {
+      "code": "UNAUTHENTICATED",
+      "when": "没有 D 的可信上下文。"
+    },
+    {
+      "code": "TENANT_FORBIDDEN",
+      "when": "企业声明与可信 tenant_id 不一致，或指向另一企业档案。响应不带对方字段。"
+    },
+    {
+      "code": "PERMISSION_DENIED",
+      "when": "D 未允许该企业、对象和动作。管理员也要过 D。响应不带档案正文。"
+    },
+    {
+      "code": "MODULE_DISABLED",
+      "when": "G 报告模块 L 关闭。不得改报为默认档案或模拟成功。"
+    },
+    {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "when": "所需端口未注入或不能回答。不得改用本地影子档案。"
+    },
+    {
+      "code": "CAPABILITY_UNAVAILABLE",
+      "when": "该操作尚未获准实现。获准实现后跳过此结果，继续后面的业务规则。"
+    },
+    {
+      "code": "NO_PROFILE",
+      "when": "可信企业还没有档案。这是明确空状态，不是默认全开，也不是业务结论。"
+    }
+  ],
+  "permissions": {
+    "enterprise": "可信 tenant_id",
+    "object": "instance_profile",
+    "action": "l.profile.read",
+    "decision": "D ALLOW 才返回正文。动作名会签见 OPEN-L-D-ACTION。"
+  },
+  "idempotency": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "只读，不占用发布幂等键。"
+  },
+  "revision": {
+    "mode": "ECHO_KNOWN",
+    "reason": "回显当前 revision。没有档案时不制造 revision。"
+  },
+  "approval_binding": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不消费批准，也不能靠读取获得发布权。"
+  },
+  "capability": "CONTRACT_ONLY",
+  "m0_result": "CAPABILITY_UNAVAILABLE",
+  "runtime_result": "NOT_RUN"
+}
+```
+
+### preview_instance_profile
+
+检查候选档案的形状和 P1 禁止项。不发布、不推进修订、不消费批准。
+
+```json
+{
+  "name": "preview_instance_profile",
+  "purpose": "检查候选档案的形状和 P1 禁止项。不发布、不推进修订、不消费批准。",
+  "input": {
+    "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
+    "tenant_claim": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+    },
+    "profile": "完整 profile_schema，不接受部分文档。"
+  },
+  "output": {
+    "m0_result": "CAPABILITY_UNAVAILABLE。",
+    "later_shape": "accepted=false 加错误码，或 accepted=true 且 side_effect=NONE。accepted=true 不是已发布。"
+  },
+  "errors": [
+    {
+      "code": "UNAUTHENTICATED",
+      "when": "没有 D 的可信上下文。"
+    },
+    {
+      "code": "TENANT_FORBIDDEN",
+      "when": "企业声明与可信 tenant_id 不一致，或指向另一企业档案。响应不带对方字段。"
+    },
+    {
+      "code": "PERMISSION_DENIED",
+      "when": "D 未允许该企业、对象和动作。管理员也要过 D。响应不带档案正文。"
+    },
+    {
+      "code": "MODULE_DISABLED",
+      "when": "G 报告模块 L 关闭。不得改报为默认档案或模拟成功。"
+    },
+    {
+      "code": "CAPABILITY_UNAVAILABLE",
+      "when": "该操作尚未获准实现。获准实现后跳过此结果，继续后面的业务规则。"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "when": "类型、枚举、空值或长度不符合本契约。"
+    },
+    {
+      "code": "UNKNOWN_FIELD",
+      "when": "出现未定义字段或 forbidden_keys。整单拒绝，不保存未知键。"
+    },
+    {
+      "code": "PRODUCTION_PROFILE_NOT_IN_P1",
+      "when": "P1 不接受 deployment_class=PRODUCTION_CANDIDATE。"
+    },
+    {
+      "code": "TEST_IDENTITY_REJECTED",
+      "when": "生产组合含模拟执行器、测试身份或 SYNTHETIC 来源。P1 没有生产组合，规则仍固定。"
+    }
+  ],
+  "permissions": {
+    "enterprise": "可信 tenant_id",
+    "object": "instance_profile",
+    "action": "l.profile.preview",
+    "decision": "D ALLOW。预览权不包含发布权。"
+  },
+  "idempotency": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "无写入。"
+  },
+  "revision": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不要求旧 revision，也不分配新 revision。"
+  },
+  "approval_binding": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不领取、不消费 C 的批准。"
+  },
+  "capability": "CONTRACT_ONLY",
+  "m0_result": "CAPABILITY_UNAVAILABLE",
+  "runtime_result": "NOT_RUN"
+}
+```
+
+### publish_instance_profile
+
+经 G 的配置机制发布整份档案。创建和更新分开。
+
+```json
+{
+  "name": "publish_instance_profile",
+  "purpose": "经 G 的配置机制发布整份档案。创建和更新分开。",
+  "input": {
+    "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
+    "tenant_claim": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+    },
+    "request_key": {
+      "type": "string",
+      "required": true,
+      "nullable": false,
+      "rule": "与可信企业、操作名和规范载荷绑定。新键不能绕过修订或一企业一份档案。"
+    },
+    "create": {
+      "type": "boolean",
+      "required": true,
+      "nullable": false,
+      "rule": "true 时 expected_revision 必须为 null。false 时必须是正整数。"
+    },
+    "expected_revision": {
+      "type": "integer|null",
+      "required": true,
+      "nullable": true,
+      "rule": "创建不要求旧 revision。更新必须等于当前 revision。"
+    },
+    "profile": "完整 profile_schema。",
+    "approval_ref": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "发布必填。空值是 APPROVAL_REJECTED。字段形式 OPEN-L-C-APPROVAL。"
+    }
+  },
+  "output": {
+    "m0_result": "CAPABILITY_UNAVAILABLE。不写 G，不写本地影子行。",
+    "later_shape": "成功时返回 tenant_id、profile_id、新 revision、canonical_sha256。失败时 revision 不变。",
+    "create_rule": "已有档案则 TARGET_EXISTS。",
+    "update_rule": "旧 revision 返回 STALE_REVISION，不覆盖。",
+    "store_rule": "只调用 G 的提交端口。端口缺失则 DEPENDENCY_UNAVAILABLE。",
+    "canonicalization": "UTF-8 JSON，对象键排序，未知字段在求摘要前拒绝。摘要算法 sha256。"
+  },
+  "errors": [
+    {
+      "code": "UNAUTHENTICATED",
+      "when": "没有 D 的可信上下文。"
+    },
+    {
+      "code": "TENANT_FORBIDDEN",
+      "when": "企业声明与可信 tenant_id 不一致，或指向另一企业档案。响应不带对方字段。"
+    },
+    {
+      "code": "PERMISSION_DENIED",
+      "when": "D 未允许该企业、对象和动作。管理员也要过 D。响应不带档案正文。"
+    },
+    {
+      "code": "MODULE_DISABLED",
+      "when": "G 报告模块 L 关闭。不得改报为默认档案或模拟成功。"
+    },
+    {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "when": "所需端口未注入或不能回答。不得改用本地影子档案。"
+    },
+    {
+      "code": "CONFIG_MISSING",
+      "when": "发布所需的必填值缺失。这不是 NO_PROFILE。"
+    },
+    {
+      "code": "CAPABILITY_UNAVAILABLE",
+      "when": "该操作尚未获准实现。获准实现后跳过此结果，继续后面的业务规则。"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "when": "类型、枚举、空值或长度不符合本契约。"
+    },
+    {
+      "code": "UNKNOWN_FIELD",
+      "when": "出现未定义字段或 forbidden_keys。整单拒绝，不保存未知键。"
+    },
+    {
+      "code": "STALE_REVISION",
+      "when": "expected_revision 与当前修订不一致。当前档案保持不变。"
+    },
+    {
+      "code": "TARGET_EXISTS",
+      "when": "该企业已有档案。创建路径不能覆盖更新。"
+    },
+    {
+      "code": "IDEMPOTENCY_CONFLICT",
+      "when": "同一请求键对应另一份规范载荷。不写新修订。"
+    },
+    {
+      "code": "APPROVAL_REJECTED",
+      "when": "缺少、过期或目标不符的 C 批准绑定。D 的 allow 不能代替。"
+    },
+    {
+      "code": "AUDIT_UNAVAILABLE",
+      "when": "D 不能追加审计。不得先发布再补记。"
+    },
+    {
+      "code": "REFERENCE_INVALID",
+      "when": "路由被标成 ASSIGNED 或 post_ref 非空，但 D 或 J 不能解析。"
+    },
+    {
+      "code": "PRODUCTION_PROFILE_NOT_IN_P1",
+      "when": "P1 不接受 deployment_class=PRODUCTION_CANDIDATE。"
+    },
+    {
+      "code": "TEST_IDENTITY_REJECTED",
+      "when": "生产组合含模拟执行器、测试身份或 SYNTHETIC 来源。P1 没有生产组合，规则仍固定。"
+    }
+  ],
+  "permissions": {
+    "enterprise": "可信 tenant_id",
+    "object": "instance_profile",
+    "action": "l.profile.publish",
+    "decision": "D ALLOW 只是动作许可。发布还要当前 C 批准绑定。"
+  },
+  "idempotency": {
+    "mode": "TENANT_OPERATION_REQUEST_KEY",
+    "scope": "可信 tenant_id + publish_instance_profile + request_key",
+    "same_payload": "规范载荷和 expected_revision 相同则返回原结果，不产生第二次修订。",
+    "different_payload": "IDEMPOTENCY_CONFLICT，不写。"
+  },
+  "revision": {
+    "mode": "COMPARE_AND_SWAP",
+    "create": "成功后 revision=1。",
+    "update": "成功后 revision=expected_revision+1。",
+    "authority": "修订存储归 G。L 规定比较和拒绝。见 OPEN-L-G-PORT。"
+  },
+  "approval_binding": {
+    "mode": "REQUIRED",
+    "authority": "C 持有批准绑定。D 不签发批准。",
+    "reject": "缺失、过期、企业、目标或 revision 不一致都是 APPROVAL_REJECTED。",
+    "field_form": "OPEN-L-C-APPROVAL"
+  },
+  "capability": "CONTRACT_ONLY",
+  "m0_result": "CAPABILITY_UNAVAILABLE",
+  "runtime_result": "NOT_RUN"
+}
+```
+
+## 数据归属
+
+```json
+{
+  "database_scope": "NONE",
+  "migration": "NONE",
+  "samples": {
+    "classification": "SYNTHETIC",
+    "tenant_ids": [
+      "tenant_synthetic_a",
+      "tenant_synthetic_b"
+    ],
+    "seeded": false,
+    "public_reference_embedded": false
+  },
+  "owns": [
+    "档案字段语义、路由状态、术语示例状态",
+    "一企业一份、创建/更新和拒绝规则"
+  ],
+  "does_not_own": [
+    "G 的通用配置提交和修订账",
+    "D 的身份、人员和审计",
+    "J 的岗位定义",
+    "B 的模式运行",
+    "I 的术语确认",
+    "C 的任务和批准",
+    "F 的备份包",
+    "A 的数据资产"
+  ],
+  "record_boundary": "本 M0 不建表。以后的字节只经 G 保存。存储端口见 OPEN-L-G-PORT。"
+}
+```
+
+## 依赖说明
+
+```json
+"dependencies 只列装配注入端口。端口缺失时仍可登记模块，依赖该端口的操作返回 DEPENDENCY_UNAVAILABLE。J 只在 post_ref 非空时查询；C 是发布时的批准往返；B、I、A、F 读取 L。A 已依赖 L，所以 L 不把 A 放进初始化图。"
+```
+
+## 装配依赖
+
+```json
+[
+  "D",
+  "G"
+]
+```
+
+## 提供方
+
+```json
+[
+  {
+    "module": "D",
+    "use": "可信上下文、三个 l.profile 动作、principal_ref、发布审计",
+    "status": "OPEN"
+  },
+  {
+    "module": "G",
+    "use": "模块开关和档案提交端口",
+    "status": "OPEN"
+  },
+  {
+    "module": "J",
+    "use": "仅 post_ref 非空时解析",
+    "status": "OPEN",
+    "load_dependency": false
+  },
+  {
+    "module": "C",
+    "use": "发布所需的当前批准绑定",
+    "status": "OPEN",
+    "load_dependency": false
+  }
+]
+```
+
+## 调用方
+
+```json
+[
+  {
+    "module_id": "A",
+    "relation": "读取企业配置投影。A 已声明此端口，字段未会签。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "E",
+    "relation": "E 已列 L 为实例字段消费方。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "F",
+    "relation": "备份核对使用 tenant_id、profile_id、revision、canonical_sha256，不要求示例正文。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "J",
+    "relation": "读取与岗位相关的选择。岗位定义归 J。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "B",
+    "relation": "读取 mode。运行归 B。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "C",
+    "relation": "责任交接可引用路由。L 不发消息。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "K",
+    "relation": "可看见待分配状态，不能把待分配变成群发。",
+    "confirmation": "OPEN"
+  },
+  {
+    "module_id": "I",
+    "relation": "以后确认术语。P1 保持未确认。",
+    "confirmation": "OPEN"
+  }
+]
+```
+
+## 能力
+
+```json
+[
+  {
+    "id": "instance_profile_schema",
+    "requirement": 68,
+    "state": "CONTRACT_ONLY",
+    "meaning": "形状已写明。没有存储。"
+  },
+  {
+    "id": "two_synthetic_shapes",
+    "requirement": 68,
+    "state": "CONTRACT_ONLY",
+    "meaning": "两家示例只说明配置可以不同。"
+  },
+  {
+    "id": "responsibility_mapping",
+    "requirement": 67,
+    "state": "CONTRACT_ONLY",
+    "meaning": "路由状态已定义。没有真实分派。"
+  },
+  {
+    "id": "term_examples",
+    "requirement": 52,
+    "state": "CONTRACT_ONLY",
+    "meaning": "只有未确认示例。"
+  },
+  {
+    "id": "profile_runtime",
+    "requirement": 68,
+    "state": "UNAVAILABLE",
+    "meaning": "本 M0 不持久化。"
+  },
+  {
+    "id": "second_config_center",
+    "requirement": 68,
+    "state": "UNAVAILABLE",
+    "meaning": "明确不建。"
+  },
+  {
+    "id": "formal_dictionary",
+    "requirement": 52,
+    "state": "UNAVAILABLE",
+    "meaning": "确认和正式标准不在本期。"
+  },
+  {
+    "id": "real_customer_profile",
+    "requirement": 68,
+    "state": "UNAVAILABLE",
+    "meaning": "没有真实客户档案。"
+  },
+  {
+    "id": "profile_editor",
+    "requirement": 68,
+    "state": "UNAVAILABLE",
+    "meaning": "P3 编辑不在本期。"
+  }
+]
+```
+
+## 验收用例
+
+```json
+[
+  {
+    "case_id": "P1-L-M0-01-C01",
+    "cites": "TC01",
+    "applicability": "适用。",
+    "official_expectation": "无数据/未接入时返回明确空状态，不能生成真实业务结论",
+    "preconditions": "可信企业 tenant_synthetic_a 还没有档案。分类 SYNTHETIC。",
+    "action": "get_instance_profile",
+    "expected": "NO_PROFILE。不得返回默认全开档案或行业结论。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C02",
+    "cites": "TC02",
+    "applicability": "适用。",
+    "official_expectation": "企业 A 的用户直接引用企业 B 对象 ID，被拒绝且无数据泄露",
+    "preconditions": "可信企业是 tenant_synthetic_a，请求携带 tenant_synthetic_b 的档案标识。",
+    "action": "get_instance_profile 或 publish_instance_profile",
+    "expected": "TENANT_FORBIDDEN。响应没有 B 的名称、路由、术语或修订。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C03",
+    "cites": "TC03",
+    "applicability": "适用。",
+    "official_expectation": "同企业无权岗位不能修改其他部门对象；只读投影不扩大权限",
+    "preconditions": "调用者只有读取或预览许可。",
+    "action": "publish_instance_profile",
+    "expected": "PERMISSION_DENIED，修订不变。读取和预览不授予发布权。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C04",
+    "cites": "TC04",
+    "applicability": "适用。本 M0 没有缓存或导出实现。",
+    "official_expectation": "缓存、文件、任务、会话、审计和导出均不串企业",
+    "preconditions": "两家 SYNTHETIC 企业以后都有档案。",
+    "action": "读取、预览、发布和以后的投影",
+    "expected": "一家的档案、路由和术语不进入另一家的结果。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C05",
+    "cites": "TC06",
+    "applicability": "适用。",
+    "official_expectation": "关闭模块或缺配置时明确拒绝，不静默启用模拟成功",
+    "preconditions": "G 报告 L 关闭，或 module_selection 缺键。",
+    "action": "任一操作",
+    "expected": "MODULE_DISABLED 或 CONFIG_MISSING。不得装成发布成功。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C06",
+    "cites": "TC07",
+    "applicability": "适用发布。原最低清单未单列，按真实写入规则补上，不新造官方编号。",
+    "official_expectation": "同幂等键同载荷重复提交只产生一个逻辑操作；不同载荷为冲突",
+    "preconditions": "同一企业、同一 request_key。",
+    "action": "publish_instance_profile",
+    "expected": "同规范载荷不产生第二修订。不同载荷 IDEMPOTENCY_CONFLICT。新键不绕过 expected_revision。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C07",
+    "cites": "TC09",
+    "applicability": "适用更新。",
+    "official_expectation": "两人同时编辑对象，旧 revision 被拒绝且不覆盖新数据",
+    "preconditions": "请求携带旧 expected_revision。",
+    "action": "publish_instance_profile，create=false",
+    "expected": "STALE_REVISION。当前档案和 revision 不变。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C08",
+    "cites": "TC21",
+    "applicability": "适用不变量。恢复不由 L 执行。",
+    "official_expectation": "从独立备份恢复后，配置、企业范围、关键任务及账本一致",
+    "preconditions": "已有发布修订和 canonical_sha256。执行者是 F。",
+    "action": "以后由 F 核对",
+    "expected": "tenant_id、profile_id、revision 和摘要与发布时一致。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C09",
+    "cites": "TC22",
+    "applicability": "适用。",
+    "official_expectation": "模拟写入执行器/测试身份配置进入生产组合时启动被拒绝",
+    "preconditions": "deployment_class=PRODUCTION_CANDIDATE，或生产组合带占位模式、SYNTHETIC 或测试身份。",
+    "action": "publish_instance_profile",
+    "expected": "P1 返回 PRODUCTION_PROFILE_NOT_IN_P1。以后若允许生产组合，测试身份仍 TEST_IDENTITY_REJECTED。不发布。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C10",
+    "cites": "本任务补充，不是新的官方 TC",
+    "applicability": "适用。",
+    "official_expectation": "缺责任人时待分配，不群发",
+    "preconditions": "status=PENDING_ASSIGNMENT 且 principal_ref=null。",
+    "action": "publish_instance_profile 后的读取",
+    "expected": "路由保持待分配，接收者为空。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C11",
+    "cites": "本任务补充，不是新的官方 TC",
+    "applicability": "适用。",
+    "official_expectation": "未知字段和未确认术语不能写成正式事实",
+    "preconditions": "含未定义字段，或 confirmation 不是 EXAMPLE_UNCONFIRMED。",
+    "action": "publish_instance_profile",
+    "expected": "UNKNOWN_FIELD 或 VALIDATION_FAILED。公开资料保持原标签。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-L-M0-01-C12",
+    "cites": "本任务补充，不是新的官方 TC",
+    "applicability": "适用。",
+    "official_expectation": "预览和缺 G 端口没有档案副作用",
+    "preconditions": "预览，或发布时 G 端口不存在。",
+    "action": "preview_instance_profile；publish_instance_profile",
+    "expected": "预览不消费批准、不推进修订。G 缺失时 DEPENDENCY_UNAVAILABLE，不建第二配置库。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  }
+]
+```
+
+## 开放问题
+
+```json
+[
+  {
+    "id": "OPEN-L-G-PORT",
+    "topic": "G 的提交端口和修订账",
+    "state": "OPEN",
+    "blocking_for_persistence": true
+  },
+  {
+    "id": "OPEN-L-G-SWITCH",
+    "topic": "平台开关与 SELECTED 的合成",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-D-ACTION",
+    "topic": "三个 l.profile 动作名",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-D-PRINCIPAL",
+    "topic": "principal_ref 字段形式",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-D-AUDIT",
+    "topic": "发布审计字段",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-C-APPROVAL",
+    "topic": "approval_ref 字段形式",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-J-POST",
+    "topic": "post_ref 解析",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-B-MODE",
+    "topic": "B 是否接受两个占位枚举",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-I-TERM",
+    "topic": "I 的确认词汇",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-A-FIELDS",
+    "topic": "A 读取哪些字段",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-L-F-DIGEST",
+    "topic": "F 是否以 canonical_sha256 核对",
+    "state": "OPEN"
+  }
+]
+```
+
+第 57 项保持 REMOVED。全部用例结果为 NOT_RUN。当前调用结果为 CAPABILITY_UNAVAILABLE。
