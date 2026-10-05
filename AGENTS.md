@@ -39,3 +39,9 @@ Antigravity首次在自身工作区如实报告实际模型、目录、Git SHA�
 用户本人已宣布文档发出、正式开工，并要求打开权限，具体Codex开发由用户新开的聊天执行。先读docs/派工包/P1-M0-20261005/00-正式开工放行说明.md。本主工程聊天只统领/检验/合并，不再编写D/G；新的Codex开发聊天为D/G唯一写入者，旧任期1已冻结保全，新owner_epoch=2，首任务D-M0。其完整任务为docs/派工包/P1-M0-20261005/01-Codex-新聊天开工任务.md。无需独立CLI登录，产品写入/本任务Git通过根scripts/ferx_sandbox.py codex的受控命令，不能宿主直接写或调用Codex CLI再开第二写入者。
 
 Codex D、桌面Antigravity A、Grok Build E三家准确首M0任务READY，其余本席位模块排队。收到旧派工文档里的WAITING_USER_START不要重复等宣布，先核对最新TASK/BASELINE/任期；不一致则报告，不自行改控制。Claude仍WAITING_DEPENDENCY，替补PAUSED，M1未放行。Grok Bot/Muse公开资料首批READY，由用户在各自云窗口启动；实际环境未知不假说已建库，仿真生成仍DEFERRED。独立复核及每模块合并检验等原约束继续。
+
+### 最新覆盖：首批交付检验、仅准备返修文档（2026-10-05）
+
+用户报告三家完成后要求检验，并明确有问题先由原作者修改、修改指令由用户本人发送，统领提供对应文档。本次已冻结D/A/E原任务；当前不是READY。先读docs/reviews/P1-M0-20261005-首批T04.md及docs/修订单/P1-M0-20261005/。A/E为CHANGES_REQUIRED，D为WAITING_DEPENDENCY（候选静态通过，Grok的D只读独立复核超时，无完整意见），无产品候选合入main。
+
+本次只准备修订单，不代改产品、不启动原作者、不自动恢复READY。用户发送后由统领恢复A/E原M0白名单；同一写入者保留原任期/WIP，R1是重交轮次，不是新里程碑。Codex G、Antigravity H/I/J/K、Grok F/L、M1和替补未放行。第二里程碑设计暂缓，先处理交付问题；用户期望后续每家约4—5小时连续有效工作包已记录，不能以凑时长或跳过门禁代替设计。之后设计完成仍等用户指令才能编写各AI下一批任务。旧公共复核DEFERRED，不自动重试；原失败及D新超时保留。

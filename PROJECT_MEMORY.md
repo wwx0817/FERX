@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），用户已正式宣布开工，精确首M0放行；Codex实现转交用户新聊天。
+最后更新：2026-10-05（Asia/Shanghai），首批D/A/E交付检验已记录；A/E需返修，D待完整独立复核；用户亲自转发修改文档，当前冻结。
 
-当前实况先读本文件最末「2026-10-05 用户正式宣布、首M0放行与Codex新聊天交接」。AI开工学习仍为规范依据，但用户最新修订覆盖与其冲突的严格隔离条款；此前空目录、未开发和首次CLI隔离方案均为历史记录。工作区/版本状态须复查实际文件。
+当前实况先读本文件最末「2026-10-05 首批交付检验、返修文档与下一里程碑暂停」。AI开工学习仍为规范依据，用户最新修订优先；历史READY或等待宣布不代表当前状态。工作区/版本状态须复查实际文件。
 
 ## 用户要求
 
@@ -324,3 +324,33 @@ Antigravity实际模型准入探针失败于`GET https://www.googleapis.com/oaut
 - 公共Grok独立复核仍DEFERRED，不重启取消/超时报告、不假计PASS/G0 APPROVED。每模块停止/冻结/T03/bundle、准确任期/SHA、独立审查与调用方核对、候选Linux检查、串行main合并及实际main复验/T04继续。Codex D/G仍要未参与实现者独立审查。
 
 本次只修改放行文档、入口/任务元数据与白名单权限，不编写任何模块契约、业务实现或采集脚本。准确最终主线/工作区/远端、权限正反探针与交接证据见.control/evidence/kickoff-20261005-final.json；先前19项程序检查仍绑定原程序基线9f22f93，不冒称重新执行。现有heartbeat改为已宣布后的交付监督，原聊天禁止代写D/G、主动消息/扩权/自批；未变化保持安静。
+
+## 2026-10-05 首批交付检验、返修文档与下一里程碑暂停
+
+用户报告三家开发完成，要求先检验再设计第二里程碑，建议每家约4—5小时连续有效工作包，设计后等本人指令才写各AI任务。最新又明确：“如果他们的交付结果有问题就先指出问题，先让他们修改”“修改指令我来发，你到时候给我相应的修改文档就行”。本轮先处理交付问题，第二里程碑设计暂缓；只准备文档，不代发、不启动作者、不代改产品、不自动恢复READY。用户发出后同步统领，统领恢复A/E原M0白名单；不另增加原任务修复批准。
+
+### 实际交付、检查与T04
+
+只交了首模块D/A/E M0，其他九模块未交付，不等于十二模块/整个第一工程完成。三家工作树干净、写锁空闲后FROZEN，保全原提交/T03/日志/bundle，不reset。共同原base和候选target为5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71，当前任期Codex2，Antigravity/Grok1。
+
+| 模块/作者 | 被审source | Linux检查候选 | T04 |
+|---|---|---|---|
+| D / 用户新Codex开发聊天 | 7ad71ec518b065f955861f8ec8757b84589fdbfa | 4f80ceafcfc1eee04954502b69d056df29943ff1 | WAITING_DEPENDENCY |
+| A / 桌面Antigravity | ff682aa9576c710fd869f29c1731ed12f5521a46 | a23ddec86b43f2f9e2acb12cc5bb33d322b061d6 | CHANGES_REQUIRED |
+| E / Grok Build | 83c37276e59de75e1e0961bedeb1da899e81a18a | 02133bd967819558a10a1bed64654f11177241af | CHANGES_REQUIRED |
+
+各source仅本模块contract.json/contract.md/M0.md三份文件；三个bundle真实verify/head/source/范围一致。三个候选实际运行Linux amd64统一入口，ruff/mypy/公共19项pytest PASS，D/E契约静态PASS；A dependencies为对象数组，检查需模块字母字符串，实际TypeError退出1。A还缺来源/资料资产登记导入/版本校验出处标签、明确能力状态/空故障未知语义、所有操作企业对象动作/适用revision幂等审批与AF备份边界、原指定TC及Q适用性和完整交付证据；原T03建议reset须纠正。A DELIVERY实际只有T03.md/bundle，原作者T03.json/自检日志/首次模型目录SHA核对缺失；统领归一接收记录不是原作者证据。
+
+E静态通过不覆盖语义：approval_ref及调用方说明混淆C审批/一次性授权与D权限决定；“实际发出时消费”缺发送前C原子领取和持久意图；执行意图/尝试/operation_id归属未分C逻辑执行权威和E连接器局部证据；FAILED_NOT_SENT重试缺已消费/失效授权重预览授权及原操作去重条件。修三份E契约文档，保留既有正确能力/用例，不写实现。用户转来Grok的完成消息与实际source/范围/静态0/13行为NOT_RUN/锁释放一致，但不能替代语义验收。
+
+D候选静态/结构语义核对未发现需立即返修的M0阻断，OPEN保留为M1条件，不称业务可用。向真实已准入Grok只读调用一次新的D独立复核，资料包绑定准确源/候选/target/epoch2；240.01秒超时，无完整意见，NOT_RUN complete report，原始输出保留，不自动重试。它不是旧公共复核重试；公共复核仍DEFERRED，不假PASS/G0 APPROVED。D/G不能只靠当前Codex自审放行，D为WAITING_DEPENDENCY。
+
+实际A/D/E联合检验候选aba3a84cb1d9adeb3fa4369047c58d80260f0209：公共程序检查PASS，契约因A错误FAIL，业务NOT_RUN。检查期间main前后仍5e5075c，ferx_merge.py只prepare，未apply/合入任何产品候选，没有伪造合并后main复验。本轮统领文档入库会改变main文档SHA；旧检查只绑定原候选，R1针对届时准确main重prepare。有限常见秘密扫描/人工阅读无命中，不声称完整安全审计。
+
+### 文档与最新调度
+
+- 总检验：docs/reviews/P1-M0-20261005-首批T04.md；机器T04在.control/reviews/P1-模块-M0-01-20261005.T04.json，原交付保全在.control/intake/20261005-M0，逐模块/联合Linux原始输出在.control/evidence。
+- 修改文档：docs/修订单/P1-M0-20261005/00-你的转发与检验说明.md、01-Antigravity-A-M0-修改文档.md、02-Grok-Build-E-M0-修改文档.md。每家独立可转发，约束原task/epoch/base/三份文件，每项问题位置/影响/修改/复验，R1新报告日志bundle、不覆盖旧失败/不reset；各自交付目录有副本，未替用户发送。
+- 三任务仍FROZEN，entry_result=NEEDS_INFORMATION且列真实T04，TASK/BASELINE有最新覆盖；调度M0_CHANGES_REQUIRED_FROZEN，主力FROZEN_PENDING_USER_REPAIR_DISPATCH，无自动修复/自动下任务。Antigravity普通桌面只读保护维持，不重启agy；Grok白名单/现有VPN保持；原Codex聊天仅统领，D/G唯一开发者仍用户新聊天。
+- 第二里程碑设计先暂停，待质量问题处理后按约4—5小时有完整目标的工作包设计，避免碎任务，不凑时长/跳逐模块门禁；设计后仍等本人指令再编写各AI任务。G/H/I/J/K/F/L/M1未放行，Claude等待，替补PAUSED；Bot/Muse无新交付不假计已建库，仿真/合成业务数据生成DEFERRED。
+- 现有heartbeat更新为监督新R1交付/完整独立意见/用户实际转发，保持静默、不自动解冻或派工。实查现有周期为每日14:30，保留实际周期；历史“每小时”不代表当前设置，不重建重复自动化。准确文档提交/私有备份与修订单完整性记录见.control/evidence/M0-review-documents-20261005-final.json，不代表产品APPROVED。
