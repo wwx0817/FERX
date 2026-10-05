@@ -5,7 +5,7 @@
   "phase": "P1",
   "task_id": "P1-J-M0-01",
   "owner_epoch": 1,
-  "repair_round": 0,
+  "repair_round": 1,
   "requirements": [6, 7, 8, 9, 10, 59],
   "scope": {
     "description": "模块J (departments)：部门组织配置、岗位Agent模拟关联、部门进度只读共享与全链路监测骨架的M0候选契约",
@@ -34,10 +34,12 @@
     "object_resolution": {
       "department_and_role_authority": "J模块为企业部门与岗位组织结构的唯一权威源。外部模块（如H工作台、D授权、K问题分派）必须通过resolve_role_department公开端口核验岗位与部门归属，严禁自建岗位表或信任请求自报归属。",
       "read_only_progress_boundary": "部门进度共享（需求7/59）仅为只读汇总服务，绝不因共享进度而授予调用方跨部门写权限、任务修改权限或状态强制流转权限。",
-      "concealment_principle": "跨企业访问部门、岗位或成员信息，或者对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+      "role_resolution_boundary": "显式请求的岗位标识role_id若在当前企业未解析或属他企业，严格统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED，隐蔽原则，杜绝跨租户枚举嗅探）；仅当role_id经可信解析为本企业合法岗位但无绑定/无配置记录时，才返回独立无记录规则（status=NO_RECORD且对应字段为null）。与H/K消费方隐蔽边界完全一致。",
+      "session_and_config_authority": "B模块为会话引用的唯一权威源；L模块为企业组织配置与Agent模式来源；D模块为身份与授权边界。J仅在只读画像中声明岗位会话引用关系与模式来源，B未就绪时固定返回UNAVAILABLE且session_id=null，J不自建会话库，不声称已联通。",
+      "concealment_principle": "跨企业访问部门、岗位或成员信息，或者显式对象未解析/属他企业时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。本企业合法对象无数据时返回NO_RECORD，绝不与隐蔽混淆。"
     },
     "error_envelope": {
-      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|C|H）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|C|B|F|H）/field（可空）/trace_id（必填）/retryable（必填布尔）",
       "rules": "错误响应不包含data、results或他企业任何标识与正文信息；全部错误均明确可归因。",
       "vocabulary_source": "错误码词汇与已批准D/E/A/H M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/RESOURCE_LIMIT_EXCEEDED对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT对齐E。"
     },
@@ -47,19 +49,22 @@
       "3 模块启停检查(G)：J模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
       "4 企业实例配置检查(L)：该企业缺少J所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
       "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
-      "6 对象归属与权限检查：部门或岗位属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "6 对象归属与权限检查：部门或岗位属他企业或未解析返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "7 业务执行与状态判别：见outcome_matrix"
     ],
     "outcome_matrix": [
+      {"operation": "resolve_role_department", "situation": "显式岗位未解析或属外企业", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE", "is_success": "否（隐蔽原则，杜绝跨租户枚举探测）"},
       {"operation": "resolve_role_department", "situation": "命中岗位与部门归属", "carrier": "status", "value": "FOUND", "is_success": "是（返回role_info非空对象）"},
-      {"operation": "resolve_role_department", "situation": "岗位不存在或不属于指定部门", "carrier": "status", "value": "NO_RECORD", "is_success": "否（role_info=null，明确非业务失败）"},
+      {"operation": "resolve_role_department", "situation": "本企业有效岗位但不属于指定部门", "carrier": "status", "value": "NO_RECORD", "is_success": "否（role_info=null，明确非业务失败）"},
       {"operation": "get_department_structure", "situation": "命中企业部门架构", "carrier": "status", "value": "FOUND", "is_success": "是（departments非空列表）"},
       {"operation": "get_department_structure", "situation": "无部门记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（departments=[]）"},
-      {"operation": "get_department_progress", "situation": "命中部门进度", "carrier": "status", "value": "FOUND", "is_success": "是（progress_summary非空对象）"},
+      {"operation": "get_department_progress", "situation": "命中部门进度（C接入）", "carrier": "status", "value": "FOUND", "is_success": "是（progress_summary非空，包含tasks_summary与approval_tasks）"},
+      {"operation": "get_department_progress", "situation": "命中部门进度（C未接入/缺C）", "carrier": "status", "value": "FOUND", "is_success": "是（progress_summary非空，tasks_summary.status=UNAVAILABLE且count为null，status_snapshot=UNAVAILABLE，不伪造0）"},
       {"operation": "get_department_progress", "situation": "部门无进度记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（progress_summary=null）"},
-      {"operation": "get_agent_profile", "situation": "命中岗位Agent配置", "carrier": "status", "value": "FOUND", "is_success": "是（agent_profile非空，is_simulated=true）"},
+      {"operation": "get_agent_profile", "situation": "命中岗位Agent配置（B未接入）", "carrier": "status", "value": "FOUND", "is_success": "是（agent_profile非空，is_simulated=true，session_binding.status=UNAVAILABLE且session_id=null，config_source明确源于L）"},
       {"operation": "get_agent_profile", "situation": "岗位无Agent配置", "carrier": "status", "value": "NO_RECORD", "is_success": "否（agent_profile=null）"},
-      {"operation": "get_pipeline_monitor_snapshot", "situation": "命中全链路监测快照", "carrier": "status", "value": "FOUND", "is_success": "是（snapshot非空对象）"},
+      {"operation": "get_pipeline_monitor_snapshot", "situation": "命中全链路监测快照（C接入）", "carrier": "status", "value": "FOUND", "is_success": "是（snapshot非空，health_status根据实测返回）"},
+      {"operation": "get_pipeline_monitor_snapshot", "situation": "命中全链路监测快照（C未接入/缺C）", "carrier": "status", "value": "FOUND", "is_success": "是（snapshot非空，health_status=UNAVAILABLE，tasks_metric.status=UNAVAILABLE且count为null，绝不假冒HEALTHY或0）"},
       {"operation": "get_pipeline_monitor_snapshot", "situation": "无链路监测记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（snapshot=null）"},
       {"operation": "list_department_members", "situation": "命中成员列表", "carrier": "status", "value": "FOUND", "is_success": "是（members列表与total_count）"},
       {"operation": "list_department_members", "situation": "合法查询无成员", "carrier": "status", "value": "NO_RECORD", "is_success": "否（members=[]且total_count=0）"},
@@ -159,14 +164,29 @@
         "progress_summary": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时非空；无记录时为null",
+          "rule": "仅status=FOUND时非空；部门无记录时为null",
           "properties": {
             "department_id": {"type": "string", "nullable": false},
-            "total_tasks": {"type": "integer", "nullable": false},
-            "completed_tasks": {"type": "integer", "nullable": false},
-            "in_progress_tasks": {"type": "integer", "nullable": false},
-            "blocked_tasks": {"type": "integer", "nullable": false},
-            "status_snapshot": {"type": "string", "nullable": false}
+            "tasks_summary": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "total_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "completed_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "in_progress_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "blocked_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"}
+              }
+            },
+            "approval_tasks": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "count": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"}
+              }
+            },
+            "status_snapshot": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false}
           }
         }
       },
@@ -189,7 +209,7 @@
       "purpose": "只读查询指定岗位的Agent关联配置与模式（固定模拟配置，P1无真实运行Bot）",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
-        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识"}
+        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识，长度1-64字符；未解析或属外企业严格返回RESOURCE_NOT_VISIBLE，杜绝跨租户枚举探测"}
       },
       "output": {
         "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
@@ -204,6 +224,24 @@
             "capabilities": {
               "type": "array",
               "items": {"type": "string"}
+            },
+            "session_binding": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED"], "nullable": false, "rule": "B模块为会话唯一权威源；B未就绪时固定为UNAVAILABLE，不创建自有会话库"},
+                "session_id": {"type": "string|null", "nullable": true, "rule": "仅当status=MEASURED且B返回绑定会话时非空；B未到位或无绑定时为null"},
+                "binding_scope": {"type": "string", "enum": ["ROLE_DEDICATED", "DEPARTMENT_SHARED", "NONE"], "nullable": false}
+              }
+            },
+            "config_source": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "source_module": {"type": "string", "enum": ["L", "DEFAULT_TEMPLATE"], "nullable": false, "rule": "岗位Agent配置由L企业配置来源形成；L未配置时使用受控默认模板"},
+                "config_version": {"type": "string", "nullable": false},
+                "mode_selection_rule": {"type": "string", "nullable": false, "rule": "说明Agent运行模式由L模块企业策略与岗位级别共同决定"}
+              }
             },
             "is_simulated": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true"}
           }
@@ -240,8 +278,15 @@
           "properties": {
             "department_id": {"type": "string", "nullable": false},
             "pipeline_id": {"type": "string", "nullable": false},
-            "health_status": {"type": "string", "enum": ["HEALTHY", "WARNING", "BLOCKED"], "nullable": false},
-            "active_tasks_count": {"type": "integer", "nullable": false},
+            "health_status": {"type": "string", "enum": ["HEALTHY", "WARNING", "BLOCKED", "UNAVAILABLE"], "nullable": false, "rule": "当C软依赖或监测源不可用时明确为UNAVAILABLE，绝不伪造为HEALTHY"},
+            "tasks_metric": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "active_tasks_count": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为实际非负整数（允许实测0）；C未接入/不可用时为null，绝不以0冒充测量"}
+              }
+            },
             "bottlenecks": {
               "type": "array",
               "items": {
@@ -308,6 +353,8 @@
     {"asset": "j_departments", "owner": "J", "kind": "候选部门组织资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "企业初始化配置；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
     {"asset": "j_roles", "owner": "J", "kind": "候选岗位目录资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "岗位配置；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
     {"asset": "j_agent_configs", "owner": "J", "kind": "候选岗位Agent模式配置（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "岗位关联模拟模式；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "会话生命周期与会话状态", "owner": "B", "kind": "外部权威", "tenant_scope": "B定义", "lifecycle": "J岗位画像只读引用B的会话ID与状态", "m0_status": "J不持有，不自建会话库"},
+    {"asset": "岗位Agent配置策略与模式偏好", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "J只读引用L配置生成模式与能力画像", "m0_status": "J不持有"},
     {"asset": "身份、认证、权限判定与审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "J只引用D判定并校验主体身份", "m0_status": "J不持有"},
     {"asset": "模块启停开关", "owner": "G", "kind": "外部权威", "tenant_scope": "系统级", "lifecycle": "J只读读取", "m0_status": "J不持有"},
     {"asset": "企业组织参数配置", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "J只读读取", "m0_status": "J不持有"},
@@ -359,6 +406,17 @@
       "reference": "C 处于WAITING_DEPENDENCY",
       "status": "OPEN",
       "open_condition": "C到位后核对审批任务查询端口（OPEN-J-04）"
+    },
+    {
+      "module": "B",
+      "direction": "J只读引用B",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "查询岗位关联会话与会话状态，B为会话权威源",
+      "missing_effect": "B未就绪时session_binding标为UNAVAILABLE(session_id=null)，J不自建会话库，不声称已联通",
+      "owner": "B模块提供方（Claude席位，等待就绪）",
+      "reference": "B 处于WAITING_DEPENDENCY",
+      "status": "OPEN",
+      "open_condition": "B到位后核对岗位会话引用端口（OPEN-J-09）"
     }
   ],
   "consumers": [
@@ -378,8 +436,8 @@
       "case_id": "P1-J-M0-01-C01", "cites": "TC01",
       "official_expectation": "无数据或岗位不存在时返回明确空状态，不能生成虚假业务成功结论",
       "applicability": "适用：resolve_role_department、get_department_progress",
-      "preconditions": "可信企业tenant_synthetic_a；查询不存在的role_id='NON_EXISTENT_ROLE'",
-      "action": "resolve_role_department(role_id='NON_EXISTENT_ROLE')",
+      "preconditions": "可信企业tenant_synthetic_a；本企业合法岗位查询未指定或未匹配部门的归属",
+      "action": "resolve_role_department(role_id='VALID_ROLE_NO_DEPT_BINDING')",
       "expected": "返回status=NO_RECORD且role_info=null；不捏造虚假岗位",
       "later_verification": "后续经批准的J实现里程碑（M1及以后，当前未放行）",
       "result": "NOT_RUN"
@@ -457,6 +515,34 @@
       "preconditions": "声明enterprise_id与可信tenant_id不匹配",
       "expected": "直接拒绝返回PERMISSION_DENIED，不执行部门信息检索",
       "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-05", "cites": "J-R1-02", "kind": "任务内负例",
+      "preconditions": "显式查询未在当前企业可信解析或属外企业的role_id",
+      "action": "resolve_role_department(role_id='FOREIGN_OR_UNRESOLVED_ROLE')",
+      "expected": "严格执行隐蔽原则返回RESOURCE_NOT_VISIBLE，不返回NO_RECORD，杜绝跨租户枚举探测",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-06", "cites": "J-R1-01", "kind": "任务内负例",
+      "preconditions": "C软依赖未接入或不可用时查询get_department_progress",
+      "action": "get_department_progress",
+      "expected": "返回status=FOUND且tasks_summary.status='UNAVAILABLE'，所有任务计数均为null，status_snapshot='UNAVAILABLE'，绝不以0冒充已测量",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-07", "cites": "J-R1-01", "kind": "任务内负例",
+      "preconditions": "C软依赖未接入或监测源不可用时查询get_pipeline_monitor_snapshot",
+      "action": "get_pipeline_monitor_snapshot",
+      "expected": "返回snapshot.health_status='UNAVAILABLE'且tasks_metric.status='UNAVAILABLE'，active_tasks_count为null，绝不假冒HEALTHY或0",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-08", "cites": "J-R1-03", "kind": "任务内负例",
+      "preconditions": "B模块尚未就绪时查询get_agent_profile",
+      "action": "get_agent_profile",
+      "expected": "返回agent_profile.session_binding.status='UNAVAILABLE'且session_id=null，J不创建自有会话库，不谎称已连接",
+      "result": "NOT_RUN"
     }
   ],
   "open_questions": [
@@ -467,7 +553,8 @@
     {"id": "OPEN-J-05", "providers": ["J", "K"], "question": "K异常问题分派建议中角色责任人映射协议", "default_until_resolved": "K仅建议岗位角色ID，需人工确认", "status": "OPEN"},
     {"id": "OPEN-J-06", "providers": ["J", "L"], "question": "企业多级组织部门层级深度与树状遍历上限定义", "default_until_resolved": "默认最大支持5层组织层级", "status": "OPEN"},
     {"id": "OPEN-J-07", "providers": ["J", "D"], "question": "跨部门临时授权与一次性查阅策略定义", "default_until_resolved": "P1暂不支持临时跨部门授权，严格按所属部门隔离", "status": "OPEN"},
-    {"id": "OPEN-J-08", "providers": ["J", "F"], "question": "部门全链路健康状态与F系统健康快照的联合汇聚机制", "default_until_resolved": "J链路监测仅展示业务流转状态，不冒充基础设施健康指标", "status": "OPEN"}
+    {"id": "OPEN-J-08", "providers": ["J", "F"], "question": "部门全链路健康状态与F系统健康快照的联合汇聚机制", "default_until_resolved": "J链路监测仅展示业务流转状态，不冒充基础设施健康指标", "status": "OPEN"},
+    {"id": "OPEN-J-09", "providers": ["J", "B"], "question": "岗位Agent关联会话引用与状态同步端口规范（B为会话权威源）", "default_until_resolved": "B未到位时session_binding固定返回status=UNAVAILABLE且session_id=null，J不建立自有会话库，不声称已联通", "status": "OPEN"}
   ],
   "review_status": {
     "author_static_check": "见DELIVERY交付记录",
