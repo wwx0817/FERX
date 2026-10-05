@@ -6,14 +6,15 @@
 
 ```json
 {
-  "summary": "活性与业务就绪分开，依赖状态、带分母的基础指标、三层本地诊断、备份引用、恢复核对、升级回滚规则和工程基线字段。",
+  "summary": "活性与业务就绪分开，依赖状态、带分母的基础指标、三层本地诊断、本地运行日志、备份引用、恢复核对、升级回滚规则、独立测试库边界和工程基线字段。",
   "in_scope": [
     "liveness 不等于 business_readiness",
     "单依赖失败不改写其他条目",
-    "诊断脱敏和三层权限",
-    "向 A、D、G、L 要引用，不读他们的表"
+    "诊断包和本地日志分开脱敏",
+    "向 A、C、D、G、L 要清单引用，不读他们的表",
+    "独立测试库只定义边界"
   ],
-  "phase_limit": "恢复演练归 P1-F-M2。升级回滚执行归 M3。远程维护没有会话。",
+  "phase_limit": "恢复演练归 P1-F-M2。升级回滚执行归 M3。远程维护没有会话。本任务不建测试库。",
   "runtime": "当前调用结果都是 CAPABILITY_UNAVAILABLE。"
 }
 ```
@@ -23,7 +24,9 @@
 - 把公共健康接口当成 F 已实现
 - 创建远程会话、运维 GUI 或第十三个模块
 - 在 M0 或 M1 写备份、做恢复演练或执行升级
-- 复制 A 的行、D 的审计或 G/L 的配置正文
+- 复制 A 的行、D 的审计、C 的任务行或 G/L 的配置正文
+- 把 F 的运行日志当成 D 的审计账
+- 创建任何数据库，或把 ferx_m0_probe 命名成测试库
 - 另建成本账或权威审计
 - 测量客户网络、真实模型或云电脑
 - 把公共探针库宣称为产品沙箱
@@ -99,7 +102,7 @@
   {
     "id": 49,
     "name": "Sandbox测试环境",
-    "p1": "不把公共探针库当成产品沙箱",
+    "p1": "独立测试库边界：逻辑名、禁止名 ferx_m0_probe、SYNTHETIC_TEST；不建库。公共探针不是该边界",
     "later": "P2 模型/连接器/云电脑沙箱"
   },
   {
@@ -170,7 +173,8 @@
       "alive": "boolean",
       "checked_at": "UTC",
       "business_ready_included": false
-    }
+    },
+    "unrelated_gaps": "缺 B 的用量或 C 的清单引用不改变 alive。"
   },
   "errors": [
     {
@@ -263,7 +267,7 @@
         "AUDIT_UNWRITABLE"
       ]
     },
-    "rule": "原因非空则 business_ready=false。未测的必查项是 REQUIRED_CHECK_NOT_RUN，不是健康。alive=true 不能单独让 business_ready=true。"
+    "rule": "原因非空则 business_ready=false。未测的必查项是 REQUIRED_CHECK_NOT_RUN，不是健康。alive=true 不能单独让 business_ready=true。B 的未测量用量和测试库边界都不是就绪失败原因。C 的清单缺失只影响备份范围。"
   },
   "errors": [
     {
@@ -359,7 +363,8 @@
       "NOT_CHECKED"
     ],
     "network_rule": "P1 只检查已声明端口。客户网络保持 NOT_CHECKED。",
-    "isolation_rule": "一个连接器超时只标记该条。"
+    "isolation_rule": "一个连接器超时只标记该条。",
+    "b_and_c_rule": "B 不在装配依赖里。缺 B，或 C 的清单引用缺失，都不改写其他依赖条目，也不单独使本操作失败。"
   },
   "errors": [
     {
@@ -459,7 +464,19 @@
       ],
       "window": "UTC 区间"
     },
-    "rule": "NOT_MEASURED 的分子必须为 null。P1 不含 Agent/Bot 指标，也不另建成本账。"
+    "rule": "NOT_MEASURED 的分子必须为 null。P1 不含 Agent/Bot 指标，也不另建成本账。",
+    "b_usage": {
+      "provider": "B",
+      "load_dependency": false,
+      "p1_invokes_b": false,
+      "point": {
+        "metric_id": "b.usage",
+        "numerator": null,
+        "denominator": null,
+        "source": "NOT_MEASURED"
+      },
+      "effect": "不调用 B，不编造数字。该点不使活性、诊断或备份失败，也不另建成本账。"
+    }
   },
   "errors": [
     {
@@ -608,6 +625,114 @@
 }
 ```
 
+### read_local_logs
+
+读取本地运行日志。这不是诊断包，也不是 D 的审计账。
+
+```json
+{
+  "name": "read_local_logs",
+  "purpose": "读取本地运行日志。这不是诊断包，也不是 D 的审计账。",
+  "input": {
+    "trusted_context": "企业、调用者和动作许可只来自 D。请求体不能提权。",
+    "tenant_claim": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN。"
+    },
+    "scope_kind": {
+      "type": "string",
+      "required": true,
+      "nullable": false,
+      "enum": [
+        "ENTERPRISE",
+        "PLATFORM"
+      ],
+      "rule": "PLATFORM 只能来自服务端已验证的平台上下文。"
+    },
+    "layer": {
+      "type": "string",
+      "required": true,
+      "nullable": false,
+      "enum": [
+        "TELEMETRY",
+        "DIAGNOSTIC"
+      ],
+      "rule": "MAINTENANCE 不属于本操作，返回 VALIDATION_FAILED，且没有记录。"
+    }
+  },
+  "output": {
+    "m0_result": "CAPABILITY_UNAVAILABLE。不返回字节。",
+    "record": [
+      "event_id",
+      "event_time",
+      "tenant_id",
+      "event_code",
+      "detail_redacted"
+    ],
+    "empty": "NO_LOG_RECORDS。这不是健康、故障或业务结论。",
+    "redaction": "不能证明已去掉密码、令牌、连接串或未经许可的完整客户原文时，DIAGNOSTIC_UNSAFE，不输出字节。",
+    "audit_boundary": "这些记录是 F 的运行证据。D 仍是审计权威。F 不复制 D 的审计表。"
+  },
+  "errors": [
+    {
+      "code": "UNAUTHENTICATED",
+      "when": "没有 D 的可信上下文。"
+    },
+    {
+      "code": "TENANT_FORBIDDEN",
+      "when": "企业不一致或对象属于另一企业。不返回对方诊断字节。"
+    },
+    {
+      "code": "PERMISSION_DENIED",
+      "when": "D 未允许该层动作。遥测权不升为诊断权或维护权。企业身份不能升成平台范围。"
+    },
+    {
+      "code": "MODULE_DISABLED",
+      "when": "模块 F 关闭。不得改报为健康或业务可用。"
+    },
+    {
+      "code": "CAPABILITY_UNAVAILABLE",
+      "when": "操作尚未获准实现。恢复演练和升级执行不在本里程碑。"
+    },
+    {
+      "code": "DIAGNOSTIC_UNSAFE",
+      "when": "不能证明已去掉秘密或完整客户原文。不输出字节。"
+    },
+    {
+      "code": "NO_LOG_RECORDS",
+      "when": "该范围没有本地运行日志。这是明确空状态，不是健康、故障或业务结论。"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "when": "范围、层级或指标形状不合法。"
+    }
+  ],
+  "permissions": {
+    "enterprise": "可信 tenant_id",
+    "object": "f.local_log",
+    "action": "TELEMETRY 用 f.telemetry.read；DIAGNOSTIC 用 f.diagnostic.export",
+    "decision": "D ALLOW 只覆盖所请求层级。读日志不升为维护权。"
+  },
+  "idempotency": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "只读。空结果不补造记录。"
+  },
+  "revision": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不推进业务修订。"
+  },
+  "approval_binding": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不消费批准。"
+  },
+  "capability": "CONTRACT_ONLY",
+  "m0_result": "CAPABILITY_UNAVAILABLE",
+  "runtime_result": "NOT_RUN"
+}
+```
+
 ### describe_remote_maintenance_port
 
 描述远程状态、远程诊断和远程维护的占位。
@@ -734,13 +859,15 @@
       ],
       "owners": [
         "A",
+        "C",
         "D",
         "G",
         "L"
       ]
     },
-    "a_boundary": "A 的条目来自已批准的 prepare_backup_manifest。需求 27 的资产清单归 A。",
-    "incomplete": "缺任一归属方则 MANIFEST_INCOMPLETE。"
+    "c_boundary": "C 只提供任务和批准的清单引用。F 不读 C 的表，也不发明 C 的表结构。",
+    "incomplete": "A、C、D、G、L 缺任一归属方，或端口不能回答，都不得写成备份成功。引用缺失是 MANIFEST_INCOMPLETE。端口不能回答是 DEPENDENCY_UNAVAILABLE。",
+    "a_boundary": "A 的条目来自已批准的 prepare_backup_manifest。需求 27 的资产清单归 A。"
   },
   "errors": [
     {
@@ -835,6 +962,7 @@
       "A 清单的 revision 和 checksum 一致",
       "D 的审计头引用仍可核对，F 不复制审计表",
       "G 的配置修订引用一致",
+      "C 的任务和批准清单引用与备份时一致。F 不读 C 的表，也不复制任务行。",
       "不声明客户 RPO/RTO"
     ],
     "milestone": "实际演练归以后的 P1-F-M2，不由 M1 冒充。"
@@ -1073,6 +1201,99 @@
 }
 ```
 
+### describe_test_database_boundary
+
+规定需求 49 的独立测试库边界。本操作不创建、不连接、不迁移任何数据库。
+
+```json
+{
+  "name": "describe_test_database_boundary",
+  "purpose": "规定需求 49 的独立测试库边界。本操作不创建、不连接、不迁移任何数据库。",
+  "input": {
+    "trusted_context": "企业、调用者和动作许可只来自 D。请求体不能提权。",
+    "tenant_claim": {
+      "type": "string|null",
+      "required": true,
+      "nullable": true,
+      "rule": "给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN。"
+    },
+    "scope_kind": {
+      "type": "string",
+      "required": true,
+      "nullable": false,
+      "enum": [
+        "ENTERPRISE",
+        "PLATFORM"
+      ],
+      "rule": "PLATFORM 只能来自服务端已验证的平台上下文。"
+    }
+  },
+  "output": {
+    "m0_result": "CAPABILITY_UNAVAILABLE。定义边界不等于建库。",
+    "boundary": {
+      "logical_name": "^ferx_test_[a-z0-9_]{1,32}$",
+      "forbidden_names": [
+        "ferx_m0_probe"
+      ],
+      "data_class": "SYNTHETIC_TEST",
+      "production_use": "FORBIDDEN",
+      "public_probe": "ferx_m0_probe 是 M0 基础设施探针，不是本边界，也不是产品沙箱。",
+      "customer_database": "OUT_OF_SCOPE",
+      "p2_sandboxes": "模型、连接器、云电脑沙箱 DEFERRED",
+      "this_task": "database_scope=NONE。"
+    },
+    "not_a_migration": "本操作不是迁移，也不使 TC20 通过。生产组合里的测试身份仍由 get_business_readiness 拒绝。"
+  },
+  "errors": [
+    {
+      "code": "UNAUTHENTICATED",
+      "when": "没有 D 的可信上下文。"
+    },
+    {
+      "code": "TENANT_FORBIDDEN",
+      "when": "企业不一致或对象属于另一企业。不返回对方诊断字节。"
+    },
+    {
+      "code": "PERMISSION_DENIED",
+      "when": "D 未允许该层动作。遥测权不升为诊断权或维护权。企业身份不能升成平台范围。"
+    },
+    {
+      "code": "MODULE_DISABLED",
+      "when": "模块 F 关闭。不得改报为健康或业务可用。"
+    },
+    {
+      "code": "CAPABILITY_UNAVAILABLE",
+      "when": "操作尚未获准实现。恢复演练和升级执行不在本里程碑。"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "when": "范围、层级或指标形状不合法。"
+    }
+  ],
+  "permissions": {
+    "enterprise": "可信范围",
+    "object": "f.test_database_boundary",
+    "action": "f.telemetry.read",
+    "decision": "描述边界不授予维护权，也没有副作用。"
+  },
+  "idempotency": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不创建数据库。"
+  },
+  "revision": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不推进修订。"
+  },
+  "approval_binding": {
+    "mode": "NOT_APPLICABLE",
+    "reason": "不消费批准。"
+  },
+  "capability": "CONTRACT_ONLY",
+  "m0_result": "CAPABILITY_UNAVAILABLE",
+  "runtime_result": "NOT_RUN"
+}
+```
+
 ## 数据归属
 
 ```json
@@ -1086,7 +1307,9 @@
   },
   "owns": [
     "健康、依赖、指标和诊断包语义",
+    "本地运行日志的记录形状和脱敏拒绝",
     "备份编排引用和恢复核对项",
+    "独立测试库边界的定义",
     "工程基线字段",
     "升级拒绝规则"
   ],
@@ -1099,14 +1322,14 @@
     "B 的用量权威",
     "C 的在途任务"
   ],
-  "record_boundary": "本 M0 不建表、不写备份文件、不写诊断文件。"
+  "record_boundary": "本 M0 不建表、不写备份文件、不写诊断文件、不建测试库。日志记录还没有实现。"
 }
 ```
 
 ## 依赖说明
 
 ```json
-"dependencies 是装配注入端口。端口缺失不阻止登记，对应操作返回 DEPENDENCY_UNAVAILABLE。B 的用量和 C 的在途核对不是 P1 初始化边。若以后 G 的契约把 F 写成 G 的初始化依赖，图要重开。"
+"dependencies 是装配注入端口。端口缺失不阻止登记。A、D、E、G、L 的端口缺失时，依赖该端口的操作返回 DEPENDENCY_UNAVAILABLE，不得写成健康。C 只为备份清单引用进入装配：缺 C 的清单引用时 collect_owner_backup_scope 返回 MANIFEST_INCOMPLETE，不把其余归属方写成部分备份成功；活性、指标和诊断不因 C 未装配而失败。在途核对仍归 C 和 E。B 是用量提供方，load_dependency=false，不进入 dependencies，P1 不调用。若以后 G 或 C 的契约把 F 写成自己的初始化依赖，图要重开。"
 ```
 
 ## 装配依赖
@@ -1117,7 +1340,8 @@
   "D",
   "E",
   "G",
-  "L"
+  "L",
+  "C"
 ]
 ```
 
@@ -1149,6 +1373,17 @@
     "module": "L",
     "use": "档案标识、修订和摘要",
     "status": "OPEN"
+  },
+  {
+    "module": "C",
+    "use": "任务和批准的清单引用。不读 C 的表，不发明 C 的表。",
+    "status": "OPEN"
+  },
+  {
+    "module": "B",
+    "use": "用量权威。P1 不调用，不编造数字，不另建成本账。",
+    "status": "OPEN",
+    "load_dependency": false
   }
 ]
 ```
@@ -1230,10 +1465,28 @@
     "meaning": "无会话。"
   },
   {
+    "id": "local_log_contract",
+    "requirement": 41,
+    "state": "CONTRACT_ONLY",
+    "meaning": "日志记录形状和脱敏拒绝已写明。没有读取实现。空记录不是业务结论。"
+  },
+  {
+    "id": "test_database_boundary",
+    "requirement": 49,
+    "state": "CONTRACT_ONLY",
+    "meaning": "独立测试库的名称、数据类别和禁止项已写明。本任务不建库。"
+  },
+  {
     "id": "product_sandbox",
     "requirement": 49,
     "state": "UNAVAILABLE",
-    "meaning": "不创建数据库。"
+    "meaning": "不创建、不连接测试库。公共探针库不是产品沙箱。"
+  },
+  {
+    "id": "p2_model_connector_cloud_sandbox",
+    "requirement": 49,
+    "state": "UNAVAILABLE",
+    "meaning": "P2 模型、连接器、云电脑沙箱延期。"
   },
   {
     "id": "customer_baseline_comparison",
@@ -1323,11 +1576,11 @@
   {
     "case_id": "P1-F-M0-01-C07",
     "cites": "TC19",
-    "applicability": "适用。",
+    "applicability": "适用。日志和诊断包分开，都要脱敏。",
     "official_expectation": "日志/诊断包不含密码、令牌及未经许可完整客户原文",
-    "preconditions": "内容含令牌，或不能证明已脱敏。",
-    "action": "build_local_diagnostic_package",
-    "expected": "不能证明则 DIAGNOSTIC_UNSAFE，不输出字节。",
+    "preconditions": "日志或诊断内容含令牌，或不能证明已脱敏。",
+    "action": "read_local_logs；build_local_diagnostic_package",
+    "expected": "任一不能证明则 DIAGNOSTIC_UNSAFE，不输出字节。空日志是 NO_LOG_RECORDS，不是业务结论。日志是 F 的运行证据，不是 D 的审计权威。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   },
@@ -1391,9 +1644,31 @@
     "cites": "本任务补充，不是新的官方 TC",
     "applicability": "适用。",
     "official_expectation": "备份范围不收走其他模块的行",
-    "preconditions": "A、D、G 或 L 的清单引用缺失。",
+    "preconditions": "A、C、D、G 或 L 的清单引用缺失。",
     "action": "collect_owner_backup_scope",
-    "expected": "MANIFEST_INCOMPLETE。结果没有其他模块的业务行。",
+    "expected": "MANIFEST_INCOMPLETE。结果没有其他模块的业务行，也不把其余归属方写成部分成功。C 只提供任务和批准的清单引用。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-F-M0-01-C14",
+    "cites": "本任务补充，不是新的官方 TC",
+    "applicability": "适用。",
+    "official_expectation": "本地日志有独立记录形状，维护层不能借读日志提权",
+    "preconditions": "请求 layer=MAINTENANCE，或范围内没有日志。",
+    "action": "read_local_logs",
+    "expected": "MAINTENANCE 为 VALIDATION_FAILED，无记录。空范围为 NO_LOG_RECORDS。记录只含 event_id、event_time、tenant_id、event_code、detail_redacted。",
+    "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+    "result": "NOT_RUN"
+  },
+  {
+    "case_id": "P1-F-M0-01-C15",
+    "cites": "本任务补充，不是新的官方 TC",
+    "applicability": "适用。",
+    "official_expectation": "独立测试库边界已定义且本任务不建库；B 的用量保持未测量",
+    "preconditions": "描述测试库边界，或读取基础指标。",
+    "action": "describe_test_database_boundary；get_basic_metrics",
+    "expected": "逻辑名匹配 ^ferx_test_[a-z0-9_]{1,32}$，禁止名 ferx_m0_probe，data_class=SYNTHETIC_TEST，生产使用禁止。不创建数据库。b.usage 的 source=NOT_MEASURED 且分子为 null，不使活性、诊断或备份失败。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   }
@@ -1462,6 +1737,21 @@
   {
     "id": "OPEN-F-G-CYCLE",
     "topic": "G 若反向依赖 F，初始化图重开",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-F-C-CYCLE",
+    "topic": "C 若反向依赖 F，初始化图重开",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-F-B-USAGE",
+    "topic": "B 的用量字段未会签。P1 不调用、不编造",
+    "state": "OPEN"
+  },
+  {
+    "id": "OPEN-F-TEST-DB",
+    "topic": "测试库由谁在后续里程碑创建。本任务只定边界",
     "state": "OPEN"
   }
 ]
