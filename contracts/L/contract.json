@@ -36,7 +36,7 @@
   "scope": {
     "summary": "一家企业一份实例档案。内容是部署类别、模式选择、十二模块选择、责任路由和未确认术语示例。",
     "in_scope": [
-      "G 持有通用配置提交和修订存储，L 持有档案语义",
+      "L 持有企业档案、实例值和不可变版本；G 持有 schema、通用配置机制、模块开关和对 L 版本的引用",
       "创建与更新分开",
       "企业隔离、未知字段拒绝、缺责任人待分配",
       "两家虚拟企业有完整且不同的模块选择、责任路由和术语示例，且未装载"
@@ -68,7 +68,7 @@
     "admission_order": "获准实现后不再用 CAPABILITY_UNAVAILABLE 结束调用，但企业、许可、模块关闭和端口缺失仍先于写入。",
     "one_profile_per_tenant": true,
     "effective_enablement": "G 的平台开关 AND L 的 SELECTED。任一未知都不是启用。读取结果在会签前为 NOT_EVALUATED。",
-    "g_boundary": "L 不建平行修订账。G 端口缺失时不本地落盘。",
+    "g_boundary": "L 不复制 G 的通用配置中心。通用存储技术可以复用，数据权威仍归 L。G 端口或版本绑定缺失时，相关写默认拒绝，不落一套影子配置机制。",
     "approval_boundary": "C 是批准权威。D 的 allow 不是批准或消费证明。",
     "samples_are_not_seeded": true
   },
@@ -83,13 +83,17 @@
       "type": "string(UUIDv4)|null",
       "required": true,
       "nullable": true,
-      "rule": "创建请求为 null。更新必须等于该企业现有标识。"
+      "rule": "完整档案里这个键必须存在。创建请求的值是 null，由服务端分配 UUIDv4，调用者不生成。更新请求必须等于该企业现有标识。缺键不是 null，是 VALIDATION_FAILED。空串是 VALIDATION_FAILED。"
     },
     "revision": {
       "type": "integer|null",
       "required": true,
       "nullable": true,
-      "rule": "创建成功后为 1。更新成功后为 expected_revision+1。调用者不能跳号。"
+      "caller_input": "调用者只声明当前值。创建时必须是 null。更新时必须等于 expected_revision。不得填写服务端将要分配的新值。",
+      "server_assigns": "创建成功后服务端写成 1。更新成功后服务端写成 expected_revision+1。",
+      "missing_key": "缺键是 VALIDATION_FAILED，不是 null。",
+      "empty_string": "VALIDATION_FAILED。",
+      "stale": "与当前存储值不一致仍是 STALE_REVISION，不覆盖。"
     },
     "deployment_class": {
       "type": "string",
@@ -358,16 +362,23 @@
       "input": {
         "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
         "tenant_claim": {
-          "type": "string|null",
-          "required": true,
-          "nullable": true,
-          "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+          "type": "string",
+          "required": false,
+          "nullable": false,
+          "absent": "键缺失时使用 D 的可信 tenant_id。",
+          "null": "VALIDATION_FAILED。null 不是省略，不返回档案正文。",
+          "empty_string": "VALIDATION_FAILED。空串不是企业标识。",
+          "mismatch": "非空且不等于可信 tenant_id 时 TENANT_FORBIDDEN，无档案正文。",
+          "match": "等于可信 tenant_id 只是复述，不能改成另一家。"
         },
         "profile_id": {
-          "type": "string|null",
-          "required": true,
-          "nullable": true,
-          "rule": "省略则读该企业唯一档案。标识不属于该企业时 TENANT_FORBIDDEN，不透露别家是否拥有该标识。"
+          "type": "string",
+          "required": false,
+          "nullable": false,
+          "absent": "键缺失时读取该可信企业的唯一档案。没有档案则 NO_PROFILE。",
+          "null": "VALIDATION_FAILED。null 不是省略。",
+          "empty_string": "VALIDATION_FAILED。",
+          "present": "必须等于该企业现有标识。不属于该企业，或该企业还没有档案，都是 TENANT_FORBIDDEN，不透露别家是否拥有该标识。"
         }
       },
       "output": {
@@ -407,6 +418,10 @@
         {
           "code": "NO_PROFILE",
           "when": "可信企业还没有档案。这是明确空状态，不是默认全开，也不是业务结论。"
+        },
+        {
+          "code": "VALIDATION_FAILED",
+          "when": "类型、枚举、空值或长度不符合本契约。"
         }
       ],
       "permissions": {
@@ -437,12 +452,16 @@
       "input": {
         "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
         "tenant_claim": {
-          "type": "string|null",
-          "required": true,
-          "nullable": true,
-          "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+          "type": "string",
+          "required": false,
+          "nullable": false,
+          "absent": "键缺失时使用 D 的可信 tenant_id。",
+          "null": "VALIDATION_FAILED。null 不是省略，不返回档案正文。",
+          "empty_string": "VALIDATION_FAILED。空串不是企业标识。",
+          "mismatch": "非空且不等于可信 tenant_id 时 TENANT_FORBIDDEN，无档案正文。",
+          "match": "等于可信 tenant_id 只是复述，不能改成另一家。"
         },
-        "profile": "完整 profile_schema，不接受部分文档。"
+        "profile": "完整 profile_schema，不接受部分文档。缺键、null 和空串按档案字段规则区分。预览不分配 profile_id，也不分配新 revision。"
       },
       "output": {
         "m0_result": "CAPABILITY_UNAVAILABLE。",
@@ -510,14 +529,18 @@
     },
     {
       "name": "publish_instance_profile",
-      "purpose": "经 G 的配置机制发布整份档案。创建和更新分开。",
+      "purpose": "在 L 的实例权威下发布整份企业档案。创建和更新分开。G 提供机制和开关，不接过正文。",
       "input": {
         "trusted_context": "企业、调用者和动作许可只来自 D 的可信上下文。请求体不能提权。",
         "tenant_claim": {
-          "type": "string|null",
-          "required": true,
-          "nullable": true,
-          "rule": "可省略。给出时必须等于可信 tenant_id，否则 TENANT_FORBIDDEN，且无档案正文。"
+          "type": "string",
+          "required": false,
+          "nullable": false,
+          "absent": "键缺失时使用 D 的可信 tenant_id。",
+          "null": "VALIDATION_FAILED。null 不是省略，不返回档案正文。",
+          "empty_string": "VALIDATION_FAILED。空串不是企业标识。",
+          "mismatch": "非空且不等于可信 tenant_id 时 TENANT_FORBIDDEN，无档案正文。",
+          "match": "等于可信 tenant_id 只是复述，不能改成另一家。"
         },
         "request_key": {
           "type": "string",
@@ -550,7 +573,7 @@
         "later_shape": "成功时返回 tenant_id、profile_id、新 revision、canonical_sha256。失败时 revision 不变。",
         "create_rule": "已有档案则 TARGET_EXISTS。",
         "update_rule": "旧 revision 返回 STALE_REVISION，不覆盖。",
-        "store_rule": "只调用 G 的提交端口。端口缺失则 DEPENDENCY_UNAVAILABLE。",
+        "store_rule": "L 保存企业实例值。G 只记录机制版本和对 L 版本的引用。持久公开端口或版本绑定尚未会签时 DEPENDENCY_UNAVAILABLE，不建第二套配置中心，也不把正文改存进 G。",
         "canonicalization": "UTF-8 JSON，对象键排序，未知字段在求摘要前拒绝。摘要算法 sha256。"
       },
       "errors": [
@@ -621,6 +644,18 @@
         {
           "code": "TEST_IDENTITY_REJECTED",
           "when": "生产组合含模拟执行器、测试身份或 SYNTHETIC 来源。P1 没有生产组合，规则仍固定。"
+        },
+        {
+          "code": "OUTCOME_UNKNOWN",
+          "when": "原键或本次提交的结果未知。这不是已发布成功，也不是换新键的许可。"
+        },
+        {
+          "code": "OUTCOME_PENDING",
+          "when": "原键仍在处理。不得返回已发布成功，不得换新键重做。"
+        },
+        {
+          "code": "NO_RECORD_YET",
+          "when": "还不能证明该键没有发生过写。不得把它当成未发生，也不得换新键重做。"
         }
       ],
       "permissions": {
@@ -632,20 +667,36 @@
       "idempotency": {
         "mode": "TENANT_OPERATION_REQUEST_KEY",
         "scope": "可信 tenant_id + publish_instance_profile + request_key",
-        "same_payload": "规范载荷和 expected_revision 相同则返回原结果，不产生第二次修订。",
-        "different_payload": "IDEMPOTENCY_CONFLICT，不写。"
+        "order": [
+          "先核现时 D 权限",
+          "再查原键",
+          "只有结果库明确确认该键不存在的新请求，才进入当前 CAS 和批准"
+        ],
+        "permission_now": "现时 D 不允许则 PERMISSION_DENIED。不回放旧成功正文，也不产生第二修订。",
+        "same_payload": "原键已确认成功、载荷摘要相同且现时仍有权限时，返回原结果。不产生第二次修订，不再次消费批准。",
+        "different_payload": "IDEMPOTENCY_CONFLICT，不写。",
+        "digest": "载荷摘要覆盖可信企业、create、expected_revision 和实际写入的档案字段。服务端新 profile_id 与新 revision 不由调用者放入摘要。",
+        "unknown_or_pending": "原结果是 OUTCOME_UNKNOWN 或 OUTCOME_PENDING 时不得返回已发布成功，不得当成未发生，也不得换新键重做。",
+        "no_record_yet": "NO_RECORD_YET 不是未发生写的证明，不能据此换新键重做。只有结果库明确确认该键不存在，才按新请求继续。结果库不能回答则 DEPENDENCY_UNAVAILABLE，不写。"
       },
       "revision": {
         "mode": "COMPARE_AND_SWAP",
-        "create": "成功后 revision=1。",
-        "update": "成功后 revision=expected_revision+1。",
-        "authority": "修订存储归 G。L 规定比较和拒绝。见 OPEN-L-G-PORT。"
+        "create": "成功后服务端把 revision 写成 1。调用者请求里的 revision 必须是 null。",
+        "update": "成功后服务端把 revision 写成 expected_revision+1。请求里的 revision 必须等于 expected_revision，不得提前填写新值。",
+        "stale": "expected_revision 与当前值不一致则 STALE_REVISION，不覆盖。",
+        "authority": "企业档案正文、实例值和不可变版本归 L。G 只保存机制、模块开关和对 L 版本的引用。见 OPEN-L-G-PORT。"
       },
       "approval_binding": {
         "mode": "REQUIRED",
-        "authority": "C 持有批准绑定。D 不签发批准。",
+        "authority": "C 是一次性领取和消费的权威。D 不签发批准。",
+        "approval_ref": "approval_ref 只是引用，不是原子领取或消费证明。单独一个 ID 或 D ALLOW 都不是发布许可。",
         "reject": "缺失、过期、企业、目标或 revision 不一致都是 APPROVAL_REJECTED。",
-        "field_form": "OPEN-L-C-APPROVAL"
+        "consumption": "只有新请求才按当前批准领取。重放已确认结果不再次消费。",
+        "commit_barrier": "L 实例提交、C 适用领取、D 关键审计三者的一致提交证据都确认后，才能返回已发布成功。任一未知则 OUTCOME_UNKNOWN，不得报成功。L 不自建 C 的批准或消费账。",
+        "default_deny": "领取、恢复和审计协议未会签前，相关写默认拒绝。",
+        "field_form": "OPEN-L-C-APPROVAL",
+        "claim_protocol": "OPEN-L-C-CLAIM",
+        "commit_protocol": "OPEN-L-COMMIT"
       },
       "capability": "CONTRACT_ONLY",
       "m0_result": "CAPABILITY_UNAVAILABLE",
@@ -666,11 +717,12 @@
       "public_reference_marker": "public-reference-marker 只是来源标记，不是引文，也不是工厂数据。"
     },
     "owns": [
+      "企业档案正文、实例值、不可变版本和版本归属",
       "档案字段语义、路由状态、术语示例状态",
       "一企业一份、创建/更新和拒绝规则"
     ],
     "does_not_own": [
-      "G 的通用配置提交和修订账",
+      "G 的 schema、通用配置机制、模块开关和配置控制账",
       "D 的身份、人员和审计",
       "J 的岗位定义",
       "B 的模式运行",
@@ -679,9 +731,9 @@
       "F 的备份包",
       "A 的数据资产"
     ],
-    "record_boundary": "本 M0 不建表。以后的字节只经 G 保存。存储端口见 OPEN-L-G-PORT。"
+    "record_boundary": "本 M0 不建表、不迁移。企业实例值的归属在 L。具体持久公开端口和 G/L 版本绑定见 OPEN-L-G-PORT，未确认前相关写默认拒绝。"
   },
-  "dependency_semantics": "dependencies 只列装配注入端口。端口缺失时仍可登记模块，依赖该端口的操作返回 DEPENDENCY_UNAVAILABLE。J 只在 post_ref 非空时查询；C 是发布时的批准往返；B、I、A、F 读取 L。A 已依赖 L，所以 L 不把 A 放进初始化图。",
+  "dependency_semantics": "dependencies 只列装配注入端口。端口缺失时仍可登记模块，依赖该端口的操作返回 DEPENDENCY_UNAVAILABLE。J 只在 post_ref 非空时查询；C 的往返只提供领取引用，L 不自建消费账；B、I、A、F 读取 L。A 已依赖 L，所以 L 不把 A 放进初始化图。",
   "dependencies": [
     "D",
     "G"
@@ -694,7 +746,7 @@
     },
     {
       "module": "G",
-      "use": "模块开关和档案提交端口",
+      "use": "模块开关，以及对 L 版本的引用绑定。G 不接过企业实例值。",
       "status": "OPEN"
     },
     {
@@ -871,7 +923,7 @@
       "official_expectation": "同幂等键同载荷重复提交只产生一个逻辑操作；不同载荷为冲突",
       "preconditions": "同一企业、同一 request_key。",
       "action": "publish_instance_profile",
-      "expected": "同规范载荷不产生第二修订。不同载荷 IDEMPOTENCY_CONFLICT。新键不绕过 expected_revision。",
+      "expected": "先核现时权限。同摘要的已确认结果不产生第二修订，也不再次消费批准。不同载荷 IDEMPOTENCY_CONFLICT。OUTCOME_UNKNOWN、OUTCOME_PENDING 和 NO_RECORD_YET 都不是换新键重做的许可。新键不绕过 expected_revision。",
       "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
       "result": "NOT_RUN"
     },
@@ -937,7 +989,7 @@
       "official_expectation": "预览和缺 G 端口没有档案副作用",
       "preconditions": "预览，或发布时 G 端口不存在。",
       "action": "preview_instance_profile；publish_instance_profile",
-      "expected": "预览不消费批准、不推进修订。G 缺失时 DEPENDENCY_UNAVAILABLE，不建第二配置库。",
+      "expected": "预览不消费批准、不推进修订。持久端口或 G 版本绑定缺失时 DEPENDENCY_UNAVAILABLE。L 仍是实例值权威，不建第二配置中心，也不把正文改存进 G。",
       "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
       "result": "NOT_RUN"
     },
@@ -951,12 +1003,34 @@
       "expected": "A 为 AGENT_PLACEHOLDER，J=SELECTED，路由 PENDING_ASSIGNMENT 且 principal_ref 为空，术语 sample_term_a 来源 SYNTHETIC。B 为 BOT_PLACEHOLDER，J=NOT_SELECTED，路由 REFERENCE_UNCONFIRMED 且 principal_ref 为 principal_synthetic_b，术语 sample_term_b 来源 PUBLIC_REFERENCE。两家十二个模块键齐全，post_ref 为空。seeded=false。发布前读取仍是 NO_PROFILE。",
       "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
       "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-L-M0-01-C14",
+      "cites": "本任务补充，不是新的官方 TC",
+      "applicability": "适用。",
+      "official_expectation": "缺键、null 和空串不能混成同一种省略",
+      "preconditions": "tenant_claim、get 的 profile_id，或发布档案里的 revision。",
+      "action": "get_instance_profile；publish_instance_profile",
+      "expected": "键缺失才走省略规则。null 和空串是 VALIDATION_FAILED。发布请求里的 revision 只能是创建时的 null 或更新时的当前值。服务端成功后才写成 1 或 expected_revision+1。调用者不生成新版本。",
+      "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-L-M0-01-C15",
+      "cites": "本任务补充，不是新的官方 TC",
+      "applicability": "适用。",
+      "official_expectation": "未知提交、未消费的批准和未确认审计都不能报发布成功",
+      "preconditions": "approval_ref 已给出，但 C 领取、L 提交或 D 关键审计有一项未知。",
+      "action": "publish_instance_profile",
+      "expected": "返回 OUTCOME_UNKNOWN，revision 不前进。approval_ref 和 D ALLOW 都不是发布许可。重放已确认结果不再次消费批准。L 不自建消费账。",
+      "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
+      "result": "NOT_RUN"
     }
   ],
   "open_questions": [
     {
       "id": "OPEN-L-G-PORT",
-      "topic": "G 的提交端口和修订账",
+      "topic": "持久公开端口和 G/L 版本绑定。未会签前相关写默认拒绝。G 不接过企业实例值。",
       "state": "OPEN",
       "blocking_for_persistence": true
     },
@@ -982,7 +1056,17 @@
     },
     {
       "id": "OPEN-L-C-APPROVAL",
-      "topic": "approval_ref 字段形式",
+      "topic": "approval_ref 字段形式。引用本身不是消费证明。",
+      "state": "OPEN"
+    },
+    {
+      "id": "OPEN-L-C-CLAIM",
+      "topic": "C 的一次性领取和消费协议。未会签前发布写默认拒绝。",
+      "state": "OPEN"
+    },
+    {
+      "id": "OPEN-L-COMMIT",
+      "topic": "L 实例提交、C 领取和 D 关键审计的一致提交与未知结果。未确认不得报已发布。",
       "state": "OPEN"
     },
     {
