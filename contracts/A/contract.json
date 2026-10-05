@@ -9,83 +9,122 @@
   "scope": {
     "description": "模块A（通用核心层：数据连接、引用、来源、质量血缘、知识库与生命周期管理）的M0范围定义",
     "inclusions": [
-      "数据接入、清洗与处理的骨架接口与来源引用机制（返回空或固定模拟结果）",
+      "数据源登记、资料导入候选操作及元数据标识",
+      "数据接入、清洗与处理的骨架接口与来源引用机制（合成/模拟）",
       "基于合成/模拟数据的质量与血缘追溯占位设计",
-      "数据生命周期、备份及归档策略的基础机制与边界参数",
-      "RAG/企业知识检索的预留接口机制（仅允许模拟结果）"
+      "系统表与配置数据生命周期及备份资产清单接口",
+      "企业知识检索(RAG)预留接口（模拟结果）"
     ]
   },
   "non_goals": [
-    "连接或接入真实行业数据源和外部系统",
+    "连接或接入真实行业数据源和外部系统，编写真实导入器",
     "实现真实的制造行业数据清洗与翻译规则",
     "接入真实的云端大模型或向量知识库进行实质性RAG推断",
-    "部署生产环境级别的数据备份恢复程序",
+    "让 A 模块接管全局灾难恢复编排（重置系统由 F 编排）",
     "自动清理真实的持久化资产数据"
   ],
   "operations": [
     {
+      "name": "register_source",
+      "input": {
+        "source_name": "string",
+        "connector_type": "string",
+        "enterprise_id": "string",
+        "public_reference": "boolean",
+        "synthetic": "boolean"
+      },
+      "output": {"source_id": "string", "status": "string"},
+      "errors": ["PermissionDenied", "DuplicateSource", "InvalidConnector"],
+      "permissions": ["require_auth", "module_d_action: register_data_source"],
+      "idempotency": "Idempotent via source_name and enterprise_id",
+      "revision": "object_revision_hash",
+      "approval_binding": "NONE"
+    },
+    {
+      "name": "import_asset",
+      "input": {
+        "source_id": "string",
+        "enterprise_id": "string",
+        "asset_metadata": {
+          "checksum": "string",
+          "origin_time": "string",
+          "original_version": "string",
+          "processed_version": "string"
+        }
+      },
+      "output": {"asset_id": "string", "lineage_id": "string"},
+      "errors": ["PermissionDenied", "SourceNotFound", "ChecksumMismatch", "ImportTimeout", "Conflict"],
+      "permissions": ["require_auth", "module_d_action: import_data_asset"],
+      "idempotency": "Idempotent via asset checksum and source_id. Conflict handles by returning existing asset_id if payload matches, error otherwise",
+      "revision": "incremental_asset_version",
+      "approval_binding": "module_c_approval_if_sensitive"
+    },
+    {
       "name": "fetch_data",
-      "input": {"source_id": "string", "query": "object"},
+      "input": {"source_id": "string", "query": "object", "enterprise_id": "string"},
       "output": {"data": "object", "lineage_id": "string", "source": "string"},
-      "errors": ["SourceNotFound", "PermissionDenied", "ConnectionFailed"],
+      "errors": ["SourceNotFound", "PermissionDenied", "ConnectionFailed", "Timeout", "ModuleDisabled"],
       "permissions": ["require_auth", "module_d_validation"],
       "idempotency": "Read-only, naturally idempotent",
-      "revision": "v1",
+      "revision": "NONE",
       "approval_binding": "NONE"
     },
     {
       "name": "search_knowledge",
       "input": {"query_text": "string", "enterprise_id": "string"},
       "output": {"results": "array", "sources": "array"},
-      "errors": ["NotImplemented", "UnauthorizedEnterprise"],
+      "errors": ["NotImplemented", "UnauthorizedEnterprise", "ModuleDisabled"],
       "permissions": ["require_auth", "module_d_validation", "module_l_validation"],
       "idempotency": "Read-only, idempotent",
-      "revision": "v1",
+      "revision": "NONE",
       "approval_binding": "NONE"
     },
     {
-      "name": "trigger_backup",
-      "input": {"asset_type": "string", "retention_policy": "string"},
-      "output": {"backup_id": "string", "status": "string"},
-      "errors": ["UnsupportedAsset", "BackupInProgress"],
-      "permissions": ["admin_auth"],
-      "idempotency": "Idempotent via unique backup_id per schedule",
-      "revision": "v1",
-      "approval_binding": "admin_approval"
+      "name": "prepare_backup_manifest",
+      "input": {"asset_types": "array", "enterprise_id": "string"},
+      "output": {"manifest_id": "string", "asset_list": "array"},
+      "errors": ["PermissionDenied", "InvalidAssetType"],
+      "permissions": ["admin_auth", "module_d_action: prepare_backup"],
+      "idempotency": "Idempotent. Generates a point-in-time manifest list.",
+      "revision": "manifest_hash",
+      "approval_binding": "NONE"
     }
   ],
   "data_ownership": [
-    "candidate_table: a_data_sources (数据源注册表)",
-    "candidate_table: a_lineage_records (血缘跟踪记录)",
-    "candidate_table: a_knowledge_index (文档/知识库引用元信息)",
-    "candidate_table: a_backup_metadata (资产与备份配置清单)"
+    "candidate_table: a_data_sources (数据源注册表，归属企业，支持 synthetic/public_reference 标记)",
+    "candidate_table: a_assets (资料资产元数据，包含版本与校验和，归属企业)",
+    "candidate_table: a_lineage_records (血缘与采集追踪记录，归属企业)",
+    "candidate_table: a_knowledge_index (知识库引用，归属企业)",
+    "candidate_table: a_backup_metadata (系统表/配置备份清单与生命周期边界，归属系统/企业)"
   ],
   "dependencies": [
-    {"module": "D", "reason": "需要 D 提供企业/对象/动作权限验证和审计支持"},
-    {"module": "G", "reason": "需要 G 提供数据/生命周期/模型组件的相关系统配置和参数开关"},
-    {"module": "L", "reason": "需要 L 提供明确的企业实例与客户档案映射"},
-    {"module": "E", "reason": "需要 E 框架层的 Connector 提供协议对接通道(针对ERP/MES等数据源)"}
+    "D",
+    "G",
+    "L",
+    "E"
   ],
   "consumers": [
     {"module": "B", "reason": "模型/意图解析模块调用 A 以获取企业知识库(RAG)的文本上下文"},
-    {"module": "I", "reason": "行业翻译模块调用 A 提供原始数据字段信息"},
-    {"module": "K", "reason": "质量分析模块需要调用 A 提供的数据血缘以协助根因追溯"},
-    {"module": "F", "reason": "监控/灾难恢复调用 A 获取备份快照元数据以重置系统"}
+    {"module": "I", "reason": "行业翻译模块对 A 提供的数据资产与原始字段进行只读引用"},
+    {"module": "K", "reason": "质量分析模块对 A 提供的来源与数据血缘进行只读引用以协助追溯"},
+    {"module": "F", "reason": "灾难恢复时调用 A 获取备份清单与资产分布"}
   ],
   "capabilities": [
-    "Capability-A-01: 提供统一的数据引用骨架接口，无外部接入时返回清晰空结果",
-    "Capability-A-02: 支持基于凭证和权限的数据查询拦截与标记追踪",
-    "Capability-A-03: 具备基本的备份生命周期及策略校验机制设计"
+    "[CONTRACT_ONLY] 提供登记、导入资料资产及统一的数据引用骨架接口。运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 基于 D 模块鉴权与 L 模块实例配置，支持细粒度的拦截与边界校验。跨企业、无权请求默认绝对拒绝，不泄露他企业资料。运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 严格区分运行时状态语义（合法无记录、未接入、关闭、缺配置、无权、来源异常、超时/结果未知），异常或故障绝不伪装成功或返回业务数据空数组。运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 提供 P1 要求的系统表与配置数据资产的备份清单，以便配合 F 的全局灾难恢复编排。运行能力 UNAVAILABLE。"
   ],
   "acceptance_cases": [
-    {"id": "TC-A-M0-01", "scenario": "查询未接入的外部数据源", "expected": "返回明确错误或空结果，带清晰能力不足说明", "type": "synthetic"},
-    {"id": "TC-A-M0-02", "scenario": "无权限/跨企业请求访问知识库", "expected": "由 D/L 验证后拒绝访问，权限边界不可穿透", "type": "synthetic"},
-    {"id": "TC-A-M0-03", "scenario": "查询数据来源血缘时附带模拟记录", "expected": "能正确回溯已登记的写入者及模块依赖标识", "type": "synthetic"},
-    {"id": "TC-A-M0-04", "scenario": "模块配置未启用时触发知识检索", "expected": "缺配置返回明确拒绝，不隐蔽报错", "type": "synthetic"},
-    {"id": "TC-A-M0-05", "scenario": "超时/未知来源结果（幂等性验证）", "expected": "能正确回退或返回未知标记，不混淆视听", "type": "synthetic"}
+    {"id": "TC-A-M0-01", "ref_tc": "TC01", "scenario": "查询合法无记录或未接入", "expected": "返回清晰的未接入或空状态说明，不得崩溃，不能伪造数据。后续 M2 验证，当前 NOT_RUN", "type": "synthetic"},
+    {"id": "TC-A-M0-02", "ref_tc": "TC02", "scenario": "无权限、声明不一致或跨企业越权访问", "expected": "由 D 校验失败后默认绝对拒绝，杜绝隐蔽授权，严禁泄露他企业资料。后续 M2 验证，当前 NOT_RUN", "type": "synthetic"},
+    {"id": "TC-A-M0-03", "ref_tc": "TC04", "scenario": "入参包含危险路径穿越或恶意内容", "expected": "A 进行参数层的基础安全校验并抛出明确错误，防止穿越漏洞。当前 NOT_RUN", "type": "synthetic"},
+    {"id": "TC-A-M0-04", "ref_tc": "TC06", "scenario": "模块关闭或系统配置缺失", "expected": "接口直接拒绝并返回模块关闭/未配置标识，不隐蔽报错。当前 NOT_RUN", "type": "synthetic"},
+    {"id": "TC-A-M0-05", "ref_tc": "TC19", "scenario": "幂等处理与冲突、超时/异常", "expected": "同键同载荷成功，异载荷报错；超时返回 UNKNOWN，不得将系统错误掩饰为业务空结果。当前 NOT_RUN", "type": "synthetic"},
+    {"id": "TC-A-M0-06", "ref_tc": "TC23", "scenario": "日志审计不含秘密", "expected": "操作与调用日志自动脱敏，不输出 Token 及越界隐私对象。当前 NOT_RUN", "type": "synthetic"}
   ],
   "open_questions": [
-    "Q1: 真正的企业知识库向量模型类型与外部接入协议将在 P2 中明确，P1 将仅硬编码返回占位空数据。",
-    "Q2: P1中的清洗/质量校验逻辑仅限于参数校验级别，完整的异常诊断数据结构将依赖后续与模块 K 的联合定义。"
+    "未知或不明确的反向依赖/调用方记为 OPEN，并在集成前进行单独核实。",
+    "P2 实际使用的企业 ERP Connector 协议及真正的数据资产物理存储结构（如对象存储或专有网关）的字段仍在 OPEN 状态。"
   ]
 }
