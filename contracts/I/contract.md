@@ -13,35 +13,41 @@
 
 ### 2.1 可信身份与租户隐蔽
 - **可信上下文**：企业 (`tenant_id`) 与执行主体 (`principal_id`) 只能从 D 模块 `verify_identity` 服务端产生的可信上下文中提取。请求中的 `enterprise_id` 仅为客户端声明，与可信企业不一致时直接拒绝（`PERMISSION_DENIED`），绝不可用于构造身份或提权。
-- **隐蔽原则 (Concealment)**：跨企业查询私有术语表或对象不存在时，统一返回 `RESOURCE_NOT_VISIBLE`（或 `PERMISSION_DENIED`），响应体中严禁包含他企业的任何标识或正文，杜绝跨租户嗅探。
+- **隐蔽原则与公共查询区分 (I-R1-02)**：
+  - 公共知识库与示例术语字典查询未命中：返回 `status="NO_RECORD"`，`translation=null`，明确表示当前知识库未收录，绝不猜测或编造假数据。
+  - 企业私有术语表（P2规划）或跨企业访问非公开术语定义、或对象不存在时：严格按隐蔽原则统一返回 `RESOURCE_NOT_VISIBLE`（或 `PERMISSION_DENIED`），响应体中严禁包含他企业的任何标识或正文，杜绝跨租户嗅探。绝不可将公共未命中与私有隐蔽混淆。
 
 ### 2.2 统一错误封装与状态判别矩阵
 错误响应采用与已批准 D/E/A/H 模块对齐的统一结构：`code`（必填）、`reason`（可空）、`dependency`（可空，取值 `D|G|L|A`）、`field`（可空）、`trace_id`（必填）、`retryable`（必填布尔）。错误响应中绝不包含 `data`、`results` 或业务正文。
 
 执行严格按 7 步判别顺序求值：
-1. **输入合法性/大小**：超限返回 `RESOURCE_LIMIT_EXCEEDED`（默认上限 1MiB）；格式错误返回 `VALIDATION_FAILED`（源术语禁止控制字符；目标标准非法枚举直接报错）。
+1. **输入合法性/大小 (I-R1-02, I-R1-03)**：
+   - 超限返回 `RESOURCE_LIMIT_EXCEEDED`（默认上限 1MiB）。
+   - 格式与边界错误返回 `VALIDATION_FAILED`：源术语禁止控制字符；`fields_payload` 必须为非空数组（长度 1-100），空数组或 null 直接报 `VALIDATION_FAILED(field="fields_payload", reason="EMPTY_NOT_ALLOWED")`；数组元素必须包含非空字符串 `field_name` 与 `data_type`，缺失报 `FIELD_REQUIRED`；未收录或不支持的目标标准在合规校验中严格返回 `VALIDATION_FAILED(field="target_standard", reason="STANDARD_NOT_SUPPORTED")`，严禁编造合规或不合规报告。
 2. **可信身份**：无可信上下文返回 `UNAUTHENTICATED`；D 认证端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
 3. **模块开关 (G)**：I 模块在 G 中关闭返回 `MODULE_DISABLED`；G 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="G")`。
 4. **企业实例配置 (L)**：L 中该企业缺少 I 所需配置返回 `CONFIG_MISSING`；L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`。
 5. **能力实现检查**：本操作无获准实现返回 `CAPABILITY_UNAVAILABLE`（本 M0 所有操作停在此步）。
 6. **对象归属与权限检查**：私有术语属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
 7. **业务执行与状态判别**：
-   - `translate_term` 命中：`status="FOUND"`，`translation` 包含映射目标，且 `is_example=true`。
-   - `translate_term` 未命中：`status="NO_RECORD"`，`translation=null`（明确空状态，绝不伪造翻译）。
+   - `translate_term` 公共或本企业命中：`status="FOUND"`，`translation` 包含映射目标，且 `is_example=true`。
+   - `translate_term` 公共未命中：`status="NO_RECORD"`，`translation=null`（明确空状态，绝不伪造翻译）。
+   - `translate_term` 跨企业访问私有术语：返回 `RESOURCE_NOT_VISIBLE`（隐蔽原则）。
    - `get_standard_mapping` 命中：`status="FOUND"`，`standard` 包含规范条目，且 `is_draft=true`。
    - `get_standard_mapping` 未收录：`status="NO_RECORD"`，`standard=null`。
-   - `validate_semantic_compliance` 完成：`status="COMPLETED"`，`report` 返回合规结论与 issues 列表。
+   - `validate_semantic_compliance` 完成（受支持标准）：`status="COMPLETED"`，`report` 返回合规结论、示例标记 `is_example=true`、草案标记 `is_draft=true`、版本 `rule_version="0.1.0-example-draft"` 与范围说明 `scope_note`。
+   - `validate_semantic_compliance` 未收录标准：返回 `VALIDATION_FAILED(field="target_standard", reason="STANDARD_NOT_SUPPORTED")`。
    - `list_supported_standards` 查询：返回 `standards` 列表，明确标注示例与草案状态。
 
-### 2.3 规范标记与真实性约束
-- 所有翻译与规范输出结果必须显式携带 `is_example: true`，严禁冒充行业正式认证或专业法律有效表达。
+### 2.3 规范标记与真实性约束 (I-R1-01)
+- 所有翻译、规范定义与合规报告必须显式携带 `is_example: true`、`is_draft: true`、规则版本与范围说明，明确说明仅用于研发期示例草案规则校验，严禁冒充行业正式认证或专业法律有效表达。`is_compliant` 仅代表与示例规则集的命名匹配。
 - 模块 I 在 P1 阶段均为无状态只读操作，不包含就地修改或持久化写入副作用。
 
 ## 3. 接口操作规范
 
 ### 3.1 术语语义翻译查询 (`translate_term`)
 - **用途**：查询电子制造领域字段与术语的语义映射目标（示例骨架，未知术语返回明确空状态）。
-- **输入**：`enterprise_id` (string)、`source_term` (string, 1-256字符)、`domain` (string, 枚举: `SMT` | `PCB` | `SEMICONDUCTOR` | `GENERAL_MANUFACTURING`)、`target_standard` (string, 1-64字符)。
+- **输入**：`enterprise_id` (string)、`source_term` (string, 1-256字符)、`domain` (string, 枚举: `SMT` | `PCB` | `SEMICONDUCTOR` | `GENERAL_MANUFACTURING`)、`target_standard` (string, 1-64字符，未收录标准在公共查询返回 `NO_RECORD` 或报 `VALIDATION_FAILED`)。
 - **输出**：`status` (`FOUND` | `NO_RECORD`)、`translation` (`source_term`, `target_term`, `target_standard`, `standard_version`, `confidence_tag`, `is_example`: true；仅 `FOUND` 时非空，未命中时为 `null`)。
 - **权限**：动作 `i.term.translate`，由 D 登记并判定（`OPEN-I-02`）。
 
@@ -51,10 +57,23 @@
 - **输出**：`status` (`FOUND` | `NO_RECORD`)、`standard` (`standard_name`, `version`, `domain`, `is_draft`: true, `mapping_entries` 列表；仅 `FOUND` 时非空，未收录时为 `null`)。
 - **权限**：动作 `i.standard.view`（`OPEN-I-02`）。
 
-### 3.3 语义合规性校验 (`validate_semantic_compliance`)
-- **用途**：只读校验一组字段定义是否符合指定行业标准命名草案。
-- **输入**：`enterprise_id` (string)、`target_standard` (string)、`fields_payload` (列表，元素含 `field_name`, `data_type`, `description`，上限 100 项)。
-- **输出**：`status` (`COMPLETED`)、`report` (`target_standard`, `is_compliant`: boolean, `total_checked`: integer, `issues`: 列表)。
+### 3.3 语义合规性校验 (`validate_semantic_compliance`) (I-R1-01, I-R1-02, I-R1-03)
+- **用途**：只读校验一组字段定义是否符合指定行业标准命名草案（非行业正式认证）。
+- **输入**：
+  - `enterprise_id` (string, 必填)。
+  - `target_standard` (string, 必填)：必须为系统支持的标准，未支持报 `VALIDATION_FAILED(STANDARD_NOT_SUPPORTED)`。
+  - `fields_payload` (列表, 必填)：必须为非空数组（长度 1-100），空数组报 `VALIDATION_FAILED(EMPTY_NOT_ALLOWED)`；元素包含必填非空字符串 `field_name`、`data_type` 与选填 `description`。
+- **输出**：
+  - `status`: `COMPLETED`。
+  - `report`: 对象，包含：
+    - `target_standard`: 目标标准标识。
+    - `is_example`: `true`（固定为 true，明确声明为示例规则校验）。
+    - `is_draft`: `true`（固定为 true，声明所依据标准为草案占位）。
+    - `rule_version`: `"0.1.0-example-draft"`（实际采用的示例规则版本）。
+    - `scope_note`: 适用范围说明（仅限研发示例测试匹配，非行业法律或准入认证）。
+    - `is_compliant`: boolean（仅代表与当前示例草案规则集命名匹配）。
+    - `total_checked`: integer。
+    - `issues`: 列表（每个包含 `field_name`, `severity`, `message`）。
 - **权限**：动作 `i.compliance.validate`（`OPEN-I-02`）。
 
 ### 3.4 支持标准清单查询 (`list_supported_standards`)

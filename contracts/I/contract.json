@@ -5,7 +5,7 @@
   "phase": "P1",
   "task_id": "P1-I-M0-01",
   "owner_epoch": 1,
-  "repair_round": 0,
+  "repair_round": 1,
   "requirements": [3, 4],
   "scope": {
     "description": "模块I (semantics)：电子制造数据翻译体系骨架与行业规范输出的M0候选契约",
@@ -29,8 +29,8 @@
   "shared_semantics": {
     "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不查询、不返回对象正文），绝不可用于构造身份或越权提权。",
     "object_resolution": {
-      "standard_and_terms": "I模块自主解析术语和标准命名空间。企业私有术语表（P2规划）严格限定于当前可信tenant_id；跨企业访问未公开词表统一返回RESOURCE_NOT_VISIBLE（隐蔽原则）。",
-      "concealment_principle": "跨企业访问非公开术语定义、或对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+      "standard_and_terms": "I模块自主解析术语和标准命名空间。公共术语未命中返回NO_RECORD(translation=null)；企业私有术语表（P2规划）严格限定于当前可信tenant_id；跨企业访问未公开词表或不存在时统一返回RESOURCE_NOT_VISIBLE（隐蔽原则）。",
+      "concealment_principle": "跨企业访问非公开术语定义、或对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。公共无数据返回NO_RECORD，绝不与私有隐蔽混淆。"
     },
     "error_envelope": {
       "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|A）/field（可空）/trace_id（必填）/retryable（必填布尔）",
@@ -38,7 +38,7 @@
       "vocabulary_source": "错误码词汇与已批准D/E/A M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/RESOURCE_LIMIT_EXCEEDED对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT对齐E。"
     },
     "evaluation_order": [
-      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，如source_term禁止控制字符；非法枚举报VALIDATION_FAILED）",
+      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，如source_term禁止控制字符；fields_payload必须为非空数组且长度1-100，空数组或null报EMPTY_NOT_ALLOWED；元素必填项缺失报FIELD_REQUIRED；非法枚举或未收录/不支持的目标标准报STANDARD_NOT_SUPPORTED）",
       "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "3 模块启停检查(G)：I模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
       "4 企业实例配置检查(L)：该企业缺少I所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
@@ -47,11 +47,13 @@
       "7 业务执行与状态判别：见outcome_matrix"
     ],
     "outcome_matrix": [
-      {"operation": "translate_term", "situation": "命中术语映射", "carrier": "status", "value": "FOUND", "is_success": "是（translation包含明确映射目标，is_example=true）"},
-      {"operation": "translate_term", "situation": "未知术语未命中", "carrier": "status", "value": "NO_RECORD", "is_success": "否（明确空结果translation=null，标明未知，绝不猜测或假冒权威）"},
+      {"operation": "translate_term", "situation": "命中公共或本企业术语映射", "carrier": "status", "value": "FOUND", "is_success": "是（translation包含明确映射目标，is_example=true）"},
+      {"operation": "translate_term", "situation": "公共术语未命中", "carrier": "status", "value": "NO_RECORD", "is_success": "否（明确空结果translation=null，标明未知，绝不猜测或假冒权威）"},
+      {"operation": "translate_term", "situation": "跨企业或未授权访问私有术语", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE", "is_success": "否（隐蔽原则，杜绝跨租户嗅探）"},
       {"operation": "get_standard_mapping", "situation": "命中标准规范定义", "carrier": "status", "value": "FOUND", "is_success": "是（standard非空对象，is_draft=true）"},
       {"operation": "get_standard_mapping", "situation": "未收录标准规范", "carrier": "status", "value": "NO_RECORD", "is_success": "否（standard=null，非业务失败）"},
-      {"operation": "validate_semantic_compliance", "situation": "合规校验完成", "carrier": "status", "value": "COMPLETED", "is_success": "是（report返回结构化issues列表与is_compliant判断）"},
+      {"operation": "validate_semantic_compliance", "situation": "合规校验完成（已收录示例标准）", "carrier": "status", "value": "COMPLETED", "is_success": "是（report返回结构化issues列表、示例标记is_example=true、草案标记is_draft=true、规则版本rule_version与范围说明scope_note；is_compliant仅表示与示例草案规则集的匹配，绝不代表行业正式认证）"},
+      {"operation": "validate_semantic_compliance", "situation": "未收录或不支持的目标标准", "carrier": "error", "value": "VALIDATION_FAILED", "is_success": "否（field=target_standard, reason=STANDARD_NOT_SUPPORTED，严禁编造合规或不合规报告）"},
       {"operation": "list_supported_standards", "situation": "标准清单查询", "carrier": "standards", "value": "ARRAY", "is_success": "是（逐项标注草案与示例状态）"},
       {"operation": "ALL", "situation": "模块I关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
       {"operation": "ALL", "situation": "L中该企业缺I所需实例配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
@@ -72,7 +74,7 @@
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id，否则PERMISSION_DENIED"},
         "source_term": {"type": "string", "required": true, "nullable": false, "rule": "源术语或字段名，长度1-256字符，禁止控制字符"},
         "domain": {"type": "string", "enum": ["SMT", "PCB", "SEMICONDUCTOR", "GENERAL_MANUFACTURING"], "required": true, "nullable": false, "rule": "电子制造专业领域"},
-        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识（如IPC-CFX-EXAMPLE、SEMI-E10-EXAMPLE），长度1-64字符"}
+        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识（如IPC-CFX-EXAMPLE、SEMI-E10-EXAMPLE），长度1-64字符；未收录标准在公共查询中返回NO_RECORD或报VALIDATION_FAILED(STANDARD_NOT_SUPPORTED)"}
       },
       "output": {
         "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
@@ -154,16 +156,22 @@
       "purpose": "只读校验一组字段定义是否符合指定行业标准命名草案",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
-        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识"},
+        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识（必须为list_supported_standards中声明的受支持标准），未收录或不支持的标准返回VALIDATION_FAILED(field=target_standard, reason=STANDARD_NOT_SUPPORTED)，严禁虚假生成合规报告"},
         "fields_payload": {
           "type": "array",
           "required": true,
           "nullable": false,
-          "rule": "待校验字段数组，上限100项",
+          "minItems": 1,
+          "maxItems": 100,
+          "rule": "待校验字段数组，必须为非空数组（长度1-100）。空数组、null或缺键直接返回VALIDATION_FAILED(field=fields_payload, reason=EMPTY_NOT_ALLOWED)。每个元素必须为对象，且field_name与data_type为必填非空字符串，缺失报VALIDATION_FAILED(field='fields_payload[i].<field>', reason='FIELD_REQUIRED')",
           "items": {
-            "field_name": {"type": "string", "nullable": false},
-            "data_type": {"type": "string", "nullable": false},
-            "description": {"type": "string|null", "nullable": true}
+            "type": "object",
+            "required": ["field_name", "data_type"],
+            "properties": {
+              "field_name": {"type": "string", "nullable": false, "minLength": 1, "rule": "字段名称，必填且非空字符串"},
+              "data_type": {"type": "string", "nullable": false, "minLength": 1, "rule": "数据类型，必填且非空字符串"},
+              "description": {"type": "string|null", "nullable": true}
+            }
           }
         }
       },
@@ -174,7 +182,11 @@
           "nullable": false,
           "properties": {
             "target_standard": {"type": "string", "nullable": false},
-            "is_compliant": {"type": "boolean", "nullable": false},
+            "is_example": {"type": "boolean", "nullable": false, "rule": "固定为true，明确声明本报告为示例草案规则校验结果，绝非行业正式认证或权威背书"},
+            "is_draft": {"type": "boolean", "nullable": false, "rule": "固定为true，声明所依据的标准规范为草案占位"},
+            "rule_version": {"type": "string", "nullable": false, "rule": "实际采用的示例规则版本标识，如 0.1.0-example-draft"},
+            "scope_note": {"type": "string", "nullable": false, "rule": "适用范围说明：仅用于研发测试期示例规则匹配，不具备行业准入、质量认证或法律效力"},
+            "is_compliant": {"type": "boolean", "nullable": false, "rule": "仅表示与当前示例草案规则集的命名匹配结果，绝不代表行业正式认证"},
             "total_checked": {"type": "integer", "nullable": false},
             "issues": {
               "type": "array",
@@ -383,8 +395,26 @@
     },
     {
       "case_id": "I-NEG-04", "cites": "TC01", "kind": "任务内负例",
-      "preconditions": "validate_semantic_compliance输入空字段列表",
-      "expected": "返回VALIDATION_FAILED(field=fields_payload, reason=EMPTY_NOT_ALLOWED)",
+      "preconditions": "validate_semantic_compliance输入空字段列表fields_payload=[]或null",
+      "expected": "Step 1输入验证严格拒绝并返回VALIDATION_FAILED(field=fields_payload, reason=EMPTY_NOT_ALLOWED)，不生成合规报告",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-05", "cites": "I-R1-02", "kind": "任务内负例",
+      "preconditions": "validate_semantic_compliance输入未收录或不支持的目标标准target_standard='UNKNOWN-STANDARD-XYZ'",
+      "expected": "严格拒绝返回VALIDATION_FAILED(field=target_standard, reason=STANDARD_NOT_SUPPORTED)，严禁虚假生成合规或不合规报告",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-06", "cites": "I-R1-03", "kind": "任务内负例",
+      "preconditions": "validate_semantic_compliance输入fields_payload元素缺失必填项field_name或为空字符串",
+      "expected": "Step 1输入验证严格拒绝并返回VALIDATION_FAILED(field=fields_payload[0].field_name, reason=FIELD_REQUIRED)",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-07", "cites": "I-R1-02", "kind": "任务内负例",
+      "preconditions": "translate_term跨企业查询他企业未公开私有术语表",
+      "expected": "严格执行隐蔽原则返回RESOURCE_NOT_VISIBLE，不返回NO_RECORD，不暴露他企业词表存在性",
       "result": "NOT_RUN"
     }
   ],
