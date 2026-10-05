@@ -100,11 +100,11 @@
     "type": "integer|null",
     "required": true,
     "nullable": true,
-    "caller_input": "调用者只声明当前值。创建时必须是 null。更新时必须等于 expected_revision。不得填写服务端将要分配的新值。与 expected_revision 不一致是 VALIDATION_FAILED，先于 CAS。",
-    "server_assigns": "创建成功后服务端写成 1。更新成功后服务端写成 expected_revision+1。",
+    "caller_input": "这是档案形状里的当前声明，不是每个操作都做发布 CAS。发布创建时必须是 null。发布更新时必须等于该发布请求自己的 expected_revision，不得填写服务端将要分配的新值；与 expected_revision 不一致是 VALIDATION_FAILED，先于 CAS。preview_instance_profile 和 get_instance_profile 没有 expected_revision 输入，不得引用它，也不分配新 revision。",
+    "server_assigns": "只在 publish_instance_profile 成功后由服务端写入。创建成功写成 1。更新成功写成 expected_revision+1。预览和读取不分配新 revision。",
     "missing_key": "缺键是 VALIDATION_FAILED，不是 null。",
     "empty_string": "VALIDATION_FAILED。",
-    "stale": "与当前存储值不一致仍是 STALE_REVISION，不覆盖。"
+    "stale": "仅发布更新会把档案 revision 与已存储当前值比较。不一致是 STALE_REVISION，不覆盖。预览和读取不做这项比较。"
   },
   "deployment_class": {
     "type": "string",
@@ -499,7 +499,7 @@
       "mismatch": "非空且不等于可信 tenant_id 时 TENANT_FORBIDDEN，无档案正文。",
       "match": "等于可信 tenant_id 只是复述，不能改成另一家。"
     },
-    "profile": "完整 profile_schema，不接受部分文档。缺键、null 和空串按档案字段规则区分。预览不分配 profile_id，也不分配新 revision。"
+    "profile": "完整 profile_schema，不接受部分文档。缺键、null 和空串按档案字段规则区分。预览不分配 profile_id，也不分配新 revision。共享 revision 的发布 CAS 只约束 publish_instance_profile。预览不读取 expected_revision。"
   },
   "output": {
     "m0_result": "CAPABILITY_UNAVAILABLE。",
@@ -555,7 +555,7 @@
   },
   "revision": {
     "mode": "NOT_APPLICABLE",
-    "reason": "不要求旧 revision，也不分配新 revision。"
+    "reason": "预览没有 expected_revision 输入。不要求旧 revision，不把档案内 revision 与 expected_revision 比较，也不分配新 revision。"
   },
   "approval_binding": {
     "mode": "NOT_APPLICABLE",
@@ -615,7 +615,7 @@
   },
   "output": {
     "m0_result": "CAPABILITY_UNAVAILABLE。不写 G，不写本地影子行。",
-    "later_shape": "成功时返回 tenant_id、profile_id、新 revision、canonical_sha256。失败时 revision 不变。",
+    "later_shape": "已确认发布成功时返回 tenant_id、profile_id、新 revision、canonical_sha256。明确未提交的拒绝确认没有写入，revision 不变。提交确认丢失时返回 OUTCOME_UNKNOWN：不得报成功，也不得宣称 revision 不变或提交未发生。保留原 request_key 查证，先复核当前权限，不换新键，不二次领取。原键已确认成功的重放返回原结果，不产生第二修订。",
     "create_rule": "已有档案则 TARGET_EXISTS。",
     "update_rule": "旧 revision 返回 STALE_REVISION，不覆盖。",
     "store_rule": "L 保存企业实例值。G 只记录机制版本和对 L 版本的引用。持久公开端口或版本绑定尚未会签时 DEPENDENCY_UNAVAILABLE，不建第二套配置中心，也不把正文改存进 G。",
@@ -660,7 +660,7 @@
     },
     {
       "code": "STALE_REVISION",
-      "when": "expected_revision 与当前修订不一致。当前档案保持不变。"
+      "when": "expected_revision 与当前修订不一致，并且已经确认没有写入。当前档案保持不变。确认丢失时不使用这句。"
     },
     {
       "code": "TARGET_EXISTS",
@@ -692,7 +692,7 @@
     },
     {
       "code": "OUTCOME_UNKNOWN",
-      "when": "原键或本次提交的结果未知。这不是已发布成功，也不是换新键的许可。"
+      "when": "L 提交、C 领取或 D 关键审计的确认丢失，或原键结果未知。不得报已发布成功，不得宣称 revision 不变，也不得当成未发生。保留原 request_key 查证。不换新键，不二次领取。"
     },
     {
       "code": "OUTCOME_PENDING",
@@ -700,7 +700,7 @@
     },
     {
       "code": "NO_RECORD_YET",
-      "when": "还不能证明该键没有发生过写。不得把它当成未发生，也不得换新键重做。"
+      "when": "还不能证明该键没有发生过写，也不能证明没有正在提交的请求。不得把它当成未发生，不得换新键，不得据空查询启动第二次发布。"
     }
   ],
   "permissions": {
@@ -715,20 +715,20 @@
     "order": [
       "先按共享求值顺序处理未认证、企业隔离、现时 D 权限、模块关闭和端口缺失；这些拒绝不回放旧成功正文",
       "再查原键",
-      "只有结果库明确确认该键不存在的新请求，才进入当前 CAS 和批准"
+      "只有结果库明确确认该键不存在、且没有未决提交的新请求，才进入当前 CAS 和批准。暂时没有记录不等于确认不存在"
     ],
     "permission_now": "现时 D 不允许则 PERMISSION_DENIED。不回放旧成功正文，也不产生第二修订。",
     "same_payload": "原键已确认成功、载荷摘要相同且现时仍有权限时，返回原结果。不产生第二次修订，不再次消费批准。",
     "different_payload": "IDEMPOTENCY_CONFLICT，不写。",
     "digest": "载荷摘要覆盖可信企业、create、expected_revision 和实际写入的档案字段。服务端新 profile_id 与新 revision 不由调用者放入摘要。",
-    "unknown_or_pending": "原结果是 OUTCOME_UNKNOWN 或 OUTCOME_PENDING 时不得返回已发布成功，不得当成未发生，也不得换新键重做。",
-    "no_record_yet": "NO_RECORD_YET 不是未发生写的证明，不能据此换新键重做。只有结果库明确确认该键不存在，才按新请求继续。结果库不能回答则 DEPENDENCY_UNAVAILABLE，不写。"
+    "unknown_or_pending": "原结果是 OUTCOME_UNKNOWN 或 OUTCOME_PENDING 时不得返回已发布成功，不得宣称 revision 不变，不得当成未发生，也不得换新键重做。保留原 request_key 查证，先复核当前权限，不二次领取。",
+    "no_record_yet": "NO_RECORD_YET 不是未发生写的证明，也不是没有正在提交的请求的证明。不能据此换新键，也不能据空查询启动第二次发布。只有结果库明确确认该键不存在且没有未决提交，才按新请求继续。结果库不能回答则 DEPENDENCY_UNAVAILABLE，不写。领取和提交核对仍是 OPEN-L-C-CLAIM 与 OPEN-L-COMMIT，未确认前默认拒绝。"
   },
   "revision": {
     "mode": "COMPARE_AND_SWAP",
     "create": "成功后服务端把 revision 写成 1。调用者请求里的 revision 必须是 null。",
     "update": "成功后服务端把 revision 写成 expected_revision+1。请求里的 revision 必须等于 expected_revision，不得提前填写新值。两者不一致是 VALIDATION_FAILED，先于 CAS。",
-    "stale": "expected_revision 与当前值不一致则 STALE_REVISION，不覆盖。",
+    "stale": "expected_revision 与当前值不一致则 STALE_REVISION，不覆盖。这是确认没有写入的拒绝。确认丢失不使用这句。",
     "authority": "企业档案正文、实例值和不可变版本归 L。G 只保存机制、模块开关和对 L 版本的引用。见 OPEN-L-G-PORT。"
   },
   "approval_binding": {
@@ -737,7 +737,7 @@
     "approval_ref": "approval_ref 只是引用，不是原子领取或消费证明。单独一个 ID 或 D ALLOW 都不是发布许可。",
     "reject": "缺失、过期、企业、目标或 revision 不一致都是 APPROVAL_REJECTED。",
     "consumption": "只有新请求才按当前批准领取。重放已确认结果不再次消费。",
-    "commit_barrier": "L 实例提交、C 适用领取、D 关键审计三者的一致提交证据都确认后，才能返回已发布成功。任一未知则 OUTCOME_UNKNOWN，不得报成功。L 不自建 C 的批准或消费账。",
+    "commit_barrier": "L 实例提交、C 适用领取、D 关键审计三者的一致提交证据都确认后，才能返回已发布成功。任一确认丢失则 OUTCOME_UNKNOWN：不得报成功，也不得断言 revision 不变或提交未发生。L 可能已提交而响应丢失。L 不自建 C 的批准或消费账。事务协议仍是 OPEN-L-COMMIT，未确认前默认拒绝。",
     "default_deny": "领取、恢复和审计协议未会签前，相关写默认拒绝。",
     "field_form": "OPEN-L-C-APPROVAL",
     "claim_protocol": "OPEN-L-C-CLAIM",
@@ -1088,9 +1088,9 @@
     "cites": "本任务补充，不是新的官方 TC",
     "applicability": "适用。",
     "official_expectation": "缺键、null 和空串不能混成同一种省略",
-    "preconditions": "tenant_claim、读取用的 profile_id、档案 revision、expected_revision 或 approval_ref。",
-    "action": "get_instance_profile；publish_instance_profile",
-    "expected": "tenant_claim 和读取用的 profile_id：只有键缺失才走省略规则，null 和空串是 VALIDATION_FAILED。档案 revision 与 expected_revision 的缺键、空串，以及不该出现的 null，都是 VALIDATION_FAILED，不是省略。创建时这两个值必须是 null；更新时必须等于已存储的当前 revision。两者互相不一致是 VALIDATION_FAILED。与已存储当前值不一致是 STALE_REVISION。服务端成功后才写成 1 或 expected_revision+1。调用者不生成新版本。approval_ref 的缺键、null 和空串是 APPROVAL_REJECTED。",
+    "preconditions": "tenant_claim、读取用的 profile_id、档案 revision。expected_revision 和 approval_ref 只出现在发布。预览没有 expected_revision。",
+    "action": "get_instance_profile；preview_instance_profile；publish_instance_profile",
+    "expected": "tenant_claim 和读取用的 profile_id：只有键缺失才走省略规则，null 和空串是 VALIDATION_FAILED。档案 revision 的缺键和空串在三个操作里都是 VALIDATION_FAILED，不是省略。发布创建时档案 revision 与 expected_revision 必须是 null；发布更新时两者必须等于已存储的当前 revision。两者互相不一致是 VALIDATION_FAILED。与已存储当前值不一致是 STALE_REVISION。服务端只在发布成功后写成 1 或 expected_revision+1。调用者不生成新版本。预览没有 expected_revision，不拿档案 revision 与它比较，也不分配新 revision。读取只回显已存储 revision。approval_ref 只属于发布，缺键、null 和空串是 APPROVAL_REJECTED。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   },
@@ -1098,10 +1098,10 @@
     "case_id": "P1-L-M0-01-C15",
     "cites": "本任务补充，不是新的官方 TC",
     "applicability": "适用。",
-    "official_expectation": "未知提交、未消费的批准和未确认审计都不能报发布成功",
+    "official_expectation": "未知提交不能报发布成功，也不能宣称 revision 不变或提交未发生",
     "preconditions": "approval_ref 已给出，但 C 领取、L 提交或 D 关键审计有一项未知。",
     "action": "publish_instance_profile",
-    "expected": "返回 OUTCOME_UNKNOWN，revision 不前进。approval_ref 和 D ALLOW 都不是发布许可。重放已确认结果不再次消费批准。L 不自建消费账。",
+    "expected": "返回 OUTCOME_UNKNOWN。反例是提交已经发生但确认丢失：不得报已发布成功，也不得宣称 revision 不变或提交未发生。保留原 request_key 查证，先复核当前权限，不换新键，不二次领取。结果库暂时没有记录不能证明没有正在提交的请求，不能据此再发一次。明确未提交的拒绝才保证 revision 不变。approval_ref 和 D ALLOW 都不是发布许可。原键已确认成功的重放返回原结果，不产生第二修订，也不再次消费批准。L 不自建消费账。事务协议仍是 OPEN-L-COMMIT，未确认前默认拒绝。",
     "later_verification": "行为留到该能力获准实现的后续里程碑。本 M0 不运行，不把契约文字记成 PASS。",
     "result": "NOT_RUN"
   }
