@@ -5,7 +5,7 @@
   "phase": "P1",
   "task_id": "P1-K-M0-01",
   "owner_epoch": 1,
-  "repair_round": 0,
+  "repair_round": 1,
   "requirements": [11, 12, 13],
   "scope": {
     "description": "模块K (intelligence)：异常发现、问题分析模型与分派建议的M0候选契约",
@@ -31,10 +31,10 @@
   "shared_semantics": {
     "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不查询、不返回对象正文），绝不可用于构造身份或越权提权。",
     "object_resolution": {
-      "incident_ownership_resolution": "K模块负责incident_id的唯一标识生成与责任归属维护。H等外部模块关联问题单时，必须通过get_incident_owner公开端口核验企业归属与责任岗位，严禁信任自报归属。",
-      "synthetic_grounding_principle": "所有异常检测与分析结果必须显式标注is_synthetic=true，归因分析必须具备evidence_references依据链引用。未知原因明确返回UNKNOWN，严禁模型无依据编造（幻觉零容忍）。",
-      "manual_confirmation_boundary": "分派建议仅为算法推荐（requires_manual_confirmation=true），绝不产生直接指派或自动流转的强制效力。",
-      "concealment_principle": "跨企业访问异常问题、分析报告或归属信息，或者对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+      "incident_ownership_resolution": "K模块负责incident_id的唯一标识生成与责任归属维护。H等外部模块关联问题单时，必须通过get_incident_owner公开端口核验企业归属与责任岗位，严禁信任自报归属。显式请求的incident_id若在当前企业未解析或属外企业，严格统一返回RESOURCE_NOT_VISIBLE（隐蔽原则，杜绝跨租户枚举嗅探）；仅当incident_id经可信解析为本企业合法可见异常，但尚未指定责任人时，返回独立未分配状态（status=FOUND且owner_info非空，assigned_role_id=null，assignment_status=UNASSIGNED），合法无记录时返回NO_RECORD，绝不泄露外企业存在性。",
+      "synthetic_grounding_principle": "所有异常检测与分析结果必须显式标注is_synthetic=true，归因分析必须具备evidence_references依据链引用。对于可信可见的异常，若原因未决或证据不足，返回status=FOUND且analysis非空，其中root_cause_hypothesis=UNKNOWN，confidence_level=UNKNOWN；合法异常尚无分析记录时返回status=NO_RECORD且analysis=null。严禁模型无依据编造（幻觉零容忍）。",
+      "manual_confirmation_boundary": "分派建议仅为写死合成固定规则（SYNTHETIC_FIXED_RULE）生成的只读辅助建议（requires_manual_confirmation=true），P1严禁声称由真实AI模型生成。J未接入或无明确责任人时，部门与岗位建议为null且状态为PENDING_RESOLUTION，绝不编造有效ID，绝不产生直接指派或自动流转的强制效力，不发送H通知、不发起C任务。",
+      "concealment_principle": "跨企业访问异常问题、分析报告或归属信息，或者显式对象未解析/属他企业时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。本企业合法对象无数据时返回NO_RECORD，绝不与隐蔽混淆。"
     },
     "error_envelope": {
       "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|J|C|F）/field（可空）/trace_id（必填）/retryable（必填布尔）",
@@ -47,20 +47,24 @@
       "3 模块启停检查(G)：K模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
       "4 企业实例配置检查(L)：该企业缺少K所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
       "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
-      "6 对象归属与权限检查：异常对象属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "6 对象归属与权限检查：显式异常未解析或属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "7 业务执行与状态判别：见outcome_matrix"
     ],
     "outcome_matrix": [
       {"operation": "detect_incidents", "situation": "命中检测到的异常", "carrier": "status", "value": "FOUND", "is_success": "是（incidents非空列表，is_synthetic=true）"},
       {"operation": "detect_incidents", "situation": "当前范围无异常", "carrier": "status", "value": "NO_RECORD", "is_success": "否（incidents=[]，明确空状态）"},
-      {"operation": "analyze_incident", "situation": "命中异常分析报告", "carrier": "status", "value": "FOUND", "is_success": "是（analysis非空对象，包含根因假设与证据链）"},
-      {"operation": "analyze_incident", "situation": "异常不存在或原因未决", "carrier": "status", "value": "NO_RECORD", "is_success": "否（analysis=null，原因未知标明UNKNOWN）"},
-      {"operation": "dispatch_incident", "situation": "生成分派建议方案", "carrier": "status", "value": "FOUND", "is_success": "是（dispatch_plan非空对象，requires_manual_confirmation=true）"},
-      {"operation": "dispatch_incident", "situation": "无法给出建议", "carrier": "status", "value": "NO_RECORD", "is_success": "否（dispatch_plan=null）"},
-      {"operation": "get_incident_owner", "situation": "命中问题责任归属", "carrier": "status", "value": "FOUND", "is_success": "是（owner_info非空对象）"},
-      {"operation": "get_incident_owner", "situation": "问题不存在", "carrier": "status", "value": "NO_RECORD", "is_success": "否（owner_info=null）"},
+      {"operation": "analyze_incident", "situation": "命中异常分析报告（确凿根因）", "carrier": "status", "value": "FOUND", "is_success": "是（analysis非空对象，包含根因假设与证据链）"},
+      {"operation": "analyze_incident", "situation": "可见异常但原因未决/证据不足", "carrier": "status", "value": "FOUND", "is_success": "是（analysis非空对象，root_cause_hypothesis='UNKNOWN'，confidence_level='UNKNOWN'）"},
+      {"operation": "analyze_incident", "situation": "可见异常尚无分析记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（analysis=null）"},
+      {"operation": "dispatch_incident", "situation": "生成分派建议方案（J命中）", "carrier": "status", "value": "FOUND", "is_success": "是（dispatch_plan非空对象，dispatch_status='RESOLVED'，requires_manual_confirmation=true）"},
+      {"operation": "dispatch_incident", "situation": "J未接入或责任人未决（待决建议）", "carrier": "status", "value": "FOUND", "is_success": "是（dispatch_plan非空对象，dispatch_status='PENDING_RESOLUTION'，部门与岗位为null，不编造有效ID）"},
+      {"operation": "dispatch_incident", "situation": "无法给出建议/无适用规则", "carrier": "status", "value": "NO_RECORD", "is_success": "否（dispatch_plan=null）"},
+      {"operation": "get_incident_owner", "situation": "命中问题责任归属（已指定责任人）", "carrier": "status", "value": "FOUND", "is_success": "是（owner_info非空对象，assigned_role_id非空）"},
+      {"operation": "get_incident_owner", "situation": "可见异常尚未指定责任人", "carrier": "status", "value": "FOUND", "is_success": "是（owner_info非空对象，assigned_role_id=null，assignment_status='UNASSIGNED'）"},
+      {"operation": "get_incident_owner", "situation": "可见异常无记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（owner_info=null）"},
       {"operation": "get_incident_summary", "situation": "命中异常统计概况", "carrier": "status", "value": "FOUND", "is_success": "是（summary非空对象）"},
       {"operation": "get_incident_summary", "situation": "无统计记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（summary=null）"},
+      {"operation": "ALL", "situation": "显式对象未解析或外企业", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE", "is_success": "否（隐蔽拦截，防探测）"},
       {"operation": "ALL", "situation": "模块K关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
       {"operation": "ALL", "situation": "L中该企业缺K所需配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
       {"operation": "ALL", "situation": "依赖端口不可用（D/G/L）", "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "is_success": "否（默认拒绝）"},
@@ -125,7 +129,7 @@
         "analysis": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时非空；无分析时为null",
+          "rule": "仅status=FOUND时非空（根因未决时非空且hypothesis与confidence标为UNKNOWN）；合法异常无分析记录时status=NO_RECORD且analysis=null；未解析/外企业异常直接按RESOURCE_NOT_VISIBLE隐蔽拒绝",
           "properties": {
             "incident_id": {"type": "string", "nullable": false},
             "root_cause_hypothesis": {"type": "string", "nullable": false, "rule": "原因假设，未知标为UNKNOWN"},
@@ -158,7 +162,7 @@
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
         "incident_id": {"type": "string", "required": true, "nullable": false, "rule": "异常标识"},
-        "target_department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "指定部门；可空由模型建议"}
+        "target_department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "指定部门；可空由合成固定规则建议，P1严禁声称由真实AI模型推理建议"}
       },
       "output": {
         "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
@@ -168,10 +172,12 @@
           "rule": "仅status=FOUND时非空；无建议时为null",
           "properties": {
             "incident_id": {"type": "string", "nullable": false},
-            "suggested_assignee_role": {"type": "string", "nullable": false},
-            "target_department_id": {"type": "string", "nullable": false},
-            "dispatch_rule_id": {"type": "string", "nullable": false},
-            "requires_manual_confirmation": {"type": "boolean", "nullable": false, "rule": "固定为true，必须人工确认"},
+            "suggested_assignee_role": {"type": "string|null", "nullable": true, "rule": "建议岗位标识；J未接入或责任人未决时为null，绝不编造虚假岗位ID"},
+            "target_department_id": {"type": "string|null", "nullable": true, "rule": "建议目标部门；J未接入或无匹配部门时为null，绝不编造虚假部门ID"},
+            "dispatch_status": {"type": "string", "enum": ["RESOLVED", "PENDING_RESOLUTION", "UNAVAILABLE"], "nullable": false, "rule": "分派状态：J已接入且匹配为RESOLVED；J未接入/无责任人时为PENDING_RESOLUTION"},
+            "rule_type": {"type": "string", "enum": ["SYNTHETIC_FIXED_RULE"], "nullable": false, "rule": "固定为SYNTHETIC_FIXED_RULE，来源为写死合成规则，严禁声称AI模型推理"},
+            "dispatch_rule_id": {"type": "string", "nullable": false, "rule": "固定规则模板标识"},
+            "requires_manual_confirmation": {"type": "boolean", "nullable": false, "rule": "固定为true，必须人工确认，不具备自主指派效力，不发送H通知，不发起C任务"},
             "is_synthetic": {"type": "boolean", "nullable": false, "rule": "固定为true"}
           }
         }
@@ -202,12 +208,13 @@
         "owner_info": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时非空；不存在时为null",
+          "rule": "仅status=FOUND时非空（包含可见异常但未指定责任人的情况）；合法异常无记录时status=NO_RECORD且owner_info=null；未解析/外企业异常严格返回RESOURCE_NOT_VISIBLE",
           "properties": {
             "incident_id": {"type": "string", "nullable": false},
             "tenant_id": {"type": "string", "nullable": false},
-            "assigned_role_id": {"type": "string|null", "nullable": true},
-            "department_id": {"type": "string|null", "nullable": true},
+            "assigned_role_id": {"type": "string|null", "nullable": true, "rule": "已分配时为非空岗位标识；未指定责任人时为null"},
+            "department_id": {"type": "string|null", "nullable": true, "rule": "归属部门；未指定时为null"},
+            "assignment_status": {"type": "string", "enum": ["ASSIGNED", "UNASSIGNED", "PENDING_RESOLUTION"], "nullable": false, "rule": "责任人分配状态，未分配时为UNASSIGNED"},
             "status": {"type": "string", "enum": ["OPEN", "INVESTIGATING", "RESOLVED", "CLOSED"], "nullable": false}
           }
         }
@@ -313,7 +320,7 @@
       "direction": "K只读调用J",
       "load_need": "无装配依赖（运行期软关联）",
       "runtime_use": "分派建议生成时核验建议岗位的合法性与归属",
-      "missing_effect": "J未就绪时分派建议仅返回抽象岗位标识，不阻断异常检测",
+      "missing_effect": "J未就绪时分派建议中target_department_id与suggested_assignee_role均为null，dispatch_status标为PENDING_RESOLUTION，绝不编造虚假岗位/部门ID，不阻断异常检测；requires_manual_confirmation固定为true，仅为只读建议，不发送H通知、不发起C任务",
       "owner": "J模块提供方（Antigravity席位）",
       "reference": "J M0在同批推进",
       "status": "OPEN",
@@ -348,7 +355,7 @@
       "applicability": "适用：analyze_incident、get_incident_owner",
       "preconditions": "可信企业tenant_synthetic_a；分析证据不足的异常事件",
       "action": "analyze_incident",
-      "expected": "返回root_cause_hypothesis='UNKNOWN'，confidence_level='UNKNOWN'；绝不编造虚假根因",
+      "expected": "返回status=FOUND，analysis非空，且root_cause_hypothesis='UNKNOWN'，confidence_level='UNKNOWN'；绝不编造虚假根因，绝不在null对象中读取字段",
       "later_verification": "后续经批准的K实现里程碑（M1及以后，当前未放行）",
       "result": "NOT_RUN"
     },
@@ -425,13 +432,41 @@
       "preconditions": "声明enterprise_id与可信tenant_id不匹配",
       "expected": "直接拒绝返回PERMISSION_DENIED，不执行异常检测与归属查询",
       "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-05", "cites": "K-R1-02", "kind": "任务内负例",
+      "preconditions": "显式查询未在当前企业可信解析或属外企业的incident_id",
+      "action": "analyze_incident与get_incident_owner",
+      "expected": "严格执行隐蔽原则返回RESOURCE_NOT_VISIBLE，不返回NO_RECORD，杜绝跨租户枚举探测",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-06", "cites": "K-R1-01", "kind": "任务内负例",
+      "preconditions": "可信企业合法可见异常，但尚无任何归因分析记录",
+      "action": "analyze_incident",
+      "expected": "返回status=NO_RECORD且analysis=null，表示尚无分析记录，与原因未知(FOUND+UNKNOWN)明确区分",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-07", "cites": "K-R1-02", "kind": "任务内负例",
+      "preconditions": "可信企业合法可见异常，但尚未指定责任人",
+      "action": "get_incident_owner",
+      "expected": "返回status=FOUND且owner_info非空，assigned_role_id=null，assignment_status='UNASSIGNED'，绝不报NO_RECORD或泄露外企业",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-08", "cites": "K-R1-03", "kind": "任务内负例",
+      "preconditions": "J模块未接入或责任人未决时生成分派建议",
+      "action": "dispatch_incident",
+      "expected": "返回dispatch_plan.dispatch_status='PENDING_RESOLUTION'，target_department_id=null，suggested_assignee_role=null，rule_type='SYNTHETIC_FIXED_RULE'，requires_manual_confirmation=true，绝不编造虚假岗位/部门ID",
+      "result": "NOT_RUN"
     }
   ],
   "open_questions": [
     {"id": "OPEN-K-01", "providers": ["D", "G", "L", "bootstrap"], "question": "K装配依赖顺序与完整依赖图无环核对", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
     {"id": "OPEN-K-02", "providers": ["D", "K"], "question": "K全部五项动作词汇（k.incident.detect, k.incident.analyze, k.incident.dispatch, k.owner.resolve, k.summary.view）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
     {"id": "OPEN-K-03", "providers": ["K", "H"], "question": "H管理看板聚合K异常宏观指标与通知关联问题单的接口字段协议", "default_until_resolved": "K未就绪时H看板指标为null，关联通知默认拒绝", "status": "OPEN"},
-    {"id": "OPEN-K-04", "providers": ["K", "J"], "question": "K分派建议与J岗位责任人目录的映射规范与确认流程", "default_until_resolved": "分派仅建议岗位标识，由人工在工作台确认", "status": "OPEN"},
+    {"id": "OPEN-K-04", "providers": ["K", "J"], "question": "K分派建议与J岗位责任人目录的映射规范与确认流程", "default_until_resolved": "J未接入时dispatch_status为PENDING_RESOLUTION且部门/岗位为null，仅提供固定合成规则建议，由人工在工作台确认", "status": "OPEN"},
     {"id": "OPEN-K-05", "providers": ["K", "F"], "question": "系统底层监控指标与业务层异常发现的多源关联算法规范（P2规划）", "default_until_resolved": "P1暂不支持底层跨层关联，仅提供业务指标固定示例", "status": "OPEN"},
     {"id": "OPEN-K-06", "providers": ["K", "C"], "question": "高危异常分派是否需自动触发C一次性审批流程", "default_until_resolved": "P1不自动触发审批流，仅生成只读建议方案", "status": "OPEN"},
     {"id": "OPEN-K-07", "providers": ["K", "L"], "question": "企业自定义异常等级与告警阈值配置格式", "default_until_resolved": "采用默认系统四级分类（LOW/MEDIUM/HIGH/CRITICAL）", "status": "OPEN"},

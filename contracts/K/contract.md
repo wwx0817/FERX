@@ -15,7 +15,8 @@
 ### 2.1 可信身份与租户隐蔽
 - **可信上下文**：企业 (`tenant_id`) 与执行主体 (`principal_id`) 只能从 D 模块 `verify_identity` 服务端产生的可信上下文中提取。请求中的 `enterprise_id` 仅为客户端声明，与可信企业不一致时直接拒绝（`PERMISSION_DENIED`），绝不可用于构造身份或提权。
 - **责任归属解析权威端口**：K 模块负责维护问题单归属。H 模块在发送关联通知 (`related_task_id`) 时，必须通过 K `get_incident_owner` 公开端口获取可信归属后交 D 判权，严禁信任自报归属。
-- **隐蔽原则 (Concealment)**：跨企业访问异常问题、分析报告或归属信息，或者对象不存在时，统一返回 `RESOURCE_NOT_VISIBLE`（或 `PERMISSION_DENIED`），响应体中严禁包含他企业的任何标识或正文，杜绝跨租户嗅探。
+- **显式对象解析与隐蔽原则 (K-R1-02)**：显式请求的 `incident_id` 若在当前企业未解析或属外企业，严格统一返回 `RESOURCE_NOT_VISIBLE`（隐蔽原则，杜绝跨租户枚举嗅探）；仅当 `incident_id` 经可信解析为本企业合法可见异常，但尚未指定责任人时，返回独立未分配状态（`status="FOUND"`，`owner_info` 非空，`assigned_role_id=null`，`assignment_status="UNASSIGNED"`），合法无记录时返回 `NO_RECORD`，绝不泄露外企业存在性。
+- **合成规则与固定建议边界 (K-R1-03)**：分派建议仅为写死合成固定规则（`SYNTHETIC_FIXED_RULE`）生成的只读辅助建议（`requires_manual_confirmation: true`），P1 严禁声称由真实 AI 模型推理生成。J 未接入或无明确责任人时，部门与岗位建议为 `null` 且状态为 `PENDING_RESOLUTION`，绝不编造有效 ID，绝不产生直接指派或自动流转的强制效力，不发送 H 通知、不发起 C 任务。
 
 ### 2.2 统一错误封装与状态判别矩阵
 错误响应采用与已批准 D/E/A/H/I/J 模块对齐的统一结构：`code`（必填）、`reason`（可空）、`dependency`（可空，取值 `D|G|L|J|C|F`）、`field`（可空）、`trace_id`（必填）、`retryable`（必填布尔）。错误响应中绝不包含 `data`、`results` 或业务正文。
@@ -26,23 +27,26 @@
 3. **模块开关 (G)**：K 模块在 G 中关闭返回 `MODULE_DISABLED`；G 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="G")`。
 4. **企业实例配置 (L)**：L 中该企业缺少 K 所需配置返回 `CONFIG_MISSING`；L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`。
 5. **能力实现检查**：本操作无获准实现返回 `CAPABILITY_UNAVAILABLE`（本 M0 所有操作停在此步）。
-6. **对象归属与权限检查**：异常对象属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
-7. **业务执行与状态判别**：
+6. **对象归属与权限检查**：显式异常未解析或属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
+7. **业务执行与状态判别 (K-R1-01, K-R1-02, K-R1-03)**：
    - `detect_incidents` 命中：`status="FOUND"`，返回 `incidents` 列表，明确携带 `is_synthetic: true`。
    - `detect_incidents` 无异常：`status="NO_RECORD"`，`incidents=[]`。
-   - `analyze_incident` 命中：`status="FOUND"`，返回 `analysis` 对象，包含根因假设与证据链引用。
-   - `analyze_incident` 原因未决：`status="NO_RECORD"`，`analysis=null`（未知标为 `UNKNOWN`，严禁编造）。
-   - `dispatch_incident` 命中：`status="FOUND"`，返回 `dispatch_plan`，携带 `requires_manual_confirmation: true`。
-   - `dispatch_incident` 无建议：`status="NO_RECORD"`，`dispatch_plan=null`。
-   - `get_incident_owner` 命中：`status="FOUND"`，返回 `owner_info`。
-   - `get_incident_owner` 不存在：`status="NO_RECORD"`，`owner_info=null`。
+   - `analyze_incident` 命中确凿根因：`status="FOUND"`，返回 `analysis` 对象，包含根因假设与证据链引用。
+   - `analyze_incident` 可见异常但原因未决/证据不足：`status="FOUND"`，返回 `analysis` 对象，其中 `root_cause_hypothesis="UNKNOWN"`，`confidence_level="UNKNOWN"`。
+   - `analyze_incident` 可见异常尚无分析记录：`status="NO_RECORD"`，`analysis=null`。
+   - `dispatch_incident` 命中完整方案（J 接入且命中）：`status="FOUND"`，返回 `dispatch_plan`，`dispatch_status="RESOLVED"`，携带 `requires_manual_confirmation: true`。
+   - `dispatch_incident` 待决方案（J 未接入或责任人未决）：`status="FOUND"`，返回 `dispatch_plan`，`dispatch_status="PENDING_RESOLUTION"`，`target_department_id=null`，`suggested_assignee_role=null`，绝不编造有效 ID。
+   - `dispatch_incident` 无建议/无适用规则：`status="NO_RECORD"`，`dispatch_plan=null`。
+   - `get_incident_owner` 命中且已分配：`status="FOUND"`，返回 `owner_info`，`assigned_role_id` 非空。
+   - `get_incident_owner` 可见异常尚未指定责任人：`status="FOUND"`，返回 `owner_info`，`assigned_role_id=null`，`assignment_status="UNASSIGNED"`。
+   - `get_incident_owner` 可见异常无记录：`status="NO_RECORD"`，`owner_info=null`。
    - `get_incident_summary` 命中：`status="FOUND"`，返回 `summary` 对象。
    - `get_incident_summary` 无记录：`status="NO_RECORD"`，`summary=null`。
 
 ### 2.3 依据锚定与人工确认纪律
 - 所有异常发现与分析结果必须显式携带 `is_synthetic: true`，明确标为固定合成示例，严禁声明真实大模型实时推理。
 - 归因分析必须具备 `evidence_references` 依据链引用。未知原因明确返回 `UNKNOWN`，零幻觉容忍。
-- 分派建议必须显式携带 `requires_manual_confirmation: true`，严禁产生自主跨部门命令效力。
+- 分派建议必须显式携带 `requires_manual_confirmation: true`，严禁产生自主跨部门命令效力，不发送 H 通知，不发起 C 审批任务。
 
 ## 3. 接口操作规范
 
@@ -55,19 +59,35 @@
 ### 3.2 异常根因归因分析 (`analyze_incident`)
 - **用途**：只读查询指定异常的根因假设与证据链归因分析报告（未知标明 UNKNOWN，严禁幻觉推理）。
 - **输入**：`enterprise_id` (string)、`incident_id` (string, 1-64字符)。
-- **输出**：`status` (`FOUND` | `NO_RECORD`)、`analysis` (`incident_id`, `root_cause_hypothesis`, `evidence_references`, `confidence_level`, `is_synthetic`: true；仅 `FOUND` 时非空，无分析时为 `null`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`analysis`（仅 `FOUND` 时非空；合法异常无分析记录时为 `null`）：
+  - `incident_id` (string)、`root_cause_hypothesis` (string, 未知标为 `UNKNOWN`)、`evidence_references` (array of string)、`confidence_level` (`SYNTHETIC_HIGH` | `SYNTHETIC_MEDIUM` | `UNKNOWN`)、`is_synthetic`: true。
+  - **原因未知判别 (K-R1-01)**：可见异常但证据不足或原因未决时，明确返回 `status="FOUND"` 且 `analysis` 非空，其中 `root_cause_hypothesis="UNKNOWN"` 且 `confidence_level="UNKNOWN"`；仅当合法异常尚无归因分析记录时才返回 `status="NO_RECORD"` 且 `analysis=null`。显式未解析或外企业异常统一返回 `RESOURCE_NOT_VISIBLE`。
 - **权限**：动作 `k.incident.analyze`（`OPEN-K-02`）。
 
 ### 3.3 异常问题分派建议生成 (`dispatch_incident`)
 - **用途**：生成指定异常的问题分派建议方案（辅助建议，requires_manual_confirmation=true）。
-- **输入**：`enterprise_id` (string)、`incident_id` (string)、`target_department_id` (string|null)。
-- **输出**：`status` (`FOUND` | `NO_RECORD`)、`dispatch_plan` (`incident_id`, `suggested_assignee_role`, `target_department_id`, `dispatch_rule_id`, `requires_manual_confirmation`: true, `is_synthetic`: true；仅 `FOUND` 时非空，无建议时为 `null`)。
+- **输入**：`enterprise_id` (string)、`incident_id` (string)、`target_department_id` (string|null, 可选，由合成固定规则建议，P1 严禁声称由真实 AI 模型推理)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`dispatch_plan`（仅 `FOUND` 时非空，无建议时为 `null`）：
+  - `incident_id` (string)。
+  - `suggested_assignee_role` (string|null)。建议岗位标识；J 未接入或责任人未决时为 `null`，绝不编造虚假岗位 ID。
+  - `target_department_id` (string|null)。建议目标部门；J 未接入或无匹配部门时为 `null`，绝不编造虚假部门 ID。
+  - `dispatch_status` (`RESOLVED` | `PENDING_RESOLUTION` | `UNAVAILABLE`)。J 未接入时标为 `PENDING_RESOLUTION`。
+  - `rule_type` (`SYNTHETIC_FIXED_RULE`)。来源为写死合成固定规则，严禁声称 AI 模型推理。
+  - `dispatch_rule_id` (string)。
+  - `requires_manual_confirmation`: true（固定为 true，必须人工确认，不具备自主指派效力，不发送 H 通知，不发起 C 任务）。
+  - `is_synthetic`: true。
 - **权限**：动作 `k.incident.dispatch`（`OPEN-K-02`）。
 
 ### 3.4 异常责任归属查询权威端口 (`get_incident_owner`)
 - **用途**：只读查询异常问题的可信责任人与归属部门（供 H 模块核验 related_task_id 归属使用）。
 - **输入**：`enterprise_id` (string)、`incident_id` (string)。
-- **输出**：`status` (`FOUND` | `NO_RECORD`)、`owner_info` (`incident_id`, `tenant_id`, `assigned_role_id`, `department_id`, `status`；仅 `FOUND` 时非空，不存在时为 `null`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`owner_info`（仅 `FOUND` 时非空，无记录时为 `null`）：
+  - `incident_id` (string)、`tenant_id` (string)。
+  - `assigned_role_id` (string|null)。已分配时为岗位标识；未指定责任人时为 `null`。
+  - `department_id` (string|null)。
+  - `assignment_status` (`ASSIGNED` | `UNASSIGNED` | `PENDING_RESOLUTION`)。未指定责任人时为 `UNASSIGNED`。
+  - `status` (`OPEN` | `INVESTIGATING` | `RESOLVED` | `CLOSED`)。
+- **隐蔽与未指定判别 (K-R1-02)**：显式请求的 `incident_id` 若未解析或属外企业，严格统一返回 `RESOURCE_NOT_VISIBLE`（隐蔽原则，杜绝跨租户枚举嗅探）；可见异常尚未指定责任人时，返回 `status="FOUND"` 且 `assigned_role_id=null`，`assignment_status="UNASSIGNED"`；合法可见异常无记录时返回 `status="NO_RECORD"` 且 `owner_info=null`。
 - **权限**：动作 `k.owner.resolve`（`OPEN-K-02`）。
 
 ### 3.5 企业异常宏观指标汇总 (`get_incident_summary`)
@@ -90,7 +110,7 @@
   - `OPEN-K-01`: 装配顺序与完整依赖图无环核对。
   - `OPEN-K-02`: K 全部五项动作词汇在 D 的统一登记。
   - `OPEN-K-03`: H 管理看板聚合 K 异常宏观指标与通知关联问题单的接口字段协议。
-  - `OPEN-K-04`: K 分派建议与 J 岗位责任人目录的映射规范与确认流程。
+  - `OPEN-K-04`: K 分派建议与 J 岗位责任人目录的映射规范与确认流程。待解默认：J 未接入时 dispatch_status 为 PENDING_RESOLUTION 且部门/岗位为 null，仅提供固定合成规则建议，由人工在工作台确认。
   - `OPEN-K-05`: 系统底层监控指标与业务层异常发现的多源关联算法规范。
   - `OPEN-K-06`: 高危异常分派是否需自动触发 C 一次性审批流程。
   - `OPEN-K-07`: 企业自定义异常等级与告警阈值配置格式。
