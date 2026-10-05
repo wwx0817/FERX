@@ -555,3 +555,37 @@ H/I/J/K/L CHANGES_REQUIRED集中列在docs/修订单/P1-连续批次复验-20261
 同次恢复Ant四模块、Grok L原范围READY与原epoch/base，Ant回H原源分支，I/J/K及全部历史提交/bundle保留，不reset。真实桌面八目录可写六项只读、Grok沙箱两目录可写六项拒写、Codex冻结入口拒绝，TASK/BASELINE/RUNTIME_POLICY同步。实际仍旧席位级保护，桌面普通chmod不是沙箱。统领只控制/检验/字节保全候选合并，无产品/公共/迁移编写、作者/子代理/模型启动或其他聊天消息。
 
 目前不能全体进入M1：公共真实独立/受控安装/main复验以及各模块M0/准确M1准入仍缺。Claude B/C未到位不阻未来已获准独立部分，但其会话/审批完整链不能假接入。M1未READY、替补PAUSED/M2/P2未放行；已有本批开工授权有效，通过真实门槛不重复宣布。总T04 docs/reviews/P1-连续批次复验-20261005-T04.md，private intake/evidence 20261005-continuous-batch-final。旧文档提交不冒称同一产品main已测，公共准确target/candidate以新MANIFEST为准。
+
+## 2026-10-05 Grok Bot/Muse持续资料计划与有条件仿真试制
+
+用户最新指令：去Google硬盘检查两者任务，写各自持续/周期任务，先收集一个月，之后尝试仿真资料，不每轮给统领检查。这覆盖旧首批停止及仿真DEFERRED中冲突部分；只是独立辅助资产工作，不改变工程M0/M1权限、数据模块正式结构或产品接入。
+
+已使用Google Drive连接器实读Grok README/采集日志、Muse采集日志/两次原始自检、目录和ZIP元数据。Grok报告7条记录/3 TI手册/3网络请求，云端根/workspace/FERX-DATA/grok-bot/AUX-DATA-GROK-BOT-001，任务Drive父1-TW3JGfWwyUb1oyOP548OGPhN11krI7J。Muse报告10条/10 ERPNext页/13访问，sources10/records10/issues19，assets两时段16→18可核，父目录1zOR4Kd-txD5Ov5ty0vVZ_305aYzwfEk4。两者首批资料/SQLite建库报告确实已存在，不能继续沿旧快照说未交付；未现场重跑数据库，不称独立数据库APPROVED。连接器取得ZIP流式引用，但本机传输HTTP403，原件摘要/展开/SQLite重跑NOT_RUN。仅可读报告/日志和结构元数据已查，数据来源真实性和使用权限不假验收。
+
+两个自包含v2续单在.control/dispatch/Bot-Muse-持续任务-20261005/：01-Grok-Bot-持续采集与仿真试制.md，02-Muse-持续采集与仿真试制.md；00检查及用户操作、MANIFEST补齐。原任务ID/epoch1不改，原种子/旧版本证据保全，各自privateSQLite和任务目录，TI官方运放/小逻辑与ERPNext同前缀公开制造文档范围。S1实际续单启动起30自然日，每日9点增量/18点自检、周日19点周汇总，各来源单并发≥5秒，20网络访问/日和600/月；无变化不重复入库，不买服务或越界登录。文档给真实存储预算/版本/来源定位/未知值/使用条件/失败停止/恢复，使用实际平台已有定时能力，不声称后台已配置，不新增Codex自动化。
+
+用户已授权S2尝试：满30天封存S1、本人真实追溯/完整性/外键/重复导入/备份恢复通过并固定输入规则后，可自动转本单限定离线原型，无须每次统领T04。Grok第一版最多300合成元器件/库存记录、seed20261105；Muse最多10场景/500关联对象、seed20261106；均独立SYNTHETIC库/字段标记/生成器与输入版本/正常边界负例/70:30演示保留分组。Grok特定export_for_muse只读给Muse，不共写数据库，不伪造工厂数据/实际价格/工业校准，也不代FERX正式审批或具体业务错误码。正式产品/业务库/训练/扩大来源规模仍要具体准入，旧工程结束测试角色没提前启动。日常本人自检/周报保存，只有用户操作、越界或关键失败主动告知，不每轮提交统领复核。
+
+尝试将新Markdown上传已有各Drive父目录，桌面到ChatGPT文件上传通道失败，未确认Drive创建新文件；第二份不盲重试同通道。两份本地任务文件完整可下载/用户亲发，旧Drive内容/组织/分享状态未改；统领没启动云电脑/爬虫/仿真。可读源与限制证据保存在.control/intake/cloud-data-20261005，不记录签名下载地址。
+
+公共独立候选仍eb245cc4abc689334ea952ca324702887a992e14，target299f7368e1ad514ca259162d25995d8ac3e8dea5，COMMON source0b749ce；此次只新增私有辅助文档与统领PROJECT_MEMORY自身WIP，不移动main或改已封存的COMMON task spec/control revision。合并前若根只脏此统领记忆，先保全准确字节/摘要并暂存这份自身WIP，根干净后再复核准确候选门禁；实际合并后恢复/提交统领记忆。不得stash/reset作者WIP、伪借脏树通过main检查或以新文档替原候选已审SHA。
+
+## 2026-10-05 Bot/Muse合法采集硬约束补充
+
+用户明确“他们的数据爬取不能违法，加进去”。两个持续任务文档已升FERX-AUX-CONTINUOUS-20261005-v2.1，在正文前部加入强制合法采集/使用，覆盖旧UNKNOWN仅内部参考等可能误解：核对法律要求、网站条款/robots/自动访问规则、版权用途及隐私/秘密；不绕过登录/付费/验证码/访问/反爬/限流，不轮换代理/账号规避，不采未授权个人/敏感/机密或泄露数据。公开可见/HTTP200/robots允许不等于复制、再分发、训练许可。来源许可或用途不明只留非敏感索引/疑点，暂停相应内容采集/入库/使用并报告，其他已确认合法来源可继续；旧未知内容待核隔离，S2不得用仿真/改写绕过来源权利。日周自检和S2准入已同步法律/许可条件，不声称已核实具体来源合法或提供法律认证。原周期/范围/任期/主线和COMMON准确候选不改。原v2文档/manifest与本统领旧记忆WIP已备份，更新摘要核对；云盘未上传的新v2.1本地文档由用户亲发。
+
+## 2026-10-05 最终返修复验、公共门禁批准、M1等待用户新指令
+
+用户最新“grok，antigravity都说完成了，你进行检查，等我开始m1的指令”明确覆盖旧本批前置通过后自动M1安排。实际检查与受控合并已完成，M1未READY，必须再等用户本人新指令。原J返修仍同次原范围READY，不需再次宣布。
+
+COMMON准确作者0b749ce/epoch2获真实Grok未参与者独立，全部版本字段/原始pytest158日志/候选37包摘要/十八blob一致。author/base25999、target299f7368、candidate/integrated及实际公共main eb245cc4准确；受控apply与实际main隔离完整跟踪clone检查PASS，源码字节未由统领改写。新门禁已安装，真实Codex/Grok冻结拒绝、Grok只读四路径拒写、桌面J任务选择/两个目录可写其他完成模块只读PASS。公共开发G0 APPROVED，仅公共基础门禁，业务PG/RLS/迁移未准入，158是公共夹具不是业务。仍席位写锁和先停写后检验，不能即时撤销运行进程挂载；桌面普通chmod非OS安全沙箱。独立报告顶层时段仅核实pytest，整体阅读时长UNKNOWN，小勘误不重开独立。
+
+H作者6e704b3126b03ef20c982106e630f2a3dfed8df2、I3c02ef1e2298e7d77671462d7a862f6aa0449c8f、Kb88864c5cccdbbaa559a41472fd09bb053c771da、Lf02fabe6d31087c3c7ad588f3249b0c4c9eb544e，epoch1/base25999，原返修项实读关闭。统领未参与这些产品实现，独立内容意见/准确串行prepare/apply/main检查均完成，H/I/K/L M0 APPROVED，候选及实际产品main依次211812a30b136cbd93622afbcb4de381a4263240、c67c8746d9bef8f2880866b560f8fe080679437c、101272b5d351fc32b23c4df6f516c180ea6e2e3f、ada31e9a713f191aa1fb52d4a3652c1c7d7518a5。各三blob/mode与作者原字节一致，COMMON十八文件/A/D/E/F/G十五blob保留。每候选/实际main158公共检查通过，模块业务NOT_RUN/运行UNAVAILABLE/能力CONTRACT_ONLY及运行OPEN不伪造会签。
+
+J作者29494fce9e88b3018501d3389258c01112cee644仍CHANGES_REQUIRED：会话枚举JSON与文档不同；未解析岗位的旧null表述残留；L必需配置缺失拒绝与默认模板回落多解。集中单docs/修订单/P1-M0最终复验-20261005/01-Antigravity-J最后三项返修.md及桌面DELIVERY同副本，原J分支/epoch1/base25999和历史保全，已同次只J READY，真实新task-specific桌面保护通过，H/I/K/A/根配置只读。J现有十四用例而T03自报十三为低影响勘误，R2纠正，不删原正确成果。I通用标记句偏宽留下次获准I任务对齐，各操作真实示例标记已明确，不单独发M0返修轮次。
+
+Ant旧bundle HEAD头由新门禁拒绝后，核实际原作者任务分支确实等于源SHA，另生成明确标记coordinator-branch-export受控包，原bundle/原SHA/原T03完整保留。wrapper仅归一化phase/milestone/分支与受控路径，准确source/base/三blob没改；新受控包与原作者追溯摘要皆保全，不冒称作者重交。公共首次apply漏base_commit在合并前被拒绝，准确补统领元数据后执行，没改代码；intake两次部分复制失败保留，以新before-complete快照完整封存实际政策/BASELINE，未伪补缺失可选RUNTIME_POLICY。
+
+当前M0_APPROVED九模块A/D/E/F/G/H/I/K/L，节点9/48=18.75%、M0 9/12=75%，非代码工时比例；B/C等待Claude，J返修，M1/M2/M3零。Grok/Codex本批完成产品FROZEN/write_paths空，无新复核或修复任务；Ant只J原范围。控制/scheduling/TASK/BASELINE同步，不因定时器开M1。总T04 docs/reviews/P1-M0最终返修复验-20261005-T04.md，private intake/evidence 20261005-M0-final-repair。统领仅权限/检验/受控原字节合并，不写产品/公共/迁移，不启动作者/子代理/CLI模型或发消息，用户亲自发J修订单。
+
+Bot/Muse辅助持续30天和有条件限定仿真试制、合法采集v2.1最新要求不回退，原辅助记忆WIP已按准确字节暂存/恢复并保留恢复stash，仅自己PROJECT_MEMORY，没动作者WIP或称数据库独立验收。最后实际产品main ada31e9，后续统领文档/备份提交SHA另记，不冒称同产品SHA运行检查。

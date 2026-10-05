@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，连续批次复验）：M0_G_APPROVED_HIJK_L_REPAIR_COMMON_WAIT_INDEPENDENT_M1_WAIT_GATES。A/D/E/F/G-M0 APPROVED，G实际产品main=79502e6d40653d93f48627bce0ba3549b320c0b1，模块节点5/48=10.42%。COMMON source0b749ce/epoch2内部Linux158检查和宿主临时bwrap夹具PASS，真实非Codex独立及受控安装/main复验待完成，产品FROZEN，G不重审。Antigravity H/I/J/K epoch1与Grok L epoch1集中CHANGES_REQUIRED已同次恢复原范围READY，TASK/BASELINE/政策与真实正反权限复验一致，原base25999/任期/历史完整。先读docs/reviews/P1-连续批次复验-20261005-T04.md与docs/修订单/P1-连续批次复验-20261005/；准确公共独立包在Grok output，MANIFEST为准。用户亲自转发，统领仅权限/检查/受控合并，不代写代码、启动作者或消息。公共新工具未安装，保护仍席位级；G0未批、M1未READY、Claude B/C等待、替补PAUSED；通过真实门槛无需再次宣布。
+当前执行快照（2026-10-05，最终返修复验）：M0_COMMON_HIKL_APPROVED_J_R2_READY_M1_WAIT_USER。A/D/E/F/G/H/I/K/L九模块M0 APPROVED，最后实际产品main=ada31e9a713f191aa1fb52d4a3652c1c7d7518a5，实际Linux复验PASS，节点9/48=18.75%。COMMON作者0b749ce/epoch2获真实Grok独立，公共候选/实际main eb245cc4已受控合入，新任务级工具已安装且真实冻结/只读/J选择检查PASS；公共开发G0批准不等于业务DB/RLS/迁移已准入。Ant仅J-R2 CHANGES_REQUIRED同次原范围READY，epoch1/base25999/J原source29494fc及历史保全，其他完成模块只读，Codex/Grok完成FROZEN。先读docs/reviews/P1-M0最终返修复验-20261005-T04.md及docs/修订单/P1-M0最终复验-20261005/01-Antigravity-J最后三项返修.md。用户最新明确验完等本人开始M1指令，覆盖旧通过前置自动准入安排；M1未READY不自动开，Claude B/C等待、替补PAUSED。统领不写产品/公共/迁移代码、不启动作者/模型或消息，用户亲自转发。桌面普通chmod非OS沙箱，任务准入已可选择，仍席位锁并须停写后检验。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
@@ -85,3 +85,7 @@ Codex D/G、桌面Antigravity A/H/I/J/K、Grok Build E/F/L、Claude B/C主责保
 当前用户明确“我宣布开工，你放权限，你这个聊天仅负责放收权限和交付结果检查，不承担代码书写任务”。此要求覆盖历史本聊天公共代码实现职责。原公共任务的公共脚本/质量/隔离/环境前置代码按09移交到Codex开发席位独立分支和精确白名单；不把宿主/.control/控制/锁/全部业务目录交给开发者。该接续是原任务收尾，不新增模块/业务。
 
 本批缺失M0可在同席位逐个独立分支执行和分别交付；M1不是当前代码准入。只有真实G0/本模块M0/阶段门禁/准确TASK和适用DB前置通过后，统领按已获本批授权开放相应M1，无需再次宣布。Claude实际到位准入同理，不自行改READY。每个模块交付停该分支，旧入口检验仍需席位锁空闲；收权用于准确检验，其他已获准范围和同任务返修结束检验后及时恢复，不长时间挡作者。
+
+## 最新覆盖：最终返修复验与用户明确等待M1（2026-10-05）
+
+按用户“grok，antigravity都说完成了，你进行检查，等我开始m1的指令”，本次真实检验/串行合并COMMON及H/I/K/L已完成，详见顶端快照。新的M1须用户本人明确开工，覆盖历史通过门槛无需再次宣布/自动开权条款。当前M0原J任务返修不需重复宣布，原epoch1/base25999/准确source29494fc、仅J两个目录已READY并真实正反检查；其他完成作者产品FROZEN。G0仅公共开发门禁批准，业务DB/RLS/单迁移尚需适用准入；不写M1、不派新任务，不把M0文档或158公共夹具当业务完成。统领只权限/检验/受控字节合并，用户亲自转发J修订单。新门禁已安装，但仍席位写锁/先停写后冻结合并，桌面普通编辑保护不是OS安全沙箱。
