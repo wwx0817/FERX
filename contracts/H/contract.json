@@ -5,14 +5,15 @@
   "phase": "P1",
   "task_id": "P1-H-M0-01",
   "owner_epoch": 1,
+  "repair_round": 1,
   "requirements": [56, 58, 60, 66],
   "scope": {
     "description": "模块H (interaction)：消息通知分发、岗位Web工作台聚合服务、管理看板指标汇总及交互渠道状态查询的M0候选契约",
     "inclusions": [
-      "业务通知发送与站内消息流转契约（send_notification），包含请求去重、关联任务/责任人与状态流转",
-      "通知列表与消息详情只读查询契约（query_notifications），支持按企业、接收人、渠道与状态过滤",
-      "岗位Web工作台聚合只读服务契约（get_workbench_summary），聚合当前岗位的待办任务、审批项与消息摘要（P1无GUI界面）",
-      "管理看板宏观指标只读汇总服务契约（get_management_dashboard），汇总跨部门进度、系统健康状态与问题进度",
+      "业务通知发送与站内消息流转契约（send_notification），包含请求去重、关联任务/责任人与真实状态流转",
+      "通知列表与消息详情只读查询契约（query_notifications），支持严格分页、按企业、接收人、渠道与状态过滤",
+      "岗位Web工作台聚合只读服务契约（get_workbench_summary），聚合当前岗位的待办任务、审批项与消息摘要，逐字段区分测量值与未接入状态（P1无GUI界面）",
+      "管理看板宏观指标只读汇总服务契约（get_management_dashboard），汇总跨部门进度、系统健康状态与问题进度，逐字段区分测量值与未接入状态",
       "多渠道状态与接入能力查询契约（get_channel_status），微信小程序及外部通道在P1明确标为不可用/未接入",
       "基于D模块可信上下文（tenant_id, principal_id）与对象归属解析的权限边界、租户隔离与隐蔽原则"
     ],
@@ -28,43 +29,55 @@
   ],
   "shared_semantics": {
     "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不写入、不返回对象正文），绝不可用于构造身份或越权提权。",
-    "object_resolution": "H自行解析notification_id、recipient_id、channel_id的实际所属企业，再提交D authorize_action进行权限裁决；严禁信任请求自报归属。跨企业访问对象或对象不存在时，统一返回RESOURCE_NOT_VISIBLE（隐蔽原则），响应体中严禁包含他企业的任何标识或存在信息。",
+    "object_resolution": {
+      "notification_and_recipient": "H自行解析notification_id所属企业；recipient_id必须为本企业已注册有效成员（经D身份目录验证），不存在或属他企业统一返回RESOURCE_NOT_VISIBLE（隐蔽原则）。",
+      "related_task_id": "related_task_id可关联C审批任务或K问题单：H不自建任务/问题权威、不复制外表，必须通过C get_task_owner或K get_incident_owner公开端口获取可信归属后交D判权；若关联下游端口未接入返回DEPENDENCY_UNAVAILABLE；未确认前该关联路径保持OPEN(OPEN-H-09)并默认拒绝。",
+      "role_and_department": "role_id与department_id归J模块权威：H必须通过J resolve_role_department公开端口验证岗位存在且属于本企业，再由D校验调用主体是否被指派该岗位；H不自建岗位权威。",
+      "concealment_principle": "跨企业访问通知、工作台、看板或引用的关联对象时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+    },
     "error_envelope": {
-      "fields": "code（必填）/reason（可空）/dependency（可空，D|G|L|J|C）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|J|C|F|K）/field（可空）/trace_id（必填）/retryable（必填布尔）",
       "rules": "错误响应不包含data、results或他企业任何标识与正文信息；retryable=true不授予盲目重试权，写入结果未知时必须先按原request_id进行核对。",
       "vocabulary_source": "错误码词汇与已批准D/E/A M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/IDEMPOTENCY_CONFLICT/RESOURCE_LIMIT_EXCEEDED/AUDIT_UNAVAILABLE对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT/RESULT_UNKNOWN对齐E；CHANNEL_NOT_CONNECTED为H渠道专用状态。"
     },
     "evaluation_order": [
-      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（无写入）",
+      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，如limit必须在1-100之间，超限直接报错拒绝，不隐式截断；offset必须>=0；非法枚举报VALIDATION_FAILED）",
       "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "3 模块启停检查(G)：H模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
       "4 企业实例配置检查(L)：该企业缺少H所需通知渠道配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
       "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
-      "6 对象归属与权限检查：对象不存在或属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "6 对象归属与权限检查：对象不存在或属他企业返回RESOURCE_NOT_VISIBLE；关联任务/岗位解析失败返回相应DEPENDENCY_UNAVAILABLE或RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
       "7 业务执行与状态判别：见outcome_matrix"
     ],
     "outcome_matrix": [
-      {"situation": "命中记录", "applies_to": ["query_notifications", "get_workbench_summary", "get_management_dashboard", "get_channel_status"], "carrier": "status", "value": "FOUND", "data": "返回匹配的数据对象或非空列表", "is_success": "是"},
-      {"situation": "有权、合法、无记录", "applies_to": ["query_notifications", "get_workbench_summary", "get_management_dashboard"], "carrier": "status", "value": "NO_RECORD", "data": "query_notifications: items=[], total_count=0；工作台/看板: 字段数据为空或默认空结构", "is_success": "否（明确空状态，不是业务结论，不回退模拟数据）"},
-      {"situation": "外部通知渠道未接入（如微信未连接）", "applies_to": ["send_notification", "get_channel_status"], "carrier": "status", "value": "CHANNEL_NOT_CONNECTED", "data": "delivery_status=CHANNEL_NOT_CONNECTED；明确未接入外部通道，不伪造发送成功", "is_success": "否（明确不可用状态）"},
-      {"situation": "模块H关闭", "applies_to": ["ALL"], "carrier": "error", "value": "MODULE_DISABLED", "data": "无", "is_success": "否"},
-      {"situation": "L中该企业缺H所需实例配置", "applies_to": ["ALL"], "carrier": "error", "value": "CONFIG_MISSING", "data": "无", "is_success": "否"},
-      {"situation": "D/G/L/J/C依赖端口不可用", "applies_to": ["ALL"], "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "data": "无；dependency字段标明组件标识", "is_success": "否（默认拒绝）"},
-      {"situation": "能力未获准实现（本M0全部操作）", "applies_to": ["ALL"], "carrier": "error", "value": "CAPABILITY_UNAVAILABLE", "data": "无", "is_success": "否"},
-      {"situation": "只读查询或下游聚合超时", "applies_to": ["query_notifications", "get_workbench_summary", "get_management_dashboard", "get_channel_status"], "carrier": "error", "value": "TIMEOUT", "data": "无；不得返回空数组或假数据掩盖超时", "is_success": "否"},
-      {"situation": "消息发送可能已生效但结果丢失", "applies_to": ["send_notification"], "carrier": "error", "value": "RESULT_UNKNOWN", "data": "无；按原request_id核对，不得换新键盲重做", "is_success": "未知"},
-      {"situation": "D审计日志不可写", "applies_to": ["send_notification"], "carrier": "error", "value": "AUDIT_UNAVAILABLE", "data": "无；拒绝新写入", "is_success": "否"}
+      {"operation": "send_notification", "situation": "站内消息投递成功", "carrier": "delivery_status", "value": "DELIVERED", "is_success": "是"},
+      {"operation": "send_notification", "situation": "消息进入异步队列（P2）", "carrier": "delivery_status", "value": "PENDING", "is_success": "是"},
+      {"operation": "send_notification", "situation": "外部通知渠道未接入（如微信未连接）", "carrier": "delivery_status", "value": "CHANNEL_NOT_CONNECTED", "is_success": "否（诚实记录未接入，绝不虚报为DELIVERED）"},
+      {"operation": "query_notifications", "situation": "命中通知记录", "carrier": "status", "value": "FOUND", "is_success": "是"},
+      {"operation": "query_notifications", "situation": "合法查询无匹配通知", "carrier": "status", "value": "NO_RECORD", "is_success": "否（明确空列表items=[]且total_count=0，不是业务失败）"},
+      {"operation": "get_workbench_summary", "situation": "命中岗位工作台", "carrier": "status", "value": "FOUND", "is_success": "是（summary非空对象，各字段独立报告MEASURED/UNAVAILABLE/NOT_CONNECTED/TIMEOUT状态与统计值/null）"},
+      {"operation": "get_workbench_summary", "situation": "岗位不存在或无记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（summary=null，非业务失败）"},
+      {"operation": "get_management_dashboard", "situation": "命中管理看板配置", "carrier": "status", "value": "FOUND", "is_success": "是（dashboard非空对象，各聚合字段独立报告MEASURED/UNAVAILABLE/NOT_CONNECTED/TIMEOUT状态与数据/null）"},
+      {"operation": "get_management_dashboard", "situation": "无看板配置或无范围记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（dashboard=null，非业务失败）"},
+      {"operation": "get_channel_status", "situation": "渠道可用状态声明", "carrier": "channels[].availability", "value": "CONFIGURED | NOT_CONNECTED | UNAVAILABLE", "is_success": "是（逐渠道诚实报告；微信小程序在P1标为UNAVAILABLE）"},
+      {"operation": "ALL", "situation": "模块H关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
+      {"operation": "ALL", "situation": "L中该企业缺H所需实例配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
+      {"operation": "ALL", "situation": "核心依赖端口不可用（D/G/L）", "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "is_success": "否（默认拒绝）"},
+      {"operation": "ALL_READ", "situation": "只读查询或下游软依赖聚合超时", "carrier": "error", "value": "TIMEOUT", "is_success": "否（顶层超时直接报错，字段级超时在聚合字段中明确标注TIMEOUT且值为null，绝不改成空或假数据）"},
+      {"operation": "send_notification", "situation": "消息发送可能已生效但结果丢失", "carrier": "error", "value": "RESULT_UNKNOWN", "is_success": "未知（按原request_id核对，不得盲目重发）"},
+      {"operation": "send_notification", "situation": "D审计日志不可写", "carrier": "error", "value": "AUDIT_UNAVAILABLE", "is_success": "否（拒绝新写入）"}
     ],
     "write_request_rules": {
       "request_id": "UUIDv4字符串，send_notification必填；缺失/null/格式非法返回VALIDATION_FAILED(reason=REQUEST_ID_INVALID)，不产生副作用。",
       "key_scope": "(可信tenant_id, send_notification, request_id)唯一确定请求记录命名空间。不同企业的相同request_id互不干扰、互不可见。",
-      "canonical_payload_digest": "SHA-256摘要，覆盖可信tenant_id、发起principal_id、operation、recipient_id、channel_type、notification_type、title、content及关联task_id；不包含request_id、trace_id与enterprise_id声明。",
+      "canonical_payload_digest": "SHA-256摘要，覆盖可信tenant_id、发起principal_id、operation('send_notification')、recipient_id、channel_type、notification_type、title、content、canonical_related_task_id(无值写'null')以及canonical_metadata(按字典序紧凑JSON，无值写'null')。绝不包含request_id、trace_id与enterprise_id声明。",
+      "business_uniqueness_vs_dedup": "请求去重规则仅依据(trusted_tenant_id, send_notification, request_id)生效。业务上允许调用方使用新的request_id向同一接收人发送相同标题与内容的新通知，不作为冲突拒绝；业务内容唯一性与请求去重严格区分。",
       "replay": "重放请求先按可信上下文复验调用者权限（D authorize_action）：同键同载荷返回原记录（result_kind=REPLAYED，原notification_id）；同键异载荷返回IDEMPOTENCY_CONFLICT；若当前权限已被撤销，返回PERMISSION_DENIED，绝不回放原消息正文。",
-      "unknown_result": "客户端收到RESULT_UNKNOWN或超时后，只能使用原request_id与原载荷重新提交查询核对：已记录COMPLETED则回放；未决则继续返回RESULT_UNKNOWN；确认不存在才作为首次请求执行。禁止更换新request_id重发。",
-      "side_effect": "send_notification创建新的消息记录并追加D审计，具有写入副作用；操作为新增消息，expected_revision不适用。M0不提供消息就地修改或删除操作。"
-    },
-    "bounds": "JSON请求体默认上限1MiB（与主规范和D/A一致），超限返回RESOURCE_LIMIT_EXCEEDED；标题长度不超过256字符，内容长度不超过65536字符；未固定前严格默认拒绝超限输入。",
-    "logging": "日志与诊断中严禁记录口令、访问令牌、客户未脱敏敏感原文；仅记录code、trace_id、notification_id与载荷SHA-256摘要。"
+      "unknown_result": "客户端收到RESULT_UNKNOWN或超时后，只能使用原request_id与原载荷重新提交查询核对：已记录COMPLETED则回放；未决则继续返回RESULT_UNKNOWN；只有确认未到达才作为首次请求执行。禁止更换新request_id盲目重试，杜绝产生重复副作用。",
+      "side_effect_lifecycle": "send_notification的生命周期为：1 预留请求去重记录(PENDING) -> 2 追加D安全审计(h.notification.send) -> 3 提交内部消息记录 -> 4 尝试通道派发。若外部通道未连接，诚实记录delivery_status=CHANNEL_NOT_CONNECTED，绝不声明DELIVERED。D审计与消息落库一致性协议列为OPEN(OPEN-H-08)，未确认前不启用写。",
+      "bounds": "JSON请求体默认上限1MiB（与主规范和D/A一致），超限返回RESOURCE_LIMIT_EXCEEDED；标题长度1-256字符，内容长度1-65536字符；未固定前严格默认拒绝超限输入。",
+      "logging": "日志与诊断中严禁记录口令、访问令牌、客户未脱敏敏感原文；仅记录code、trace_id、notification_id与载荷SHA-256摘要。"
+    }
   },
   "operations": [
     {
@@ -78,13 +91,13 @@
         "notification_type": {"type": "string", "enum": ["TASK_ASSIGNED", "APPROVAL_REQUEST", "SYSTEM_ALERT", "PROGRESS_UPDATE"], "required": true, "nullable": false, "rule": "通知类型；格式错误返回VALIDATION_FAILED"},
         "title": {"type": "string", "required": true, "nullable": false, "rule": "非空，去首尾空白后长度1-256字符，禁止包含控制字符"},
         "content": {"type": "string", "required": true, "nullable": false, "rule": "非空，长度1-65536字符"},
-        "related_task_id": {"type": "string|null", "required": false, "nullable": true, "rule": "关联业务任务ID（如C审批任务或K问题单）；可空"},
-        "metadata": {"type": "object|null", "required": false, "nullable": true, "rule": "业务扩展元数据；只支持基础KV，不得包含凭证或未授权原文"}
+        "related_task_id": {"type": "string|null", "required": false, "nullable": true, "rule": "关联业务任务ID（如C审批任务或K问题单）；必须通过C/K解析归属，未接入返回DEPENDENCY_UNAVAILABLE；协议OPEN(OPEN-H-09)"},
+        "metadata": {"type": "object|null", "required": false, "nullable": true, "rule": "业务扩展元数据；只支持基础KV，纳入规范化摘要计算，不得包含凭证或未授权原文"}
       },
       "output": {
         "result_kind": {"type": "string", "enum": ["CREATED", "REPLAYED"]},
         "notification_id": {"type": "string(UUIDv4)", "nullable": false, "rule": "H生成的唯一通知ID"},
-        "delivery_status": {"type": "string", "enum": ["PENDING", "DELIVERED", "CHANNEL_NOT_CONNECTED"], "nullable": false, "rule": "投递状态；外部未接入渠道返回CHANNEL_NOT_CONNECTED"},
+        "delivery_status": {"type": "string", "enum": ["PENDING", "DELIVERED", "CHANNEL_NOT_CONNECTED"], "nullable": false, "rule": "投递状态；外部未接入渠道返回CHANNEL_NOT_CONNECTED，绝不虚报为DELIVERED"},
         "created_at": {"type": "string(RFC3339 UTC)", "nullable": false, "rule": "消息创建UTC时间戳"}
       },
       "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN"],
@@ -97,7 +110,7 @@
       "idempotency": {
         "mode": "REQUIRED",
         "key_scope": "(可信tenant_id, send_notification, request_id)",
-        "target_uniqueness": "(可信tenant_id, recipient_id, 规范化载荷摘要)；重放返回原notification_id",
+        "target_uniqueness": "仅按request_id去重；不同request_id发送同内容消息正常创建新通知，不作为冲突拒绝",
         "replay_and_unknown": "见shared_semantics.write_request_rules.replay与unknown_result"
       },
       "revision": {"mode": "CREATE_ONLY", "reason": "创建新消息记录，无前置版本，expected_revision不适用"},
@@ -108,15 +121,15 @@
     },
     {
       "name": "query_notifications",
-      "purpose": "只读查询当前主体所属企业的通知列表与消息详情",
+      "purpose": "只读查询当前主体所属企业的通知列表与消息详情（严格确定性分页与过滤）",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
         "recipient_id": {"type": "string|null", "required": false, "nullable": true, "rule": "接收人过滤；省略时默认查询当前principal_id；查他人需D管理员权限"},
-        "channel_type": {"type": "string|null", "required": false, "nullable": true, "rule": "渠道过滤"},
-        "notification_type": {"type": "string|null", "required": false, "nullable": true, "rule": "类型过滤"},
-        "status": {"type": "string|null", "required": false, "nullable": true, "rule": "投递状态过滤"},
-        "limit": {"type": "integer", "required": false, "nullable": false, "rule": "分页大小，默认20，上限100，超限截断为100或报VALIDATION_FAILED"},
-        "offset": {"type": "integer", "required": false, "nullable": false, "rule": "偏移量，默认0，必须>=0"}
+        "channel_type": {"type": "string|null", "enum": ["INTERNAL", "WECHAT_MINIPROGRAM", "WECHAT_OFFICIAL", "SMS", "EMAIL"], "required": false, "nullable": true, "rule": "渠道过滤；非法枚举报VALIDATION_FAILED"},
+        "notification_type": {"type": "string|null", "enum": ["TASK_ASSIGNED", "APPROVAL_REQUEST", "SYSTEM_ALERT", "PROGRESS_UPDATE"], "required": false, "nullable": true, "rule": "类型过滤；非法枚举报VALIDATION_FAILED"},
+        "status": {"type": "string|null", "enum": ["PENDING", "DELIVERED", "CHANNEL_NOT_CONNECTED"], "required": false, "nullable": true, "rule": "投递状态过滤；非法枚举报VALIDATION_FAILED"},
+        "limit": {"type": "integer", "required": false, "nullable": false, "rule": "分页大小，默认20，合法范围1-100。若limit<1或limit>100直接报VALIDATION_FAILED(field=limit, reason=LIMIT_OUT_OF_BOUNDS)，严禁隐式截断"},
+        "offset": {"type": "integer", "required": false, "nullable": false, "rule": "偏移量，默认0。必须>=0，若offset<0直接报VALIDATION_FAILED(field=offset, reason=OFFSET_INVALID)"}
       },
       "output": {
         "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
@@ -153,10 +166,10 @@
     },
     {
       "name": "get_workbench_summary",
-      "purpose": "获取指定岗位/人员的Web工作台聚合服务摘要（待办任务、审批项、关键指标简报；P1仅提供服务接口）",
+      "purpose": "获取指定岗位/人员的Web工作台聚合服务摘要（待办任务、审批项、关键指标简报；逐字段区分测量值与未接入状态；P1仅提供服务接口）",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
-        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识；H解析归属，不属于本企业返回RESOURCE_NOT_VISIBLE"},
+        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识；H调用J resolve_role_department解析归属，不属于本企业返回RESOURCE_NOT_VISIBLE"},
         "department_id": {"type": "string", "required": true, "nullable": false, "rule": "部门标识；必须与role_id归属一致，否则VALIDATION_FAILED"}
       },
       "output": {
@@ -164,13 +177,37 @@
         "summary": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时为包含工作台聚合指标的对象；status=NO_RECORD时为null",
+          "rule": "仅status=FOUND时为包含工作台聚合指标的对象；岗位无记录时为null",
           "properties": {
             "role_id": {"type": "string", "nullable": false},
-            "pending_tasks_count": {"type": "integer", "nullable": false, "rule": "来自J/C模块聚合，未接入返回0"},
-            "pending_approvals_count": {"type": "integer", "nullable": false, "rule": "来自C模块聚合，未接入返回0"},
-            "unread_notifications_count": {"type": "integer", "nullable": false, "rule": "H自有未读计数"},
-            "system_status_snapshot": {"type": "string|null", "nullable": true, "rule": "来自F模块只读指标快照"}
+            "pending_tasks": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "count": {"type": "integer|null", "nullable": true, "rule": "来自J模块聚合。仅status=MEASURED时为实际查得非负整数(>=0)；J未接入/不可用/超时必须为null，绝不可假写为0"}
+              }
+            },
+            "pending_approvals": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "count": {"type": "integer|null", "nullable": true, "rule": "来自C模块聚合。仅status=MEASURED时为实际查得非负整数(>=0)；C未接入/不可用/超时必须为null，绝不可假写为0"}
+              }
+            },
+            "unread_notifications": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE"]},
+                "count": {"type": "integer", "nullable": false, "rule": "H自有未读计数；有权无未读为0"}
+              }
+            },
+            "system_status_snapshot": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "snapshot": {"type": "string|null", "nullable": true, "rule": "来自F模块只读指标快照；仅status=MEASURED时非空，F未接入/不可用/超时必须为null"}
+              }
+            }
           }
         }
       },
@@ -190,7 +227,7 @@
     },
     {
       "name": "get_management_dashboard",
-      "purpose": "获取企业级管理看板汇总数据（跨部门进度、系统健康概览、问题分派汇总；P1仅提供服务接口）",
+      "purpose": "获取企业级管理看板汇总数据（跨部门进度、系统健康概览、问题分派汇总；逐字段区分测量值与未接入状态；P1仅提供服务接口）",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
         "view_scope": {"type": "string", "enum": ["OVERVIEW", "DEPARTMENTS", "HEALTH_STATUS"], "required": true, "nullable": false, "rule": "看板视图维度"},
@@ -201,13 +238,31 @@
         "dashboard": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时为包含管理看板指标汇总的对象；status=NO_RECORD时为null",
+          "rule": "仅status=FOUND时为包含管理看板指标汇总的对象；无看板配置时为null",
           "properties": {
             "tenant_id": {"type": "string", "nullable": false},
             "view_scope": {"type": "string", "nullable": false},
-            "department_progress_list": {"type": "array", "nullable": false, "rule": "各部门进度摘要（来自J只读服务）"},
-            "incident_summary": {"type": "object|null", "nullable": true, "rule": "异常问题分派汇总（来自K只读服务）"},
-            "system_health": {"type": "object|null", "nullable": true, "rule": "系统健康概览（来自F只读服务）"}
+            "department_progress": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "items": {"type": "array|null", "nullable": true, "rule": "来自J模块只读服务；仅status=MEASURED时为数组(查得无记录为[])；J未接入/不可用/超时必须为null"}
+              }
+            },
+            "incident_summary": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "data": {"type": "object|null", "nullable": true, "rule": "来自K模块只读服务；仅status=MEASURED时为对象；K未接入/不可用/超时必须为null"}
+              }
+            },
+            "system_health": {
+              "type": "object",
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"]},
+                "data": {"type": "object|null", "nullable": true, "rule": "来自F模块只读服务；仅status=MEASURED时为对象；F未接入/不可用/超时必须为null"}
+              }
+            }
           }
         }
       },
@@ -230,7 +285,7 @@
       "purpose": "查询各交互与通知渠道的配置就绪与可用性状态（明确微信小程序及外部通道在P1不可用）",
       "input": {
         "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
-        "channel_type": {"type": "string|null", "enum": ["INTERNAL", "WECHAT_MINIPROGRAM", "WECHAT_OFFICIAL", "SMS", "EMAIL"], "required": false, "nullable": true, "rule": "指定查询渠道；为null查询全量"}
+        "channel_type": {"type": "string|null", "enum": ["INTERNAL", "WECHAT_MINIPROGRAM", "WECHAT_OFFICIAL", "SMS", "EMAIL"], "required": false, "nullable": true, "rule": "指定查询渠道；为null查询全量；非法枚举报VALIDATION_FAILED"}
       },
       "output": {
         "channels": {
@@ -246,7 +301,7 @@
       "permissions": {
         "caller": "可信上下文主体",
         "object": "当前企业渠道配置状态",
-        "action": "h.channel.status",
+        "action": "h.channel.status（动作词汇待D登记，OPEN-H-02）",
         "decision": "D判定"
       },
       "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
@@ -263,11 +318,13 @@
     {"asset": "h_workbench_views", "owner": "H（服务聚合视图）", "kind": "不建表", "tenant_scope": "当前role_id/tenant_id", "lifecycle": "即时从J/C/F聚合，H不持久保存业务状态", "m0_status": "CONTRACT_ONLY"},
     {"asset": "h_dashboard_views", "owner": "H（看板聚合视图）", "kind": "不建表", "tenant_scope": "企业管理范围", "lifecycle": "即时从J/K/F聚合，H不持久保存业务状态", "m0_status": "CONTRACT_ONLY"},
     {"asset": "身份、角色、权限判定与审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "H只引用D判定并调用D追加审计", "m0_status": "H不持有"},
-    {"asset": "部门结构、岗位配置与Agent状态", "owner": "J", "kind": "外部权威", "tenant_scope": "J定义", "lifecycle": "H工作台只读引用", "m0_status": "H不持有"},
-    {"asset": "流程任务、审批流与一次性授权", "owner": "C", "kind": "外部权威", "tenant_scope": "C定义", "lifecycle": "H工作台只读引用，通知可关联task_id", "m0_status": "H不持有"},
+    {"asset": "部门结构、岗位配置与Agent状态", "owner": "J", "kind": "外部权威", "tenant_scope": "J定义", "lifecycle": "H工作台调用J resolve_role_department与get_department_progress只读引用", "m0_status": "H不持有"},
+    {"asset": "流程任务、审批流与一次性授权", "owner": "C", "kind": "外部权威", "tenant_scope": "C定义", "lifecycle": "H工作台调用C get_pending_approvals只读引用，通知关联任务调用C get_task_owner验证归属", "m0_status": "H不持有"},
+    {"asset": "异常发现与问题分派汇总", "owner": "K", "kind": "外部权威", "tenant_scope": "K定义", "lifecycle": "H看板调用K get_incident_summary只读引用，通知关联问题调用K get_incident_owner验证归属", "m0_status": "H不持有"},
+    {"asset": "系统健康指标与诊断快照", "owner": "F", "kind": "外部权威", "tenant_scope": "F定义", "lifecycle": "H工作台与看板调用F get_system_health_snapshot只读引用", "m0_status": "H不持有"},
     {"asset": "企业通知渠道实例参数与偏好", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "H只读读取", "m0_status": "H不持有"}
   ],
-  "dependency_semantics": "dependencies列出H装配时需要注入其端口的提供方。任一端口未注入时H仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝），不是硬启动依赖；运行期调用关系写在providers与consumers中。",
+  "dependency_semantics": "dependencies列出H装配时需要注入其端口的提供方。任一端口未注入时H仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝），不是硬启动依赖；J/C/F/K等运行期软依赖聚合端口缺失不导致H加载失败，也不堵塞独立通知发送，仅相应聚合字段标为UNAVAILABLE并返回null。运行期调用关系写在providers与consumers中。",
   "dependencies": ["D", "G", "L"],
   "providers": [
     {
@@ -279,7 +336,7 @@
       "owner": "D模块提供方（Codex席位）",
       "reference": "D M0候选已获批（main 8bb1de1），dependencies=[]",
       "status": "OPEN",
-      "open_condition": "D确认H动作词汇（h.notification.send, h.workbench.view, h.dashboard.view等）登记（OPEN-H-02）"
+      "open_condition": "D确认H动作词汇（h.notification.send, h.notification.query, h.workbench.view, h.dashboard.view, h.channel.status）登记（OPEN-H-02）"
     },
     {
       "module": "G",
@@ -306,24 +363,46 @@
     {
       "module": "J",
       "direction": "H只读调用J",
-      "load_need": "注入get_department_progress与get_role_tasks端口（软依赖）",
-      "runtime_use": "工作台与看板聚合当前部门进度与待办任务",
-      "missing_effect": "仅工作台与看板相关字段返回空或标明未接入，不阻断独立通知发送",
+      "load_need": "注入resolve_role_department与get_department_progress端口（软依赖）",
+      "runtime_use": "工作台解析role/department合法性；工作台与看板聚合当前部门进度",
+      "missing_effect": "岗位归属未确认报RESOURCE_NOT_VISIBLE；部门进度字段status标为UNAVAILABLE且值为null，不堵塞独立通知发送",
       "owner": "J模块提供方（Antigravity席位，排队中）",
       "reference": "J M0待本批次后续推进",
       "status": "OPEN",
-      "open_condition": "J契约提交后核对只读进度查询端口"
+      "open_condition": "J契约提交后核对岗位解析与只读进度查询端口（OPEN-H-05）"
     },
     {
       "module": "C",
       "direction": "H只读调用C",
-      "load_need": "注入get_pending_approvals端口（软依赖）",
-      "runtime_use": "工作台聚合当前待审批事项",
-      "missing_effect": "工作台待审批字段返回空或标明未接入",
+      "load_need": "注入get_task_owner与get_pending_approvals端口（软依赖）",
+      "runtime_use": "通知关联task_id验证归属；工作台聚合当前待审批事项",
+      "missing_effect": "关联task归属未确认拒绝关联；工作台待审批字段status标为UNAVAILABLE且值为null，不堵塞独立通知发送",
       "owner": "C模块提供方（Claude席位，等待就绪）",
       "reference": "C 处于WAITING_DEPENDENCY",
       "status": "OPEN",
-      "open_condition": "C到位并提交契约后核对审批接口"
+      "open_condition": "C到位并提交契约后核对任务归属与审批接口（OPEN-H-05, OPEN-H-09）"
+    },
+    {
+      "module": "F",
+      "direction": "H只读调用F",
+      "load_need": "注入get_system_health_snapshot端口（软依赖）",
+      "runtime_use": "工作台与看板聚合当前系统健康与指标快照",
+      "missing_effect": "健康指标字段status标为UNAVAILABLE且值为null，不堵塞独立通知发送",
+      "owner": "F模块提供方（Grok席位）",
+      "reference": "F M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "F契约提交后核对只读健康指标快照端口（OPEN-H-10）"
+    },
+    {
+      "module": "K",
+      "direction": "H只读调用K",
+      "load_need": "注入get_incident_owner与get_incident_summary端口（软依赖）",
+      "runtime_use": "通知关联问题单验证归属；管理看板聚合当前异常问题分派汇总",
+      "missing_effect": "关联问题归属未确认拒绝关联；看板问题汇总字段status标为UNAVAILABLE且值为null，不堵塞独立通知发送",
+      "owner": "K模块提供方（Antigravity席位，排队中）",
+      "reference": "K M0待本批次后续推进",
+      "status": "OPEN",
+      "open_condition": "K契约提交后核对问题归属解析与异常汇总端口（OPEN-H-09, OPEN-H-10）"
     }
   ],
   "consumers": [
@@ -345,7 +424,7 @@
       "applicability": "适用：query_notifications、send_notification、get_channel_status",
       "preconditions": "可信企业tenant_synthetic_a；该企业无通知记录，且微信小程序未配置接入",
       "action": "query_notifications 与 send_notification(channel_type=WECHAT_MINIPROGRAM)",
-      "expected": "query_notifications返回status=NO_RECORD且items=[]；send_notification返回delivery_status=CHANNEL_NOT_CONNECTED；不回退模拟成功或假数据",
+      "expected": "query_notifications返回status=NO_RECORD且items=[]；send_notification返回delivery_status=CHANNEL_NOT_CONNECTED；get_channel_status返回微信小程序availability=UNAVAILABLE；不回退模拟成功或假数据",
       "later_verification": "后续经批准的H实现里程碑（M1及以后，当前未放行）",
       "result": "NOT_RUN"
     },
@@ -430,9 +509,9 @@
       "result": "NOT_RUN"
     },
     {
-      "case_id": "H-NEG-06", "cites": "TC06", "kind": "任务内负例",
-      "preconditions": "get_workbench_summary调用时J或C下游端口不可用",
-      "expected": "返回DEPENDENCY_UNAVAILABLE或相应聚合字段返回空并标注不可用，不编造虚假待办",
+      "case_id": "H-NEG-06", "cites": "H-01审查修复要求", "kind": "任务内负例",
+      "preconditions": "get_workbench_summary调用时J/C/F下游软依赖端口未接入或缺失",
+      "expected": "聚合字段独立返回status=UNAVAILABLE或NOT_CONNECTED且值为null，绝不冒充已测量的0或空记录；不阻断H服务加载与独立通知发送",
       "result": "NOT_RUN"
     },
     {
@@ -440,21 +519,30 @@
       "preconditions": "普通员工身份尝试请求get_management_dashboard",
       "expected": "D判定拒绝，返回PERMISSION_DENIED，杜绝非授权人员访问全局指标或跨部门超级Agent自主经营",
       "result": "NOT_RUN"
+    },
+    {
+      "case_id": "H-NEG-08", "cites": "H-04审查修复要求", "kind": "任务内负例",
+      "preconditions": "query_notifications请求参数limit=101或limit=0，或者offset=-1",
+      "expected": "分别返回VALIDATION_FAILED(field=limit, reason=LIMIT_OUT_OF_BOUNDS)与VALIDATION_FAILED(field=offset, reason=OFFSET_INVALID)；严格拒绝，绝不隐式截断",
+      "result": "NOT_RUN"
     }
   ],
   "open_questions": [
     {"id": "OPEN-H-01", "providers": ["D", "G", "L", "bootstrap"], "question": "H装配依赖顺序与完整依赖图无环核对", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
-    {"id": "OPEN-H-02", "providers": ["D", "H"], "question": "H动作词汇（h.notification.send, h.notification.query, h.workbench.view, h.dashboard.view）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
+    {"id": "OPEN-H-02", "providers": ["D", "H"], "question": "H全部五大动作词汇（h.notification.send, h.notification.query, h.workbench.view, h.dashboard.view, h.channel.status）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
     {"id": "OPEN-H-03", "providers": ["H", "用户"], "question": "微信小程序主体资质、AppID/Secret合规准入与安全沙箱核实（需求66）", "default_until_resolved": "微信小程序能力保持阻塞UNAVAILABLE，不以移动网页替代", "status": "OPEN"},
     {"id": "OPEN-H-04", "providers": ["H", "E"], "question": "外部消息推送通道连接器规范与E模块职责分工", "default_until_resolved": "仅支持INTERNAL站内消息；外部渠道返回CHANNEL_NOT_CONNECTED", "status": "OPEN"},
-    {"id": "OPEN-H-05", "providers": ["H", "J", "C"], "question": "岗位工作台与J岗位Agent/C审批流的只读聚合数据结构对齐", "default_until_resolved": "依赖缺失时字段返回空或未接入标记", "status": "OPEN"},
+    {"id": "OPEN-H-05", "providers": ["H", "J", "C"], "question": "岗位工作台与J岗位Agent/C审批流的软依赖字段结构与状态枚举对齐", "default_until_resolved": "依赖缺失时字段标为UNAVAILABLE且值为null，不伪造0", "status": "OPEN"},
     {"id": "OPEN-H-06", "providers": ["H", "F", "A"], "question": "通知历史消息保留期与归档清除机制", "default_until_resolved": "M0暂不清理；未决请求记录保留", "status": "OPEN"},
-    {"id": "OPEN-H-07", "providers": ["H", "D", "C"], "question": "规范化载荷摘要编码与请求去重保留期", "default_until_resolved": "写入不启用", "status": "OPEN"}
+    {"id": "OPEN-H-07", "providers": ["H", "D", "C"], "question": "规范化载荷摘要编码与请求去重保留期", "default_until_resolved": "写入不启用", "status": "OPEN"},
+    {"id": "OPEN-H-08", "providers": ["H", "D"], "question": "D安全审计事务与H消息提交的一致性保证协议", "default_until_resolved": "协议未确认前不启用写", "status": "OPEN"},
+    {"id": "OPEN-H-09", "providers": ["H", "C", "K", "D"], "question": "related_task_id关联C审批任务与K问题单的跨模块所有权解析公开端口（C get_task_owner / K get_incident_owner）", "default_until_resolved": "未确认前关联路径默认拒绝或置空，不信任自报归属", "status": "OPEN"},
+    {"id": "OPEN-H-10", "providers": ["H", "F", "K"], "question": "管理看板聚合F系统健康快照与K异常问题分派汇总的只读接口规范", "default_until_resolved": "端口未就绪时看板内聚合字段标为UNAVAILABLE且值为null", "status": "OPEN"}
   ],
   "review_status": {
     "author_static_check": "见DELIVERY交付记录",
     "q07_provider_consumer_confirmation": "NOT_RUN / OPEN",
-    "independent_review": "NOT_RUN",
+    "independent_review": "CHANGES_REQUIRED (R1进行中)",
     "candidate_linux_merge": "NOT_RUN（由统领执行）",
     "actual_main_recheck": "NOT_RUN",
     "T04": "NOT_RUN"
