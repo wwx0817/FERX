@@ -10,186 +10,408 @@
     "description": "模块A（数据源登记、生命周期、企业知识库与备份清单）M0范围契约",
     "inclusions": [
       "数据源登记、资料导入的元数据约束与操作声明",
-      "区分状态的数据查询骨架（合法无记录、未接入、关闭、来源异常、超时等）",
-      "基于 D 模块与可信上下文的企业/权限严密隔离",
+      "区分状态的数据查询骨架（合法无记录、未接入、关闭、缺配置、依赖不可用、来源异常、超时等）",
+      "基于 D 模块与可信上下文的企业/权限严密隔离与隐蔽原则",
       "知识引用(RAG)预留只读查询入口边界",
-      "P1系统表与配置备份快照清单的只读生成"
+      "P1系统表与配置备份快照清单的只读生成（配合 F 编排）"
     ]
   },
   "non_goals": [
     "连接或接入真实行业数据源",
     "建立真实的数据库表和底层存储导入器",
-    "接入真实大语言模型/知识库向量检索引擎进行检索运算",
-    "指挥备份存储保存实体文件或系统恢复(由F模块整体负责)"
+    "接入真实大语言模型/知识库向量检索引擎进行推断运算",
+    "指挥备份物理文件存储或执行全局系统恢复（由 F 模块编排）"
   ],
   "operations": [
     {
       "name": "register_source",
-      "description": "创建数据源登记，生成逻辑唯一目标",
+      "description": "创建数据源登记，生成逻辑唯一目标。创建新目标具有写入副作用，但不提供对已有对象的修改端点",
       "input": {
-        "request_id": {"type": "string", "required": true, "description": "由客户端生成的UUID以保证单一业务请求的幂等"},
-        "enterprise_id": {"type": "string", "required": true, "description": "客户端声明，实际依赖 D 模块核信"},
-        "source_name": {"type": "string", "required": true},
+        "request_id": {"type": "string", "required": true, "description": "客户端生成的UUID。去重键由 (trusted_enterprise_id, 'register_source', request_id) 构成，防止不同企业共享结果"},
+        "enterprise_id": {"type": "string", "required": true, "description": "客户端声明，实际由 D 模块解析之可信上下文核定"},
+        "source_name": {"type": "string", "required": true, "description": "数据源名称。目标唯一性由 (trusted_enterprise_id, source_name) 绑定"},
         "connector_type": {"type": "string", "required": true},
-        "classification_type": {"type": "string", "enum": ["PUBLIC_REFERENCE", "SYNTHETIC", "ENTERPRISE_PRIVATE"], "required": true}
+        "classification_type": {"type": "string", "enum": ["PUBLIC_REFERENCE", "SYNTHETIC", "ENTERPRISE_PRIVATE"], "required": true, "description": "来源分类，ENTERPRISE_PRIVATE 不授权本期接入真实客户资料"}
       },
-      "output": {"source_id": "string", "status": "string", "revision": "string"},
-      "errors": ["PermissionDenied", "DuplicateSource", "Conflict", "ModuleDisabled"],
+      "output": {
+        "source_id": {"type": "string", "description": "逻辑数据源标识"},
+        "status": {"type": "string", "enum": ["REGISTERED", "ALREADY_EXISTS"]},
+        "revision": {"type": "string", "description": "创建成功分配初始修订号 v1"}
+      },
+      "errors": [
+        "PermissionDenied",
+        "DuplicateSource",
+        "Conflict",
+        "ModuleDisabled",
+        "ConfigurationMissing",
+        "DependencyUnavailable"
+      ],
       "permissions": {
-        "auth_context": "基于可信服务端Token由 D 解析执行身份",
-        "object_ownership": "产生的数据源归属由 D 指定的上下文范围",
-        "action": "请求 D 模块对 a:register_source 放行"
+        "auth_context": "基于可信服务端Token由 D 解析执行身份与企业范围",
+        "object_ownership": "产生的数据源归属由可信上下文确定，客户端声明不一致时默认拒绝",
+        "action": "请求 D 模块对 a:register_source 动作许可，无权绝对拒绝"
       },
-      "idempotency": "首次创建不适用 expected_revision。同 request_id 同载荷重放返回已建 source_id 和原有 revision；同 request_id 异载荷返回 Conflict；新 request_id 但 source_name 重复返回 DuplicateSource。",
-      "revision": "新目标生成修订号 v1，不设并发写入（无副作用修改）",
+      "idempotency": "逻辑去重键为 (trusted_enterprise_id, 'register_source', request_id)。同键同载荷重放时，必须先按可信上下文复核当前权限；权限有效则回放原结果并返回既有 source_id 与 revision='v1'，权限已被撤销则返回 PermissionDenied。同键异载荷返回 Conflict；新键但在相同可信企业下 source_name 重复返回 DuplicateSource。创建新目标时 expected_revision 不适用；请求未知超时保留 UNKNOWN，使用原 request_id 查询核对，不盲换新键重试。",
+      "revision": "新目标生成修订号 v1，不设并发覆盖写入（不支持已有资产修改）",
       "approval_binding": "NONE"
     },
     {
       "name": "import_asset",
-      "description": "对已知数据源追加或创建独立资料资产，不支持在原资产ID上变更覆盖",
+      "description": "对已知数据源追加或创建独立资料资产，限定不可变追加，不支持对已有资产记录的覆盖更新",
       "input": {
-        "request_id": {"type": "string", "required": true},
-        "source_id": {"type": "string", "required": true},
-        "enterprise_id": {"type": "string", "required": true},
+        "request_id": {"type": "string", "required": true, "description": "客户端生成的UUID。逻辑去重键由 (trusted_enterprise_id, 'import_asset', request_id) 构成"},
+        "source_id": {"type": "string", "required": true, "description": "所属数据源标识，A 验证其归属后交 D 判权"},
+        "enterprise_id": {"type": "string", "required": true, "description": "客户端声明，实际由 D 解析之上下文确定"},
         "asset_metadata": {
-          "origin_reference": {"type": "string", "required": true, "description": "采集出处"},
-          "origin_time": {"type": "string", "required": true, "description": "采集时间"},
-          "original_version": {"type": "string", "required": true, "description": "原始提供方的版本"},
-          "processed_version": {"type": "string", "required": false, "description": "处理后的版本（未经清洗处理时可空）"},
-          "checksum": {"type": "string", "required": true, "description": "内容校验和"},
-          "checksum_algorithm": {"type": "string", "required": true, "description": "如 sha256"},
-          "parent_asset_id": {"type": "string", "required": false, "description": "处理血缘（跨企业父资产将触发越权拒绝）"}
+          "origin_reference": {"type": "string", "required": true, "description": "采集出处，缺失返回 MissingMetadata"},
+          "origin_time": {"type": "string", "required": true, "description": "采集时间，缺失返回 MissingMetadata"},
+          "original_version": {"type": "string", "required": true, "description": "原始版本，缺失返回 MissingMetadata"},
+          "processed_version": {"type": ["string", "null"], "required": false, "nullable": true, "description": "处理版本，未清洗时显式传入 null 或缺省，清洗后资料必填"},
+          "checksum": {"type": "string", "required": true, "description": "内容校验和，用于内容指纹与完整性校验"},
+          "checksum_algorithm": {"type": "string", "required": true, "description": "校验和算法（如 sha256），不支持算法返回 UnsupportedChecksumAlgorithm，计算不匹配返回 ChecksumMismatch"},
+          "parent_asset_id": {"type": ["string", "null"], "required": false, "nullable": true, "description": "父资产血缘标识；由 A 解析归属，跨企业引用由 D 判权拒绝并返回 InvalidParentAsset"}
         }
       },
-      "output": {"asset_id": "string", "lineage_id": "string", "revision": "string"},
-      "errors": ["PermissionDenied", "SourceNotFound", "Conflict", "InvalidParentAsset", "UnknownResult", "ModuleDisabled"],
-      "permissions": {
-        "auth_context": "D 模块解析身份",
-        "object_ownership": "归属 enterprise_id；所引用的 source_id 及 parent_asset_id 必须由 A 解析其所有权并交 D 判权，不可轻信输入",
-        "action": "请求 D 模块对 a:import_data_asset 放行"
+      "output": {
+        "asset_id": {"type": "string", "description": "生成的独立资产标识"},
+        "lineage_id": {"type": "string", "description": "血缘链路追踪标识"},
+        "revision": {"type": "string", "description": "新资产初始修订号 v1"}
       },
-      "idempotency": "请求键为 request_id。同内容(checksum)但出处不同的请求将产生独立的资产，不会无条件合并。同 request_id 同载荷重放返回已有 asset_id (不变成新写入)；同 request_id 异载荷 Conflict。请求丢失状态保留 UNKNOWN，不盲重做。",
+      "errors": [
+        "PermissionDenied",
+        "SourceNotFound",
+        "Conflict",
+        "InvalidParentAsset",
+        "MissingMetadata",
+        "UnsupportedChecksumAlgorithm",
+        "ChecksumMismatch",
+        "ClassificationConflict",
+        "UnknownResult",
+        "ModuleDisabled",
+        "ConfigurationMissing",
+        "DependencyUnavailable"
+      ],
+      "permissions": {
+        "auth_context": "D 模块解析身份与企业范围",
+        "object_ownership": "归属由可信上下文解析。引用的 source_id 和 parent_asset_id 必须由 A 自主解析实际所有权并交 D 判权，不可信任客户端输入",
+        "action": "请求 D 模块对 a:import_data_asset 许可"
+      },
+      "idempotency": "逻辑去重键为 (trusted_enterprise_id, 'import_asset', request_id)。内容指纹 checksum 与请求去重严格解耦：同一内容在不同合法出处或处理版本下属于不同合法独立请求，不会无条件合并为同一资产。同请求键同载荷重放时先核验当前权限，通过后回放已有 asset_id；同请求键异载荷返回 Conflict。请求未知超时保留 UNKNOWN，使用原 request_id 查询核对，不盲换新键重试。不可变追加模式下覆盖更新不适用，无需 expected_revision。",
       "revision": "新记录自动产生 v1 修订号",
-      "approval_binding": "NONE（敏感资产导入审批规则尚未确定，本期默认不启用；权威为 C，由 D 校验）"
+      "approval_binding": "NONE（敏感资产导入审批规则尚未确定，本期默认不启用；批准权威为 C，由 D 校验绑定与审计）"
     },
     {
       "name": "fetch_data",
       "description": "只读查询结构化资产",
-      "input": {"source_id": "string", "query": "object", "enterprise_id": "string"},
-      "output": {"data": "object", "lineage_id": "string", "status": "string", "revision": "string"},
-      "errors": ["PermissionDenied", "ModuleDisabled", "SourceError", "Timeout", "NotConnected"],
+      "input": {
+        "source_id": {"type": "string", "required": true},
+        "query": {"type": "object", "required": true},
+        "enterprise_id": {"type": "string", "required": true}
+      },
+      "output": {
+        "data": {"type": ["object", "null"], "nullable": true, "description": "资产结构化数据。合法无记录或未接入时显式为 null，有记录时为 object"},
+        "lineage_id": {"type": ["string", "null"], "nullable": true, "description": "关联血缘标识，无数据时为 null"},
+        "status": {"type": "string", "enum": ["SUCCESS", "NO_RECORD", "NOT_CONNECTED"], "description": "业务查询状态"},
+        "revision": {"type": ["string", "null"], "nullable": true, "description": "回显当前对象的 revision 版本号，无记录时为 null"}
+      },
+      "errors": [
+        "PermissionDenied",
+        "SourceNotFound",
+        "ModuleDisabled",
+        "ConfigurationMissing",
+        "DependencyUnavailable",
+        "SourceError",
+        "Timeout"
+      ],
       "permissions": {
         "auth_context": "D 模块解析执行上下文",
-        "object_ownership": "受限于所请求的 source_id 归属，跨企业绝对拒绝，不显露存在性",
+        "object_ownership": "受限于所请求的 source_id 归属，跨企业访问一律返回 PermissionDenied，且绝对不透露对象存在性",
         "action": "请求 D 模块对 a:read_data_asset 放行"
       },
-      "idempotency": "纯只读查询，合法无记录时 data 返回 null 且 status 为 NoRecord；回显 current_revision 供比对",
-      "revision": "不适用并发写入",
+      "idempotency": "纯只读查询，无写入并发。有权但无记录时返回 status='NO_RECORD' 且 data=null；未接入连接器时返回 status='NOT_CONNECTED' 且 data=null；功能关闭返回 ModuleDisabled；L缺配置返回 ConfigurationMissing；D不可用返回 DependencyUnavailable；超时返回 Timeout。绝不将超时或故障伪装成正常空结果。",
+      "revision": "回显当前对象实际 revision 供客户端识别",
       "approval_binding": "NONE"
     },
     {
       "name": "search_knowledge",
-      "description": "企业知识库预留只读查询",
-      "input": {"query_text": "string", "enterprise_id": "string"},
-      "output": {"results": "array", "status": "string"},
-      "errors": ["NotImplemented", "ModuleDisabled", "PermissionDenied", "Timeout"],
+      "description": "企业知识库预留只读查询入口（P1仅声明接口边界，运行能力 UNAVAILABLE）",
+      "input": {
+        "query_text": {"type": "string", "required": true},
+        "enterprise_id": {"type": "string", "required": true}
+      },
+      "output": {
+        "results": {"type": "array", "description": "检索结果列表"},
+        "status": {"type": "string", "enum": ["SUCCESS", "NO_RECORD"]}
+      },
+      "errors": [
+        "PermissionDenied",
+        "NotImplemented",
+        "ModuleDisabled",
+        "ConfigurationMissing",
+        "DependencyUnavailable",
+        "Timeout"
+      ],
       "permissions": {
         "auth_context": "D 模块解析执行上下文",
-        "object_ownership": "限定返回所属 enterprise_id 数据，跨企业拒绝",
+        "object_ownership": "限定返回所属 enterprise_id 数据，跨企业拒绝且不泄露",
         "action": "请求 D 模块许可 a:search_knowledge"
       },
-      "idempotency": "只读查询，超时必须抛出异常，运行 UNAVAILABLE",
+      "idempotency": "纯只读查询，当前运行 UNAVAILABLE",
       "revision": "NONE",
       "approval_binding": "NONE"
     },
     {
       "name": "prepare_backup_manifest",
-      "description": "生成只读配置及系统表资产快照清单，供 F 使用",
-      "input": {"enterprise_id": "string"},
+      "description": "生成只读配置及系统表资产快照清单，供 F 模块整体编排使用。A 不直接执行备份存储或系统恢复",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true}
+      },
       "output": {
-        "manifest_id": "string",
-        "snapshot_time": "string",
-        "asset_list": [
-          {"asset_ref": "string", "category": "string", "scope": "string", "checksum": "string", "location_info": "string"}
-        ]
+        "manifest_id": {"type": "string", "description": "快照清单标识"},
+        "snapshot_id": {"type": "string", "description": "一致性快照版本标识"},
+        "snapshot_time": {"type": "string", "description": "快照时点 UTC ISO8601"},
+        "asset_list": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_ref": {"type": "string", "description": "资产唯一引用"},
+              "category": {"type": "string", "enum": ["SYSTEM_TABLE", "CONFIGURATION", "METADATA"]},
+              "scope": {"type": "string", "enum": ["PLATFORM_GLOBAL", "ENTERPRISE_SCOPED"]},
+              "revision": {"type": "string", "description": "资产实际修订版本号"},
+              "checksum": {"type": "string", "description": "内容校验和及算法，如 sha256:..."},
+              "location_info": {"type": "string", "description": "受控定位信息"}
+            },
+            "required": ["asset_ref", "category", "scope", "revision", "checksum", "location_info"]
+          }
+        }
       },
-      "errors": ["PermissionDenied", "ModuleDisabled"],
+      "errors": [
+        "PermissionDenied",
+        "SnapshotInconsistency",
+        "ModuleDisabled",
+        "ConfigurationMissing",
+        "DependencyUnavailable"
+      ],
       "permissions": {
-        "auth_context": "管理员或普通身份均受 D 模块统一解析",
-        "object_ownership": "清单的作用域由可信上下文决定，填企业ID无法强行升级到全局平台",
-        "action": "a:prepare_backup_manifest"
+        "auth_context": "由 D 模块解析。平台范围清单需显式平台权限，普通企业调用填入参数无法升级为平台范围",
+        "object_ownership": "清单条目限定为 A 模块管理的系统表与配置元数据，其他模块资产由原归属方提供",
+        "action": "请求 D 模块对 a:prepare_backup_manifest 许可"
       },
-      "idempotency": "无副作用的快照读取操作。每次调用生成基于当前 snapshot_time 的独立版本一致性清单",
+      "idempotency": "无副作用的快照读取操作。每次调用生成基于特定 snapshot_id 的版本一致清单；若无法保证多资产同一时点一致性，返回 SnapshotInconsistency，仅单一时间戳不可作为一致性证明。",
       "revision": "无并发修订",
       "approval_binding": "NONE"
     }
   ],
   "data_ownership": [
-    "A 拥有并负责下述实体的内部归属解析：",
-    "a_data_sources: 数据源，可继承 PUBLIC_REFERENCE 等分类标记，受企业/平台范畴限制",
-    "a_assets: 资料资产元数据，包含校验和、来源出处等防重标记",
-    "a_lineage_records: 血缘追踪，保证处理关联的可回溯",
-    "a_knowledge_index: RAG查询所需的知识引用标识",
-    "a_backup_metadata: P1要求配置与表资产快照引用（仅供只读返回，实物落盘及整体数据权责仍归F和原模块提供者）"
+    "A 模块拥有并负责下述实体的内部解析与生命周期边界（M0 阶段仅为契约，无实际物理存储与自动删除）：",
+    "a_data_sources: 数据源元数据表。继承来源分类，归属平台或特定企业。负责登记、状态流转与软停用生命周期。",
+    "a_assets: 资料资产元数据表。记录校验和、采集出处、原始与处理版本。遵循不可变追加生命周期，不支持直接覆盖变更。",
+    "a_lineage_records: 血缘链路审计表。记录处理关联与来源血统，用于审计追溯，长期归档保留。",
+    "a_knowledge_index: RAG 知识检索索引元数据。记录引用标记与更新时点，随源资产同步失效。",
+    "a_backup_metadata: 备份快照元数据。记录清单标识 snapshot_id 与时效，供 F 模块读取。A 不拥有真实物理备份文件，不接管其他模块资产所有权。"
   ],
   "dependencies": ["D", "G", "L", "E"],
-  "consumers": [
-    {"module": "B", "reason": "调用 A 获取知识文本上下文", "status": "OPEN"},
-    {"module": "I", "reason": "调用 A 只读引用数据源及资产字段进行翻译映射", "status": "OPEN"},
-    {"module": "K", "reason": "调用 A 查询数据的来源和血缘记录", "status": "OPEN"},
-    {"module": "F", "reason": "系统备份阶段调用 A 以获取 P1 的资产备份编排清单", "status": "OPEN"}
-  ],
   "providers": [
-    {"module": "D", "reason": "A 的强制前置依赖，所有权限及可信上下文需 D 提供，当前未冻结", "status": "OPEN"},
-    {"module": "L", "reason": "依赖 L 获取企业实例属性以划定域，当前未冻结", "status": "OPEN"},
-    {"module": "E", "reason": "底层的特定数据库连接协议层，当前未冻结", "status": "OPEN"}
+    {
+      "module": "D",
+      "direction": "D -> A",
+      "usage": "运行期鉴权判决与可信身份解析；装配期前置依赖",
+      "responsible_party": "Codex (Module D seat)",
+      "status": "OPEN",
+      "condition": "待模块 D 正式服务接口契约冻结及联合签署"
+    },
+    {
+      "module": "G",
+      "direction": "G -> A",
+      "usage": "装配加载期基础公共数据模型与通信底座依赖",
+      "responsible_party": "Codex (Module G seat)",
+      "status": "OPEN",
+      "condition": "待模块 G 底座类型定义冻结及联合签署"
+    },
+    {
+      "module": "L",
+      "direction": "L -> A",
+      "usage": "运行期获取实例配置与环境边界；装配期配置注入依赖",
+      "responsible_party": "Grok (Module L seat)",
+      "status": "OPEN",
+      "condition": "待模块 L 实例配置接口冻结及联合签署"
+    },
+    {
+      "module": "E",
+      "direction": "E -> A",
+      "usage": "运行期底层数据连接器协议适配与通信驱动委托",
+      "responsible_party": "Grok (Module E seat)",
+      "status": "OPEN",
+      "condition": "待模块 E 连接器协议边界冻结及联合签署"
+    }
+  ],
+  "consumers": [
+    {
+      "module": "B",
+      "direction": "A -> B",
+      "usage": "调用 A 检索知识库文本上下文 (search_knowledge)",
+      "responsible_party": "Claude (Module B seat)",
+      "status": "OPEN",
+      "condition": "待模块 B 接口冻结"
+    },
+    {
+      "module": "I",
+      "direction": "A -> I",
+      "usage": "调用 A 只读引用数据源及资产字段进行翻译与语义映射 (fetch_data)",
+      "responsible_party": "Antigravity (Module I seat)",
+      "status": "OPEN",
+      "condition": "待模块 I 启动"
+    },
+    {
+      "module": "K",
+      "direction": "A -> K",
+      "usage": "调用 A 查询数据来源与血缘链路以进行质量分析追溯",
+      "responsible_party": "Antigravity (Module K seat)",
+      "status": "OPEN",
+      "condition": "待模块 K 启动"
+    },
+    {
+      "module": "F",
+      "direction": "A -> F",
+      "usage": "系统灾备编排时调用 A 获取系统表与配置备份快照清单 (prepare_backup_manifest)",
+      "responsible_party": "Grok (Module F seat)",
+      "status": "OPEN",
+      "condition": "待模块 F 备份编排接口冻结"
+    }
   ],
   "capabilities": [
-    "[CONTRACT_ONLY] 提供登记源与导入资产元数据约束。无真实底层存储实现，运行能力 UNAVAILABLE。",
-    "[CONTRACT_ONLY] 严格区分运行时查询状态语义（合法无记录、未接入、关闭、来源异常、超时均分立），运行能力 UNAVAILABLE。",
-    "[CONTRACT_ONLY] 依托于 D 判定的严格权限阻断，跨企业、缺身份请求均无条件默认拒绝。运行能力 UNAVAILABLE。",
-    "[CONTRACT_ONLY] 生成 P1 要求范围的系统配置与数据资产备份快照清单。运行能力 UNAVAILABLE。"
+    "[CONTRACT_ONLY] 提供数据源登记与资料资产元数据约束（出处、版本、校验和、血缘）。无真实存储与导入器实现，运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 严格区分运行时查询状态语义（合法无记录 NO_RECORD、未接入 NOT_CONNECTED、关闭 ModuleDisabled、缺配置 ConfigurationMissing、依赖不可用 DependencyUnavailable、来源异常 SourceError、超时 Timeout），绝不将异常伪装为正常空数组。运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 依托于 D 判定的严格权限阻断与隐蔽原则，跨企业、缺身份请求均无条件默认拒绝且不透露对象存在性。运行能力 UNAVAILABLE。",
+    "[CONTRACT_ONLY] 生成 P1 要求范围的系统配置与数据资产备份一致性快照清单（提供 snapshot_id 与条目校验），配合 F 编排。运行能力 UNAVAILABLE。"
   ],
   "acceptance_cases": [
     {
       "id": "TC01",
-      "scenario": "合法无记录或外部未接入查询",
-      "expected": "前置: 配置正确且有权。动作: 查询数据。预期: 返回状态 NoRecord 或 NotConnected 及 data=null，不得崩溃且不编造真实结论。适用性: 区分业务真空与故障。后续获准P1运行阶段验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "合法无记录或未接入外部源查询",
+      "precondition": "调用者具有合法权限，服务端可信身份与企业上下文解析正确",
+      "action": "调用 fetch_data 查询某合法数据源",
+      "expected": "若数据源合法但尚无数据记录，返回 status='NO_RECORD' 且 data=null；若外部连接器未就绪或未接入，返回 status='NOT_CONNECTED' 且 data=null。HTTP 状态码为 200，绝不崩溃，绝不生成虚假业务数据或空对象",
+      "applicability": "必须严格区分系统异常、未接入与业务合法空数据",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     },
     {
       "id": "TC02",
-      "scenario": "跨企业对象访问 (企业A请求企业B对象)",
-      "expected": "前置: 持企业A身份操作 B 的 source_id。动作: 操作。预期: A 向 D 判权后强制拒绝 PermissionDenied，不漏对象信息。适用性: 跨租户绝对安全。P1验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "跨企业对象访问 (企业A调用者请求企业B所有的资产)",
+      "precondition": "调用者携带企业 A 的可信凭证，请求参数中指定属于企业 B 的 source_id 或 asset_id",
+      "action": "调用 fetch_data、import_asset 或 search_knowledge",
+      "expected": "A 模块内部解析该对象实际归属为企业 B，交由 D 模块判权判定越界，直接返回 PermissionDenied 错误。响应体中严禁包含任何确认或否认企业 B 该对象是否存在的细节，杜绝嗅探泄密",
+      "applicability": "多租户数据强隔离与隐蔽原则核心门禁",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     },
     {
       "id": "TC04",
-      "scenario": "缓存/文件/任务隔离等限制情况",
-      "expected": "前置: 持久化文件或缓存操作。动作: 存取。预期: 相关记录 (如 a_lineage_records 涉及缓存) 必须带有明确的企业隔离前缀或单独库表，严禁共享空间串号。适用性: 防止存取越界。P1验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "缓存、文件、任务、会话、审计与导出隔离情况",
+      "precondition": "系统处理并发的企业多租户数据操作",
+      "action": "存取内部血缘记录、导出元数据或操作缓存",
+      "expected": "当前 M0 阶段尚未启用物理会话存储、导出服务与本地文件缓存，暂不适用运行；后续启用时，底层必须采用 enterprise_id 隔离命名空间或分库分表存储，血缘审计日志按租户严格隔离，严禁共享空间串门",
+      "applicability": "全生命周期状态与中间产物防跨企业串门",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     },
     {
       "id": "TC06",
-      "scenario": "关闭模块或缺配置拒绝",
-      "expected": "前置: 依赖配置关闭。动作: 请求接口。预期: 返回 ModuleDisabled 错误，绝不静默装作模拟成功。适用性: 阻断残缺调用链。P1验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "模块关闭、缺配置或依赖不可用时的请求拒绝",
+      "precondition": "A 模块功能开关处于关闭状态，或 L 模块缺少实例配置，或 D 鉴权依赖不可用",
+      "action": "调用 A 模块任意操作",
+      "expected": "模块关闭返回 ModuleDisabled；L缺配置返回 ConfigurationMissing；D不可用返回 DependencyUnavailable。立即阻断请求，绝不静默放行或伪装成功",
+      "applicability": "确保故障安全与失效保护",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     },
     {
       "id": "TC19",
-      "scenario": "日志/诊断防泄密",
-      "expected": "前置: 处理请求记录日志。动作: 记录。预期: 日志脱敏，严禁输出明文 Token、密码或者未经授权截断的客户资产全文。适用性: 审计与安全合规。P1验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "日志与诊断输出保密与脱敏",
+      "precondition": "系统处理请求时触发异常或记录审计跟踪日志",
+      "action": "A 模块输出诊断信息与内部日志",
+      "expected": "日志经过脱敏过滤，严禁包含明文 Token、密码、未经掩码的客户资产全文及敏感凭证，防日志泄密",
+      "applicability": "生产审计安全与保密合规",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     },
     {
       "id": "TC23",
-      "scenario": "危险文件/路径穿越/过量请求限额",
-      "expected": "前置: 请求带有相对路径如 '../' 或超体积载荷。动作: 导入/请求。预期: 基础防护层直接限额拦截报错。适用性: 防网络攻击与沙箱渗透。P1验证，当前 NOT_RUN",
-      "type": "synthetic"
+      "scenario": "危险文件、路径穿越、过量请求超限载荷拦截",
+      "precondition": "请求载荷中包含包含 '../' 或绝对路径的 source_name/origin_reference，或载荷体积超出配额",
+      "action": "调用 register_source 或 import_asset",
+      "expected": "基础框架校验层直接拦截并返回参数非法或超限错误，记录安全诊断。当前配额具体数值标注 OPEN，未确定前默认严格拒绝",
+      "applicability": "防护路径穿越与拒绝服务攻击",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-01",
+      "scenario": "重放请求时调用者当前权限已被撤销",
+      "precondition": "命中既有请求键 (trusted_enterprise_id, operation, request_id) 和相同载荷，但调用者权限已被管理员撤销",
+      "action": "再次发起重放请求",
+      "expected": "重新核验当前权限失败，直接返回 PermissionDenied，绝不重放历史成功正文",
+      "applicability": "防止权限撤销后利用旧请求重放绕过安全检查",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-02",
+      "scenario": "相同请求键发送不同载荷冲突",
+      "precondition": "使用相同的 request_id 发送与历史记录不同的载荷参数",
+      "action": "调用 register_source 或 import_asset",
+      "expected": "服务端检测到载荷与既有请求键绑定内容不符，返回 Conflict 错误",
+      "applicability": "保证幂等操作的强一致性",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-03",
+      "scenario": "新请求键但相同企业下数据源名称重复",
+      "precondition": "使用新的 request_id 尝试创建已被占用的同企业 source_name",
+      "action": "调用 register_source",
+      "expected": "目标唯一性检测失败，返回 DuplicateSource 错误",
+      "applicability": "数据源命名冲突保护",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-04",
+      "scenario": "资产导入引用跨企业父资产血缘",
+      "precondition": "在企业 A 下导入资产，但 parent_asset_id 指向属于企业 B 的资产",
+      "action": "调用 import_asset",
+      "expected": "A 解析所有权后交 D 判权，判定越界，返回 InvalidParentAsset 错误，不透露企业 B 对象细节",
+      "applicability": "防止通过血缘引用进行跨租户嗅探与非法关联",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-05",
+      "scenario": "写入请求超时丢失时保留 UNKNOWN 不盲重做",
+      "precondition": "客户端调用写入操作后发生连接超时，未收到服务端确认",
+      "action": "客户端进行错误恢复",
+      "expected": "状态保持为 UNKNOWN，客户端使用原 request_id 查询原请求落库状态；若未落库再重试，绝不盲目更换新 request_id",
+      "applicability": "防止网络抖动导致的重复写入与脏数据",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
+    },
+    {
+      "id": "TC-NEG-06",
+      "scenario": "不可变追加模式下覆盖更新不适用",
+      "precondition": "客户端尝试对已有 asset_id 传入旧版本 revision 请求覆盖",
+      "action": "调用 import_asset",
+      "expected": "由于契约限定为不可变追加创建新记录，不支持资产就地修改，直接拒绝覆盖更新操作",
+      "applicability": "保证资产版本历史不可篡改与线性可追溯",
+      "verification_phase": "P1 运行实现阶段",
+      "result": "NOT_RUN"
     }
   ],
   "open_questions": [
-    "D/L/E 等 Provider 在真实系统启动装配图及传递上下文 Token 的具体结构当前为 OPEN。",
-    "敏感导入触发 C 审批的具体阈值规则为 OPEN。"
+    "系统装配依赖图尚未全线冻结，D/G/L/E 各边目前保持 OPEN 状态，待跨模块接口会签与全局拓扑核验后方可确认无循环依赖。",
+    "Q07 接口双方核对当前状态为 NOT_RUN / OPEN，需在后续阶段由 D/G/L/E 责任席位联合核对与正式签署。",
+    "敏感资产导入触发 C 审批的具体条件和阈值当前标注 OPEN，未确定前默认不启用审批流程。",
+    "TC23 中请求载荷与路径长度的具体配额数值当前标注 OPEN，未确定前入口默认严格限制。"
   ]
 }
