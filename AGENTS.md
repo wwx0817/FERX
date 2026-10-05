@@ -22,7 +22,7 @@ Codex当前聊天继续担任统领，独立CLI席位暂不启用，不阻断已
 
 Antigravity桌面交付目录为工作区`DELIVERY/`，已忽略入Git；统领将经过核对的T03/bundle搬入私有交付目录再执行合并门禁。桌面里不调用agy，不选择主工程作为工作目录，不修改控制、其他模块、公共文件或主线。实际准入以TASK/BASELINE及最新统领记录为准。
 
-### 最新调度：团队两条线，等待用户宣布（2026-10-04）
+### 历史调度：团队两条线，等待用户宣布（2026-10-04；由下方10月5日放行覆盖）
 
 用户允许M0文档/契约不再等待Grok公共独立复核；该复核DEFERRED，不得伪造PASS或公共G0 APPROVED。用户随后明确：先完成检查，等本人再次宣布；当前Codex/Antigravity/Grok模块任务WAITING_USER_START，不写模块契约或业务代码。
 
@@ -33,3 +33,9 @@ Antigravity首次在自身工作区如实报告实际模型、目录、Git SHA�
 首里程碑是 P1-各模块-M0。只交范围、契约、数据归属、用例及风险，不抢做 M1；P1 不接真实模型、云电脑 Bot、tool calling、正式 GUI 或行业正式标准。能力分别标识 IMPLEMENTED_REAL / IMPLEMENTED_SIMULATED / CONTRACT_ONLY / UNAVAILABLE，结果沿用 PASS / FAIL / NOT_RUN / NOT_APPLICABLE / DEFERRED。
 
 完成后提交 T03、原始证据和 Git bundle，停止写入等待 T04。开发者不得自行批准自己；候选合并、Linux 检查、独立复核、主线复验与统领明确 APPROVED 全部满足后才进入下一个里程碑。跨任务边界暂停并记录 T02，由用户本人批准后调整，已有任务内授权不重复申请。接力先冻结旧写入者、保全 WIP、递增 owner_epoch 并复验。
+
+### 最新生效：正式开工与Codex新聊天开发（2026-10-05）
+
+用户本人已宣布文档发出、正式开工，并要求打开权限，具体Codex开发由用户新开的聊天执行。先读docs/派工包/P1-M0-20261005/00-正式开工放行说明.md。本主工程聊天只统领/检验/合并，不再编写D/G；新的Codex开发聊天为D/G唯一写入者，旧任期1已冻结保全，新owner_epoch=2，首任务D-M0。其完整任务为docs/派工包/P1-M0-20261005/01-Codex-新聊天开工任务.md。无需独立CLI登录，产品写入/本任务Git通过根scripts/ferx_sandbox.py codex的受控命令，不能宿主直接写或调用Codex CLI再开第二写入者。
+
+Codex D、桌面Antigravity A、Grok Build E三家准确首M0任务READY，其余本席位模块排队。收到旧派工文档里的WAITING_USER_START不要重复等宣布，先核对最新TASK/BASELINE/任期；不一致则报告，不自行改控制。Claude仍WAITING_DEPENDENCY，替补PAUSED，M1未放行。Grok Bot/Muse公开资料首批READY，由用户在各自云窗口启动；实际环境未知不假说已建库，仿真生成仍DEFERRED。独立复核及每模块合并检验等原约束继续。
