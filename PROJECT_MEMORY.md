@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），首批D/A/E交付检验已记录；A/E需返修，D待完整独立复核；用户亲自转发修改文档，当前冻结。
+最后更新：2026-10-05（Asia/Shanghai），Codex补充检验发现3项契约问题；用户明确三家需要修复，原D/A/E-M0 R1已READY；内部复盘已建立，后续派工必读。
 
-当前实况先读本文件最末「2026-10-05 首批交付检验、返修文档与下一里程碑暂停」。AI开工学习仍为规范依据，用户最新修订优先；历史READY或等待宣布不代表当前状态。工作区/版本状态须复查实际文件。
+当前实况先读本文件最末「2026-10-05 Codex补充检验、返修实际开放与统领内部复盘」。AI开工规范与用户最新修订继续有效；历史FROZEN/等文档已发描述已由用户要求立即可修复覆盖，准确准入查实际TASK/BASELINE/控制。
 
 ## 用户要求
 
@@ -354,3 +354,33 @@ D候选静态/结构语义核对未发现需立即返修的M0阻断，OPEN保留
 - 三任务仍FROZEN，entry_result=NEEDS_INFORMATION且列真实T04，TASK/BASELINE有最新覆盖；调度M0_CHANGES_REQUIRED_FROZEN，主力FROZEN_PENDING_USER_REPAIR_DISPATCH，无自动修复/自动下任务。Antigravity普通桌面只读保护维持，不重启agy；Grok白名单/现有VPN保持；原Codex聊天仅统领，D/G唯一开发者仍用户新聊天。
 - 第二里程碑设计先暂停，待质量问题处理后按约4—5小时有完整目标的工作包设计，避免碎任务，不凑时长/跳逐模块门禁；设计后仍等本人指令再编写各AI任务。G/H/I/J/K/F/L/M1未放行，Claude等待，替补PAUSED；Bot/Muse无新交付不假计已建库，仿真/合成业务数据生成DEFERRED。
 - 现有heartbeat更新为监督新R1交付/完整独立意见/用户实际转发，保持静默、不自动解冻或派工。实查现有周期为每日14:30，保留实际周期；历史“每小时”不代表当前设置，不重建重复自动化。准确文档提交/私有备份与修订单完整性记录见.control/evidence/M0-review-documents-20261005-final.json，不代表产品APPROVED。
+
+## 2026-10-05 Codex补充检验、返修实际开放与统领内部复盘
+
+用户要求“现在检验codex的交付结果有没有问题”，完成后对第一里程碑复盘、整理改进形成给统领自己看的文档，用于下次合理派工。随后明确指出“你冻结了他们吗，他们现在需要修复哦”，授权立即恢复三家原任务返修，最后要求继续原先检验/复盘工作。本次没有开展第二里程碑具体设计或新AI派工。
+
+### Codex补充检验
+
+被检D仍为原source 7ad71ec518b065f955861f8ec8757b84589fdbfa、epoch2、原base5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71；复查时树干净，没有新产品提交。重新verify bundle/head，逐一核T03产品/原始证据摘要，7项需求、10公开操作和10原TC+6补充用例，31项核对PASS。原候选4f80ceafcfc1eee04954502b69d056df29943ff1 Linux公共19项pytest/ruff/mypy/契约检查PASS与准确文件未变，本轮不重复跑这些不能捕捉语义问题的程序测试；不是D业务测试通过。
+
+逐共享类型与操作字段发现3项须修正：D-R1-01审计audit_event.object_id与append_audit.event.entity_id缺区别/统一；D-R1-02共享VERIFY与身份成功VERIFIED枚举不同；D-R1-03身份/角色可变管理操作幂等REQUIRED却没有请求键传入字段或受控元数据入口，CREATE-only create_ref不解释PATCH/REVOKE；record_change的change_id去重/scope关系需明确。需局部修3份D文档，不重做/不实现业务。已有企业默认拒绝、C审批消费权威/D权限绑定审计、能力NOT_RUN、完整T03及原bundle失败保全等正确成果保留。
+
+D最新T04改为CHANGES_REQUIRED，原WAITING_DEPENDENCY判断及原机器T04保全在.control/reviews/history，不删除旧结论。D真正独立复核仍缺，旧Grok240.01秒超时无完整意见仍NOT_RUN，未重试/未假PASS；已知文档问题与待独立条件分别记录。原公共复核仍DEFERRED。补充记录docs/reviews/P1-D-M0-20261005-补充检验.md，独立修改文档docs/修订单/P1-M0-20261005/03-Codex-D-M0-修改文档.md，原始证据.control/evidence/D-M0-supplemental-review-20261005.json。
+
+### 纠正冻结阻断，三家原M0返修现已READY
+
+我此前把交付检查冻结保留到了返修阶段，并要求同步“文档已发”后才恢复，挡住作者修改；用户纠正后立即开放，没有要求再次宣布/批准原任务内修复。三家保持原作者/epoch2、1、1和原base/首交提交，未reset或重写WIP，原TASK/BASELINE也保全。
+
+当前control release_state=M0_REPAIR_RELEASED，主力REPAIR_READY；codex D、antigravity A、grok-build E原M0任务state/entry_result均READY、repair_round=1、T04均CHANGES_REQUIRED。产品白名单仍各自contracts/D、A、E及docs/modules/同模块，修订单只要求原三份文件；没有扩模块。当前TASK改成明确R1入口，旧FROZEN描述由新入口覆盖，修订单自身也同步READY，各自输出存最新副本。正常作者核对后直接修，不再等“文档已发”通知。统领不代写D/G、不调用模型开始产品任务、不发送外部消息/创建另一聊天，用户仍亲自转发修改文档。
+
+实际权限验证：Codex/Grok经受控入口在各自两个目录临时创建/删除探针成功、打开公共pyproject写入被EROFS拒绝；桌面Antigravity A两个目录可写，公共pyproject实际打开拒绝，H路径普通模式只读。桌面不是OS沙箱，未恢复agy。证据.control/evidence/M0-R1-release-20261005.json。返修后重交R1再冻结检验，审旧版使用保全副本/候选，不让原席位一直停工。
+
+### 内部复盘与后续派工原则
+
+[统领内部复盘](docs/retrospectives/P1-M0-首轮统领复盘-20261005.md)已建立，AGENTS要求下一次实际分配任务前必读，用户不需转发该内部文件。范围仅首批M0首轮，不假计十二模块/第一工程完成。
+
+主要教训：当前首模块只写3份M0文档，规模不足支持4—5小时连续有效工作；任务入口混长期/历史/准入而过长；已定C/D/E/AF职责应简短突出；公共字段类型/交付模板需更直观；跨文件相同不证明共享类型与操作一致，必须核字段/枚举/键实际传入；独立复核需要派工前实际安排，完整包约115848字节/两轮/240秒超时原因UNKNOWN，不归咎VPN/账号；收到已有返修授权要同步权限，不加二次宣布；当前状态单独展示、历史保全；按精确版本复用检查、不能公共19项PASS冒充模块业务。任务工时没有可靠分段证据，不从commit推算纯工时，不承诺靠拖延凑4—5小时。
+
+已记录10项统领派工前核对和已完成/待实施清单。未来按完整目标估算约4—5小时有效工作包，保留每模块门禁/M0先行，减少重复正文和手工同义定义；字段schema/模板/生成校验工具只为后续获准公共任务待办，本轮没改公共代码。该清单是统领工作方法，不增加逐条用户审批。
+
+第二里程碑具体设计依旧暂缓至交付问题处理，设计完仍等用户指令再写各AI新任务；G/H/I/J/K/F/L/M1未放行。Claude等待、替补PAUSED；Bot/Muse公开参考辅助无新交付不假计完成，仿真业务数据生成DEFERRED。没有产品候选apply/合入main，原报告和失败保留。heartbeat更新为监督当前R1 READY的交付，未变化安静、无自动新派工/无盲重试。准确统领文档提交、私有备份和一致性见.control/evidence/M0-retrospective-20261005-final.json。

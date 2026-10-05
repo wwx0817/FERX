@@ -18,7 +18,7 @@
 | 返修产品白名单 | `contracts/A/contract.json`、`contracts/A/contract.md`、`docs/modules/A/M0.md` |
 | 报告、日志、bundle | 本工作区 `DELIVERY/`，不加入 Git |
 
-当前控制状态为 **FROZEN**。收到文档后先读取 TASK.md、BASELINE.json 和原开工规范，只读核对；统领恢复本任务 READY 后才写上述三份产品文件。不要自己改 TASK、BASELINE、权限、控制状态或公共文件。用户亲自发送修改指令，统领没有替用户启动开发。
+最新返修状态为 **READY（R1）**。用户明确三家现在需要修复后，统领已恢复原 A-M0 白名单。读取最新 TASK.md、BASELINE.json 和原开工规范，核对任务/任期/目录后即可按本单修改，不需再次宣布或等待“文档已发”通知。原版本 T04 仍为 CHANGES_REQUIRED；READY 不是批准。不要自己改 TASK、BASELINE、权限、控制状态或公共文件。用户亲自发送修改指令，统领没有替用户启动开发。
 
 首次返修记录实际模型、pwd、Git HEAD、工作树状态、任务和任期；模型/额度未知就写 UNKNOWN，不复制或输出个人登录资料。当前 HEAD 应保留上述被审源提交；以后若统领提供新基线，以最新 TASK/BASELINE 为准，报告真实版本，不自行 pull/reset/rebase。
 

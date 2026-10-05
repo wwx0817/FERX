@@ -17,7 +17,7 @@
 | 返修产品白名单 | `contracts/E/contract.json`、`contracts/E/contract.md`、`docs/modules/E/M0.md` |
 | 报告与 bundle | CLI `/output`，映射主工程 `.control/seats/grok-build/output/` |
 
-当前控制状态为 **FROZEN**。先只读核对 TASK/BASELINE、原规范、HEAD 和任期；统领恢复本任务 READY 后才返修。不要自行改状态或绕过入口。产品文件和本任务 Git 写入继续经 scripts/ferx-seat grok-build --write 或 scripts/ferx_sandbox.py grok-build 的任务入口；不在宿主直接写产品。不启动子代理，不修改 C/D/A/G/L、公共配置/格式/检查脚本/锁文件/迁移/主线。现有 VPN 不阻断必要任务时不排查。
+最新返修状态为 **READY（R1）**。用户明确三家现在需要修复，统领已恢复原 E-M0 白名单；核对最新 TASK/BASELINE、原规范、HEAD 和任期后即可返修，不需再次宣布或等“文档已发”通知。原版本 T04 仍 CHANGES_REQUIRED，不得自批。不要自行改状态或绕过入口。产品文件和本任务 Git 写入继续经 scripts/ferx-seat grok-build --write 或 scripts/ferx_sandbox.py grok-build 的任务入口；不在宿主直接写产品。不启动子代理，不修改 C/D/A/G/L、公共配置/格式/检查脚本/锁文件/迁移/主线。现有 VPN 不阻断必要任务时不排查。
 
 原任务和规范继续有效，本修订单是原 M0 的 R1，不创建新里程碑。最新实际 TASK/BASELINE 优先；不用旧附件任意替换版本，不自行 reset/rebase/force push。
 
