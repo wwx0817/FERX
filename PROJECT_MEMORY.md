@@ -511,3 +511,23 @@ G0独立批准、M1合并入口阶段/代码/测试/迁移支持、旧作者保�
 本次核对原第二里程碑文档：每家4—5小时只是首个有效工作窗，在场三家累计12—15 AI工时，Claude加入四家16—20；不代表整个12模块M1完成。完整M1当前按范围给未经吞吐实测的粗预算：模块实施含自检61—97累计有效AI工时，独立复核/联调/常规返修15—30，合计76—127取整约80—130。公共/M0前置及额度/依赖等待另计，不包括M2/M3/P2/P3；估算不增加业务/任务或改变READY。每模块估计仅为统领判断，非已有文档冻结预算或实际用时，私有明细.control/evidence/P1-M1-effort-provisional-20261005.json。
 
 2027-02-28仍为原工程验证版条件性目标；较长可安排窗口支持争取，但尚无M1实际吞吐，不能据开机时长保证完成或生产验收。此前全部M1“1—2周”是每日4—5小时假设下的粗估，不是测得工期；首批真实实现/返修/等待与额度记录出来后重新估计，不用验收节点比例线性外推。
+
+## 2026-10-05 本批前置交付检验、F批准与同任务返修
+
+用户最新要求“检查三者的工作，都说完成了”。本聊天严格限权限/检查/受控合并，没有代写产品/公共/迁移代码、启动作者/模型/其他聊天或发消息。接收COMMON/G/H/L/F五包，I/J/K仍原base无提交/包；不能把当前提交完成叫全部前置完成。
+
+原base25999b40ed577e3c28ea8dd833314f3c3447dddc。COMMON author a5083c2bbf4b6e7107d31c12ad12b79b57b6830f/epoch2；G f9c385d5bd3ec05f9413b4469726ef3a0ef6390b/2；H 7fe9eeff9802468a9b21127ea6521c4f79569679/1；L 1f32ac81b74e75eaf9853148cd361ed8bd42a218/1；F b2ca8602349555422b160047145684aaecd90dae/1。停写/空闲锁/干净树后短暂冻结、完整原件和旧TASK/policy保全。bundle verify、版本/范围、Git文件/报告/日志摘要一致，有限常见秘密模式无命中，不读个人凭证或称全面安全审计。
+
+COMMON隔离源检查110通过，真实反例发现：旧tests/test_registry.py全体CONTRACT_ONLY使已实现manifest检查失败109/1；gate读enabled而实际enabled_by_default导致helper接受默认启用UNAVAILABLE（不夸称全门禁绕过）；实际per_task_records被忽略，current_task=None；原作者base与新main target绑定混用使前向复验无明确定义。COMMON CHANGES_REQUIRED。同任务用户本人明确“批准，仅增加这个测试文件”，已仅新增tests/test_registry.py到原公共白名单并恢复READY，owner_epoch2不增。新代码COMMON_PATHS须相应修；主线代码未由统领修。旧独立DEFERRED/取消/超时保全，不自动重跑。
+
+H四组CHANGES_REQUIRED：未接入J/C返回0与缺依赖/空状态矛盾；metadata/关联键摘要缺漏、内容/请求去重与UNKNOWN提交规则；岗位/任务归属及F/K提供方和D动作登记不足；get_channel_status载体枚举、limit超界规则多解。L三组CHANGES_REQUIRED：企业值/修订存储错归G；required=true却允许省略及请求/服务端revision含义不定；原键重放/未知结果/C一次性领取消费与D审计提交需诚实默认拒绝。原正确范围/两个企业示例/未确认术语/五个H操作等保留，不从零重做。G/H/L各源Linux静态/19框架测试退出0，行为仍NOT_RUN；没有把静态通过当这些语义已关闭。
+
+F由未参与实现的统领真实独立阅读十二操作/十五用例/原需求和A/D/E职责比较，scope为M0文档，运行UNAVAILABLE/业务NOT_RUN。target=a9c35d500e9f34359cef2214a6590e3e025e3f59；保全原F三blob的统领整合source=2c130ad7883800e77ff30b8b1851d66fe405e1f6；已安装ferx_merge.py串行prepare/apply，candidate及实际产品main=cbfe6bb67d28f538f1df989294afce6a695c5125，Linux候选及main实际复验退出0。A/D/E九blob未改，原作者F source保留。F APPROVED仅契约；H P1后台投影/P3页面消费声明以及A完整备份版本/快照引用为组合启用前提醒，不伪造Q07双方会签/DB/备份/恢复/升级运行。
+
+G M0内部阅读无统领阻断返修项，WAITING_DEPENDENCY，原产品只读，必须真实非Codex独立报告；用户转发准确Grok复核包，不启动旧CLI复核。准确新候选在本轮文档提交后以干净最新main准备，原作者SHA与集成source/candidate/target明确分开；完整版本包放Grok/output，不把文档提交当产品测试SHA。COMMON先返修后另核新的独立候选。
+
+已同次恢复COMMON/H/L原范围READY；I/J/K原READY未交付。Codex在COMMON、Grok在L分支，原G/F分支/提交/包保留；policy使G/F产品只读，当前真实仍席位级保护，不声称新细任务工具已安装。TASK/BASELINE/RUNTIME_POLICY同步，真实正反权限探针完成且未改产品字节。首次Codex新增测试文件0444导致可写探针失败，调整仅获准文件权限后实际通过，失败保全；不是JSON READY就假称可写。Antigravity桌面普通H/I/J/K可建删空探针，根配置/A/模块源码拒写，不恢复agy。CLI保留白名单/宿主VPN，不排查无关网络。
+
+T04 docs/reviews/P1-前置交付-20261005-检验与合并T04.md；三返修及G独立入口在docs/修订单/P1-前置检验-20261005/，已放各自报告目录，用户亲自转发。机器原件/反例/控制/权限在.control/intake/20261005-prerequisites、.control/evidence/prerequisites-20261005和reviews相应T04。任何作者新source都需准确重新检验，不reset、删历史或自动接力。
+
+调度M0_PREREQUISITES_REPAIR_G_REVIEW_F_APPROVED_M1_WAIT_GATES；模块批准A/D/E/F-M0共4/48=8.33%，M0=4/12=33.33%，M1/M2/M3仍0。COMMON未G0批准且新门禁未安装，真实DB准入尚缺。Claude B/C未交付/WAITING_DEPENDENCY，替补PAUSED，Bot/Muse未获本轮验收、业务仿真DEFERRED。已获本批启动授权持续有效，通过真实前置后才开M1，不要求第二次宣布。
