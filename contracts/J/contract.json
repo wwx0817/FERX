@@ -1,0 +1,567 @@
+{
+  "module_id": "J",
+  "contract_version": "0.1.0-proposed",
+  "status": "DRAFT",
+  "phase": "P1",
+  "task_id": "P1-J-M0-01",
+  "owner_epoch": 1,
+  "repair_round": 3,
+  "requirements": [6, 7, 8, 9, 10, 59],
+  "scope": {
+    "description": "模块J (departments)：部门组织配置、岗位Agent模拟关联、部门进度只读共享与全链路监测骨架的M0候选契约",
+    "inclusions": [
+      "部门组织架构只读查询契约（get_department_structure），支持按企业层级查询部门结构",
+      "岗位与部门归属权威解析只读服务契约（resolve_role_department），供H工作台与D鉴权跨模块调用，提供岗位合法性与归属判定权威",
+      "部门任务进度与链路指标只读共享服务契约（get_department_progress），供H工作台/看板与部门看板只读聚合，明确共享只读不授予跨部门写权限（P1无GUI界面）",
+      "岗位Agent模拟关联配置只读查询契约（get_agent_profile），返回岗位对应Agent模式与能力清单，明确携带is_simulated=true标记",
+      "部门内全链路任务流转监测快照只读查询契约（get_pipeline_monitor_snapshot），提供链路状态与阻塞点概要",
+      "部门成员与岗位绑定列表只读查询契约（list_department_members），支持分页检索",
+      "基于D模块可信上下文与隐蔽原则的岗位数据隔离与跨租户防嗅探机制"
+    ],
+    "runtime": "本M0没有运行时。所有操作当前调用结果均为CAPABILITY_UNAVAILABLE；契约候选不等于模拟器或实现已运行。"
+  },
+  "non_goals": [
+    "产生跨部门自动指挥、越权调度或未经授权的超级Agent自主经营能力",
+    "接入真实大语言模型、自动化Bot、云电脑或自主决策自运行Agent系统",
+    "开发或交付正式Web前端界面、部门看板页面或交互工作台（P3规划范围）",
+    "建立物理数据库表、持久化存储迁移脚本或跨部门消息总线",
+    "代替D签发身份认证或安全审计；代替C管理一次性授权审批流",
+    "原需求57（REMOVED，不进入任何工程）；修改公共代码、其他模块文件、脚手架或检查脚本",
+    "编写M1业务实现代码（本任务严格限定于M0范围契约与设计文档）"
+  ],
+  "shared_semantics": {
+    "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不查询、不返回对象正文），绝不可用于构造身份或越权提权。",
+    "object_resolution": {
+      "department_and_role_authority": "J模块为企业部门与岗位组织结构的唯一权威源。外部模块（如H工作台、D授权、K问题分派）必须通过resolve_role_department公开端口核验岗位与部门归属，严禁自建岗位表或信任请求自报归属。",
+      "read_only_progress_boundary": "部门进度共享（需求7/59）仅为只读汇总服务，绝不因共享进度而授予调用方跨部门写权限、任务修改权限或状态强制流转权限。",
+      "role_resolution_boundary": "显式请求的岗位标识role_id若在当前企业未解析或属他企业，严格统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED，隐蔽原则，杜绝跨租户枚举嗅探）；仅当role_id经可信解析为本企业合法岗位但无绑定/无配置记录时，才返回独立无记录规则（status=NO_RECORD且对应字段为null）。与H/K消费方隐蔽边界完全一致。",
+      "session_and_config_authority": "B模块为会话引用的唯一权威源；L模块为企业组织配置与Agent模式来源；D模块为身份与授权边界。J仅在只读画像中声明岗位会话引用关系与模式来源，B未就绪时固定返回UNAVAILABLE且session_id=null，J不自建会话库，不声称已联通。",
+      "concealment_principle": "跨企业访问部门、岗位或成员信息，或者显式对象未解析/属他企业时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。本企业合法对象无数据时返回NO_RECORD，绝不与隐蔽混淆。"
+    },
+    "error_envelope": {
+      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|C|B|F|H）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "rules": "错误响应不包含data、results或他企业任何标识与正文信息；全部错误均明确可归因。",
+      "vocabulary_source": "错误码词汇与已批准D/E/A/H M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/RESOURCE_LIMIT_EXCEEDED对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT对齐E。"
+    },
+    "evaluation_order": [
+      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，limit必须在1-100之间，超限报LIMIT_OUT_OF_BOUNDS拒绝，严禁隐式截断；offset必须>=0；非法枚举报VALIDATION_FAILED）",
+      "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "3 模块启停检查(G)：J模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
+      "4 企业实例配置检查(L)：L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)；L端口可用但该企业缺少J必需配置返回CONFIG_MISSING",
+      "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
+      "6 对象归属与权限检查：部门或岗位属他企业或未解析返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "7 业务执行与状态判别：见outcome_matrix"
+    ],
+    "outcome_matrix": [
+      {"operation": "resolve_role_department", "situation": "显式岗位未解析或属外企业", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE", "is_success": "否（隐蔽原则，杜绝跨租户枚举探测）"},
+      {"operation": "resolve_role_department", "situation": "命中岗位与部门归属", "carrier": "status", "value": "FOUND", "is_success": "是（返回role_info非空对象）"},
+      {"operation": "resolve_role_department", "situation": "本企业有效岗位但不属于指定部门", "carrier": "status", "value": "NO_RECORD", "is_success": "否（role_info=null，明确非业务失败）"},
+      {"operation": "get_department_structure", "situation": "命中企业部门架构", "carrier": "status", "value": "FOUND", "is_success": "是（departments非空列表）"},
+      {"operation": "get_department_structure", "situation": "无部门记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（departments=[]）"},
+      {"operation": "get_department_progress", "situation": "命中部门进度（C接入）", "carrier": "status", "value": "FOUND", "is_success": "是（progress_summary非空，包含tasks_summary与approval_tasks）"},
+      {"operation": "get_department_progress", "situation": "命中部门进度（C未接入/缺C）", "carrier": "status", "value": "FOUND", "is_success": "是（progress_summary非空，tasks_summary.status=UNAVAILABLE且count为null，status_snapshot=UNAVAILABLE，不伪造0）"},
+      {"operation": "get_department_progress", "situation": "部门无进度记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（progress_summary=null）"},
+      {"operation": "get_agent_profile", "situation": "命中岗位Agent配置（B未接入）", "carrier": "status", "value": "FOUND", "is_success": "是（agent_profile非空，is_simulated=true，session_binding.status=UNAVAILABLE且session_id=null，config_source明确源于L）"},
+      {"operation": "get_agent_profile", "situation": "岗位无Agent配置", "carrier": "status", "value": "NO_RECORD", "is_success": "否（agent_profile=null）"},
+      {"operation": "get_pipeline_monitor_snapshot", "situation": "命中全链路监测快照（C接入）", "carrier": "status", "value": "FOUND", "is_success": "是（snapshot非空，health_status根据实测返回）"},
+      {"operation": "get_pipeline_monitor_snapshot", "situation": "命中全链路监测快照（C未接入/缺C）", "carrier": "status", "value": "FOUND", "is_success": "是（snapshot非空，health_status=UNAVAILABLE，tasks_metric.status=UNAVAILABLE且count为null，绝不假冒HEALTHY或0）"},
+      {"operation": "get_pipeline_monitor_snapshot", "situation": "无链路监测记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（snapshot=null）"},
+      {"operation": "list_department_members", "situation": "命中成员列表", "carrier": "status", "value": "FOUND", "is_success": "是（members列表与total_count）"},
+      {"operation": "list_department_members", "situation": "合法查询无成员", "carrier": "status", "value": "NO_RECORD", "is_success": "否（members=[]且total_count=0）"},
+      {"operation": "ALL", "situation": "模块J关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
+      {"operation": "ALL", "situation": "L中该企业缺J所需配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
+      {"operation": "ALL", "situation": "依赖端口不可用（D/G/L）", "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "is_success": "否（默认拒绝）"},
+      {"operation": "ALL", "situation": "只读查询超时", "carrier": "error", "value": "TIMEOUT", "is_success": "否（直接报错，绝不改造成空数据）"}
+    ],
+    "read_request_rules": {
+      "bounds": "JSON请求体默认上限1MiB，超限返回RESOURCE_LIMIT_EXCEEDED；limit必须在1-100之间，超限报错拒绝；offset必须>=0；未固定前严格默认拒绝超限输入。",
+      "simulation_marking": "所有Agent配置与链路模拟数据必须显式携带is_simulated=true，明确标为模拟关联配置，严禁声明真实Bot或大模型自主运行。",
+      "logging": "日志与诊断中严禁记录口令、访问令牌与个人隐私敏感数据原文，仅记录code、trace_id、department_id与role_id摘要。"
+    }
+  },
+  "operations": [
+    {
+      "name": "resolve_role_department",
+      "purpose": "解析并核验指定岗位与部门的归属合法性（供H工作台、D授权及K分派调用的权威端口）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id，否则PERMISSION_DENIED"},
+        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识，长度1-64字符"},
+        "department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "部门标识；指定时核验role_id是否隶属该部门"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "role_info": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；可信本企业有效岗位不匹配指定部门或没有适用记录时才按NO_RECORD返回null；未解析/外企业报错RESOURCE_NOT_VISIBLE，不返回null",
+          "properties": {
+            "role_id": {"type": "string", "nullable": false},
+            "department_id": {"type": "string", "nullable": false},
+            "role_name": {"type": "string", "nullable": false},
+            "is_active": {"type": "boolean", "nullable": false},
+            "permission_level": {"type": "string", "enum": ["STAFF", "MANAGER", "DIRECTOR"], "nullable": false}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体或获准内部服务",
+        "object": "组织岗位目录",
+        "action": "j.role.resolve（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_department_structure",
+      "purpose": "只读查询企业部门组织架构树与层级列表",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "parent_department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "父部门ID；省略时返回全量顶层架构"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "departments": {
+          "type": "array",
+          "items": {
+            "department_id": {"type": "string", "nullable": false},
+            "department_name": {"type": "string", "nullable": false},
+            "parent_id": {"type": "string|null", "nullable": true},
+            "manager_role_id": {"type": "string|null", "nullable": true},
+            "is_active": {"type": "boolean", "nullable": false}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "部门组织架构",
+        "action": "j.department.view（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_department_progress",
+      "purpose": "只读查询指定部门的任务进展与统计指标（共享只读服务，不授予跨部门写权限）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "department_id": {"type": "string", "required": true, "nullable": false, "rule": "部门标识"},
+        "time_range": {"type": "string", "enum": ["1D", "7D", "30D"], "required": false, "nullable": false, "rule": "默认7D"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "progress_summary": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；部门无记录时为null",
+          "properties": {
+            "department_id": {"type": "string", "nullable": false},
+            "tasks_summary": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "total_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "completed_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "in_progress_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"},
+                "blocked_tasks": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"}
+              }
+            },
+            "approval_tasks": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "count": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为非负整数；C未接入/不可用为null"}
+              }
+            },
+            "status_snapshot": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "获准查看该部门进度的可信主体或管理人员",
+        "object": "部门进度视图",
+        "action": "j.progress.view（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_agent_profile",
+      "purpose": "只读查询指定岗位的Agent关联配置与模式（固定模拟配置，P1无真实运行Bot）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "岗位标识，长度1-64字符；未解析或属外企业严格返回RESOURCE_NOT_VISIBLE，杜绝跨租户枚举探测"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "agent_profile": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；岗位无配置时为null",
+          "properties": {
+            "role_id": {"type": "string", "nullable": false},
+            "agent_name": {"type": "string", "nullable": false},
+            "mode": {"type": "string", "enum": ["COPILOT_ASSIST", "SUPERVISED_EXECUTION", "READ_ONLY_SUMMARY"], "nullable": false},
+            "capabilities": {
+              "type": "array",
+              "items": {"type": "string"}
+            },
+            "session_binding": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["BOUND", "UNBOUND", "UNAVAILABLE"], "nullable": false, "rule": "B模块为会话唯一权威源。BOUND表示B已确认绑定，UNBOUND表示B已确认无绑定，UNAVAILABLE表示B未到位/不可用，不自建会话库"},
+                "session_id": {"type": "string|null", "nullable": true, "rule": "仅当status=BOUND且B返回绑定会话时非空；UNBOUND或UNAVAILABLE时固定为null"},
+                "binding_scope": {"type": "string|null", "enum": ["ROLE_DEDICATED", "DEPARTMENT_SHARED"], "nullable": true, "rule": "仅status=BOUND时为有效值；UNBOUND或UNAVAILABLE时固定为null"}
+              }
+            },
+            "config_source": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "source_module": {"type": "string", "enum": ["L"], "nullable": false, "rule": "岗位Agent配置严格由L企业配置来源形成；L端口不可用报DEPENDENCY_UNAVAILABLE(dependency=L)，端口可用但该企业缺必需配置报CONFIG_MISSING；J不建立第二配置中心"},
+                "config_version": {"type": "string", "nullable": false},
+                "mode_selection_rule": {"type": "string", "nullable": false, "rule": "说明Agent运行模式由L模块企业策略与岗位级别共同决定；若需模板，也必须由L配置可信引用产生"}
+              }
+            },
+            "is_simulated": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "岗位Agent配置",
+        "action": "j.agent.profile（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_pipeline_monitor_snapshot",
+      "purpose": "只读查询部门内全链路任务监测与状态快照（骨架服务，无前端GUI）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "department_id": {"type": "string", "required": true, "nullable": false, "rule": "部门标识"},
+        "pipeline_id": {"type": "string|null", "required": false, "nullable": true, "rule": "业务链路标识；省略返回主链路"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "snapshot": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；无记录时为null",
+          "properties": {
+            "department_id": {"type": "string", "nullable": false},
+            "pipeline_id": {"type": "string", "nullable": false},
+            "health_status": {"type": "string", "enum": ["HEALTHY", "WARNING", "BLOCKED", "UNAVAILABLE"], "nullable": false, "rule": "当C软依赖或监测源不可用时明确为UNAVAILABLE，绝不伪造为HEALTHY"},
+            "tasks_metric": {
+              "type": "object",
+              "nullable": false,
+              "properties": {
+                "status": {"type": "string", "enum": ["MEASURED", "UNAVAILABLE", "NOT_CONNECTED", "TIMEOUT"], "nullable": false},
+                "active_tasks_count": {"type": "integer|null", "nullable": true, "rule": "仅MEASURED为实际非负整数（允许实测0）；C未接入/不可用时为null，绝不以0冒充测量"}
+              }
+            },
+            "bottlenecks": {
+              "type": "array",
+              "items": {
+                "stage_name": {"type": "string"},
+                "reason": {"type": "string"}
+              }
+            },
+            "is_simulated": {"type": "boolean", "nullable": false, "rule": "固定为true"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "全链路监测视图",
+        "action": "j.pipeline.monitor（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "list_department_members",
+      "purpose": "只读查询指定部门的人员成员与岗位映射列表",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "department_id": {"type": "string", "required": true, "nullable": false, "rule": "部门标识"},
+        "limit": {"type": "integer", "required": false, "nullable": false, "rule": "默认20，合法范围1-100。超限报LIMIT_OUT_OF_BOUNDS拒绝，严禁隐式截断"},
+        "offset": {"type": "integer", "required": false, "nullable": false, "rule": "默认0。必须>=0，负数报OFFSET_INVALID拒绝"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "members": {
+          "type": "array",
+          "items": {
+            "principal_id": {"type": "string", "nullable": false},
+            "display_name": {"type": "string", "nullable": false},
+            "role_id": {"type": "string", "nullable": false},
+            "department_id": {"type": "string", "nullable": false}
+          }
+        },
+        "total_count": {"type": "integer", "nullable": false}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "部门成员名册",
+        "action": "j.member.list（动作词汇待D登记，OPEN-J-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    }
+  ],
+  "data_ownership": [
+    {"asset": "j_departments", "owner": "J", "kind": "候选部门组织资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "企业初始化配置；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "j_roles", "owner": "J", "kind": "候选岗位目录资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "岗位配置；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "j_agent_configs", "owner": "J", "kind": "候选岗位Agent模式配置（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "岗位关联模拟模式；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "会话生命周期与会话状态", "owner": "B", "kind": "外部权威", "tenant_scope": "B定义", "lifecycle": "J岗位画像只读引用B的会话ID与状态", "m0_status": "J不持有，不自建会话库"},
+    {"asset": "岗位Agent配置策略与模式偏好", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "J只读引用L配置生成模式与能力画像", "m0_status": "J不持有"},
+    {"asset": "身份、认证、权限判定与审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "J只引用D判定并校验主体身份", "m0_status": "J不持有"},
+    {"asset": "模块启停开关", "owner": "G", "kind": "外部权威", "tenant_scope": "系统级", "lifecycle": "J只读读取", "m0_status": "J不持有"},
+    {"asset": "企业组织参数配置", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "J只读读取", "m0_status": "J不持有"},
+    {"asset": "业务审批流程与一次性授权", "owner": "C", "kind": "外部权威", "tenant_scope": "C定义", "lifecycle": "J全链路监测只读引用任务流转状态", "m0_status": "J不持有"}
+  ],
+  "dependency_semantics": "dependencies列出J装配时需要注入其端口的提供方。任一端口未注入时J仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝）。运行期调用关系写在providers与consumers中。",
+  "dependencies": ["D", "G", "L"],
+  "providers": [
+    {
+      "module": "D",
+      "direction": "J调用D",
+      "load_need": "注入verify_identity、authorize_action端口",
+      "runtime_use": "每次请求校验主体认证与租户绑定；判定查看部门、岗位与成员目录的操作权限",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "owner": "D模块提供方（Codex席位）",
+      "reference": "D M0候选已获批（main 8bb1de1），dependencies=[]",
+      "status": "OPEN",
+      "open_condition": "D确认J动作词汇（j.role.resolve, j.department.view, j.progress.view, j.agent.profile, j.pipeline.monitor, j.member.list）登记（OPEN-J-02）"
+    },
+    {
+      "module": "G",
+      "direction": "J读取G",
+      "load_need": "注入模块开关与配置只读快照端口",
+      "runtime_use": "每次请求校验J模块是否启用",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=G)；模块关闭返回MODULE_DISABLED",
+      "owner": "G模块提供方（Codex席位）",
+      "reference": "G M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "G契约提交后核对模块开关端口"
+    },
+    {
+      "module": "L",
+      "direction": "J读取L",
+      "load_need": "注入企业组织参数与偏好配置端口",
+      "runtime_use": "读取企业启用的部门架构规则与模式参数",
+      "missing_effect": "端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)；端口可用但缺少必需企业配置返回CONFIG_MISSING",
+      "owner": "L模块提供方（Grok席位）",
+      "reference": "L M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "L契约提交后核对企业组织偏好配置项"
+    },
+    {
+      "module": "C",
+      "direction": "J只读引用C",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "全链路监测与部门进度聚合时，只读引用C审批任务状态",
+      "missing_effect": "C未就绪时进度与链路中审批任务统计标为null/不可用，不阻断J架构查询",
+      "owner": "C模块提供方（Claude席位，等待就绪）",
+      "reference": "C 处于WAITING_DEPENDENCY",
+      "status": "OPEN",
+      "open_condition": "C到位后核对审批任务查询端口（OPEN-J-04）"
+    },
+    {
+      "module": "B",
+      "direction": "J只读引用B",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "查询岗位关联会话与会话状态，B为会话权威源",
+      "missing_effect": "B未就绪时session_binding标为UNAVAILABLE(session_id=null)，J不自建会话库，不声称已联通",
+      "owner": "B模块提供方（Claude席位，等待就绪）",
+      "reference": "B 处于WAITING_DEPENDENCY",
+      "status": "OPEN",
+      "open_condition": "B到位后核对岗位会话引用端口（OPEN-J-09）"
+    }
+  ],
+  "consumers": [
+    {"module": "H", "direction": "H调用J", "usage": "H工作台调用resolve_role_department解析岗位合法性；看板调用get_department_progress获取跨部门进度", "owner": "H模块（Antigravity席位）", "status": "OPEN"},
+    {"module": "D", "direction": "D调用J", "usage": "D鉴权引擎核对主体角色是否属于特定部门组织", "owner": "D模块（Codex席位）", "status": "OPEN"},
+    {"module": "K", "direction": "K调用J", "usage": "K异常问题分派建议中查询部门与责任岗位目录", "owner": "K模块（Antigravity席位）", "status": "OPEN"}
+  ],
+  "capabilities": [
+    {"id": "department_organization_management", "requirements": [6], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "department_progress_sharing", "requirements": [7, 59], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "role_agent_simulation_profile", "requirements": [8], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "role_permission_isolation", "requirements": [9], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "department_pipeline_monitoring", "requirements": [10], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"}
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "P1-J-M0-01-C01", "cites": "TC01",
+      "official_expectation": "无数据或岗位不存在时返回明确空状态，不能生成虚假业务成功结论",
+      "applicability": "适用：resolve_role_department、get_department_progress",
+      "preconditions": "可信企业tenant_synthetic_a；本企业合法岗位查询未指定或未匹配部门的归属",
+      "action": "resolve_role_department(role_id='VALID_ROLE_NO_DEPT_BINDING')",
+      "expected": "返回status=NO_RECORD且role_info=null；不捏造虚假岗位",
+      "later_verification": "后续经批准的J实现里程碑（M1及以后，当前未放行）",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-J-M0-01-C02", "cites": "TC02",
+      "official_expectation": "企业A用户直接引用企业B部门或岗位，被安全拒绝且无数据泄露",
+      "applicability": "适用：所有操作",
+      "preconditions": "企业A用户尝试查询企业B的department_id或人员名册",
+      "action": "get_department_structure、list_department_members",
+      "expected": "返回RESOURCE_NOT_VISIBLE或PERMISSION_DENIED，不泄露企业B部门存在性或正文",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-J-M0-01-C03", "cites": "TC04",
+      "official_expectation": "部门数据与岗位映射严格按租户隔离，不串企业",
+      "applicability": "适用：全部操作",
+      "preconditions": "两合成企业各自查询架构",
+      "action": "get_department_structure分别在两企业提交",
+      "expected": "各自在独立的租户上下文处理，互不干扰，互不可见",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-J-M0-01-C04", "cites": "TC06",
+      "official_expectation": "模块关闭或缺配置时明确拒绝，不静默启用模拟成功",
+      "applicability": "适用：全部操作",
+      "preconditions": "情形1：G中J关闭；情形2：L中缺J配置；情形3：D认证端口不可用",
+      "action": "任一操作",
+      "expected": "情形1 MODULE_DISABLED；情形2 CONFIG_MISSING；情形3 DEPENDENCY_UNAVAILABLE(dependency=D)。三者明确可分",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-J-M0-01-C05", "cites": "TC19",
+      "official_expectation": "日志与诊断中严禁包含口令、令牌及员工未脱敏隐私原文",
+      "applicability": "适用：全部操作",
+      "preconditions": "请求包含员工姓名与敏感岗位信息",
+      "action": "检查日志与错误输出",
+      "expected": "仅记录code、trace_id与标识摘要；无敏感隐私原文泄露",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-J-M0-01-C06", "cites": "TC23",
+      "official_expectation": "超限载荷与非法参数输入被拒绝且有规范诊断",
+      "applicability": "适用：list_department_members",
+      "preconditions": "请求参数limit=101或limit=0，或者offset=-1",
+      "action": "list_department_members",
+      "expected": "分别返回VALIDATION_FAILED(field=limit, reason=LIMIT_OUT_OF_BOUNDS)与VALIDATION_FAILED(field=offset, reason=OFFSET_INVALID)；严格拒绝，绝不隐式截断",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-01", "cites": "需求6边界", "kind": "任务内负例",
+      "preconditions": "普通员工尝试越权查询跨部门未授权敏感岗位名册",
+      "expected": "D判定拒绝，返回PERMISSION_DENIED，严禁产生跨部门越权访问",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-02", "cites": "需求7边界", "kind": "任务内负例",
+      "preconditions": "外部调用方试图通过进度只读共享服务进行任务状态写操作",
+      "expected": "接口为纯只读服务，不提供写端点；越权写请求直接拒绝",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-03", "cites": "需求8边界", "kind": "任务内负例",
+      "preconditions": "查询岗位Agent配置",
+      "expected": "返回agent_profile中is_simulated必须为true，明确标注为模拟关联配置，严禁谎称真实自主运行Agent",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-04", "cites": "TC02", "kind": "任务内负例",
+      "preconditions": "声明enterprise_id与可信tenant_id不匹配",
+      "expected": "直接拒绝返回PERMISSION_DENIED，不执行部门信息检索",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-05", "cites": "J-R1-02", "kind": "任务内负例",
+      "preconditions": "显式查询未在当前企业可信解析或属外企业的role_id",
+      "action": "resolve_role_department(role_id='FOREIGN_OR_UNRESOLVED_ROLE')",
+      "expected": "严格执行隐蔽原则返回RESOURCE_NOT_VISIBLE，不返回NO_RECORD，杜绝跨租户枚举探测",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-06", "cites": "J-R1-01", "kind": "任务内负例",
+      "preconditions": "C软依赖未接入或不可用时查询get_department_progress",
+      "action": "get_department_progress",
+      "expected": "返回status=FOUND且tasks_summary.status='UNAVAILABLE'，所有任务计数均为null，status_snapshot='UNAVAILABLE'，绝不以0冒充已测量",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-07", "cites": "J-R1-01", "kind": "任务内负例",
+      "preconditions": "C软依赖未接入或监测源不可用时查询get_pipeline_monitor_snapshot",
+      "action": "get_pipeline_monitor_snapshot",
+      "expected": "返回snapshot.health_status='UNAVAILABLE'且tasks_metric.status='UNAVAILABLE'，active_tasks_count为null，绝不假冒HEALTHY或0",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "J-NEG-08", "cites": "J-R1-03", "kind": "任务内负例",
+      "preconditions": "B模块尚未就绪时查询get_agent_profile",
+      "action": "get_agent_profile",
+      "expected": "返回agent_profile.session_binding.status='UNAVAILABLE'且session_id=null，J不创建自有会话库，不谎称已连接",
+      "result": "NOT_RUN"
+    }
+  ],
+  "open_questions": [
+    {"id": "OPEN-J-01", "providers": ["D", "G", "L", "bootstrap"], "question": "J装配依赖顺序与完整依赖图无环核对", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
+    {"id": "OPEN-J-02", "providers": ["D", "J"], "question": "J全部六项动作词汇（j.role.resolve, j.department.view, j.progress.view, j.agent.profile, j.pipeline.monitor, j.member.list）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
+    {"id": "OPEN-J-03", "providers": ["J", "H"], "question": "岗位Web工作台与J岗位Agent状态字段对齐协议", "default_until_resolved": "未对齐前H工作台岗位字段标为UNAVAILABLE且值为null", "status": "OPEN"},
+    {"id": "OPEN-J-04", "providers": ["J", "C"], "question": "全链路监测聚合C审批任务状态的只读接口规范", "default_until_resolved": "C未就绪时相应统计项为null", "status": "OPEN"},
+    {"id": "OPEN-J-05", "providers": ["J", "K"], "question": "K异常问题分派建议中角色责任人映射协议", "default_until_resolved": "K仅建议岗位角色ID，需人工确认", "status": "OPEN"},
+    {"id": "OPEN-J-06", "providers": ["J", "L"], "question": "企业多级组织部门层级深度与树状遍历上限定义", "default_until_resolved": "默认最大支持5层组织层级", "status": "OPEN"},
+    {"id": "OPEN-J-07", "providers": ["J", "D"], "question": "跨部门临时授权与一次性查阅策略定义", "default_until_resolved": "P1暂不支持临时跨部门授权，严格按所属部门隔离", "status": "OPEN"},
+    {"id": "OPEN-J-08", "providers": ["J", "F"], "question": "部门全链路健康状态与F系统健康快照的联合汇聚机制", "default_until_resolved": "J链路监测仅展示业务流转状态，不冒充基础设施健康指标", "status": "OPEN"},
+    {"id": "OPEN-J-09", "providers": ["J", "B"], "question": "岗位Agent关联会话引用与状态同步端口规范（B为会话权威源）", "default_until_resolved": "B未到位时session_binding固定返回status=UNAVAILABLE且session_id=null，J不建立自有会话库，不声称已联通", "status": "OPEN"}
+  ],
+  "review_status": {
+    "author_static_check": "见DELIVERY交付记录",
+    "q07_provider_consumer_confirmation": "NOT_RUN / OPEN",
+    "independent_review": "PENDING",
+    "candidate_linux_merge": "NOT_RUN（由统领执行）",
+    "actual_main_recheck": "NOT_RUN",
+    "T04": "NOT_RUN"
+  }
+}
