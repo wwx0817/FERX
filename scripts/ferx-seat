@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("seat", choices=["codex", "antigravity", "grok-build", "claude"])
 parser.add_argument("--write", action="store_true")
 parser.add_argument("--shell", action="store_true")
+parser.add_argument("--task-id")
 args = parser.parse_args()
 policy = json.loads((root / ".control/policies" / f"{args.seat}.json").read_text())
 if args.seat == "antigravity":
@@ -19,7 +20,11 @@ if args.seat == "antigravity":
         sys.exit("Antigravity uses desktop; CLI shell integration removed by user")
     raise SystemExit(
         subprocess.call(
-            [sys.executable, str(root / "scripts/ferx-antigravity-desktop")]
+            [
+                sys.executable,
+                str(root / "scripts/ferx-antigravity-desktop"),
+                *(["--task-id", args.task_id] if args.task_id else []),
+            ]
         )
     )
 if not args.shell and not policy["tools"]:
@@ -56,6 +61,8 @@ commands = {
 }
 command = ["bash"] if args.shell else commands[args.seat]
 prefix = [sys.executable, str(root / "scripts/ferx_sandbox.py"), args.seat]
+if args.task_id:
+    prefix += ["--task-id", args.task_id]
 if not args.write:
     prefix += ["--read-only"]
 raise SystemExit(subprocess.call(prefix + ["--", *command]))

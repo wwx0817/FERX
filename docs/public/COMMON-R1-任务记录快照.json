@@ -1,0 +1,229 @@
+{
+  "snapshot_kind": "NON_SECRET_CURRENT_CONTROL_PROJECTION_20261005_R1",
+  "business_evidence": "NOT_APPLICABLE",
+  "task": {
+    "seat": "codex",
+    "owner_epoch": 2,
+    "state": "READY",
+    "task_ids": [
+      "P1-COMMON-M0-01",
+      "P1-G-M0-01"
+    ],
+    "ready_task_ids": [
+      "P1-COMMON-M0-01"
+    ],
+    "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+    "per_task_records": {
+      "P1-COMMON-M0-01": {
+        "task_id": "P1-COMMON-M0-01",
+        "state": "READY",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/common-m0",
+        "allowed_paths": [
+          "scripts/ferx_merge.py",
+          "scripts/check_contracts.py",
+          "scripts/ferx-dev",
+          "scripts/ferx_sandbox.py",
+          "scripts/ferx-seat",
+          "scripts/ferx-antigravity-desktop",
+          "tests/test_merge_gate.py",
+          "tests/test_seat_capacity.py",
+          "tests/common",
+          "docs/public",
+          "deploy",
+          "tests/test_registry.py"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "REPAIR_COMMON_M0_CURRENT_SCOPE",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ],
+        "t04_decision": "CHANGES_REQUIRED",
+        "review_source_commit": "a5083c2bbf4b6e7107d31c12ad12b79b57b6830f",
+        "scope_addition_authorization": {
+          "path": "tests/test_registry.py",
+          "user_answer": "批准，仅增加这个测试文件",
+          "at": "2026-10-05T11:02:13.120234+00:00"
+        }
+      },
+      "P1-G-M0-01": {
+        "task_id": "P1-G-M0-01",
+        "state": "FROZEN",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/g-m0",
+        "allowed_paths": [
+          "contracts/G",
+          "docs/modules/G"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "IMPLEMENT_CURRENT_SCOPE_AND_DELIVER",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ],
+        "t04_decision": "WAITING_DEPENDENCY",
+        "reason": "Exact G-M0 source requires non-Codex independent review; no product changes requested"
+      }
+    }
+  },
+  "baseline": {
+    "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+    "owner_epoch": 2,
+    "ready_task_ids": [
+      "P1-COMMON-M0-01"
+    ],
+    "task_records": {
+      "P1-COMMON-M0-01": {
+        "task_id": "P1-COMMON-M0-01",
+        "state": "READY",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/common-m0",
+        "allowed_paths": [
+          "scripts/ferx_merge.py",
+          "scripts/check_contracts.py",
+          "scripts/ferx-dev",
+          "scripts/ferx_sandbox.py",
+          "scripts/ferx-seat",
+          "scripts/ferx-antigravity-desktop",
+          "tests/test_merge_gate.py",
+          "tests/test_seat_capacity.py",
+          "tests/common",
+          "docs/public",
+          "deploy"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "IMPLEMENT_CURRENT_SCOPE_AND_DELIVER",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ]
+      },
+      "P1-G-M0-01": {
+        "task_id": "P1-G-M0-01",
+        "state": "READY",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/g-m0",
+        "allowed_paths": [
+          "contracts/G",
+          "docs/modules/G"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "IMPLEMENT_CURRENT_SCOPE_AND_DELIVER",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ]
+      }
+    },
+    "per_task_records": {
+      "P1-COMMON-M0-01": {
+        "task_id": "P1-COMMON-M0-01",
+        "state": "READY",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/common-m0",
+        "allowed_paths": [
+          "scripts/ferx_merge.py",
+          "scripts/check_contracts.py",
+          "scripts/ferx-dev",
+          "scripts/ferx_sandbox.py",
+          "scripts/ferx-seat",
+          "scripts/ferx-antigravity-desktop",
+          "tests/test_merge_gate.py",
+          "tests/test_seat_capacity.py",
+          "tests/common",
+          "docs/public",
+          "deploy",
+          "tests/test_registry.py"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "REPAIR_COMMON_M0_CURRENT_SCOPE",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ],
+        "t04_decision": "CHANGES_REQUIRED",
+        "review_source_commit": "a5083c2bbf4b6e7107d31c12ad12b79b57b6830f",
+        "scope_addition_authorization": {
+          "path": "tests/test_registry.py",
+          "user_answer": "批准，仅增加这个测试文件",
+          "at": "2026-10-05T11:02:13.120234+00:00"
+        }
+      },
+      "P1-G-M0-01": {
+        "task_id": "P1-G-M0-01",
+        "state": "FROZEN",
+        "owner_seat": "codex",
+        "owner_epoch": 2,
+        "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
+        "task_branch": "codex/kickoff-20261005/codex/g-m0",
+        "allowed_paths": [
+          "contracts/G",
+          "docs/modules/G"
+        ],
+        "milestone": "M0",
+        "next_authorized_action": "IMPLEMENT_CURRENT_SCOPE_AND_DELIVER",
+        "reviewer_seat": "grok-build",
+        "stop_conditions": [
+          "outside whitelist",
+          "identity/epoch/base/branch mismatch",
+          "unknown external side effect",
+          "milestone M1 before approved prerequisites"
+        ],
+        "t04_decision": "WAITING_DEPENDENCY",
+        "reason": "Exact G-M0 source requires non-Codex independent review; no product changes requested"
+      }
+    },
+    "M1_state": "WAITING_G0_AND_M1_GATE_AND_MODULE_PREREQUISITES"
+  },
+  "policy": {
+    "seat": "codex",
+    "owner_epoch": 2,
+    "write_paths": [
+      "scripts/ferx_merge.py",
+      "scripts/check_contracts.py",
+      "scripts/ferx-dev",
+      "scripts/ferx_sandbox.py",
+      "scripts/ferx-seat",
+      "scripts/ferx-antigravity-desktop",
+      "tests/test_merge_gate.py",
+      "tests/test_seat_capacity.py",
+      "tests/common",
+      "docs/public",
+      "deploy",
+      "tests/test_registry.py"
+    ],
+    "assigned_module_write_paths": [
+      "contracts/G",
+      "docs/modules/G"
+    ],
+    "isolation_profile": "code-write",
+    "tools": {},
+    "database_scope": "NONE"
+  }
+}

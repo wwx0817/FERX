@@ -2,22 +2,32 @@
 """Desktop seat: normal app account, independent clone and read-only baseline."""
 
 import argparse
+import fcntl
 import json
 import os
 import subprocess
 from pathlib import Path
 
-from ferx_sandbox import concurrent_seat_limit, require_start_authorization
+from ferx_sandbox import (
+    concurrent_seat_limit,
+    current_task,
+    require_start_authorization,
+)
 
 root = Path(__file__).resolve().parents[1]
 control = root / ".control"
 workspace = root / "workspaces/antigravity"
 parser = argparse.ArgumentParser()
 parser.add_argument("--prepare-only", action="store_true")
+parser.add_argument("--task-id")
+parser.add_argument("--freeze-only", action="store_true")
 args = parser.parse_args()
+# Serialize protection changes with gate review and CLI writers.
+lock = open(control / "locks/antigravity", "a")  # noqa: SIM115 -- process lifetime
+fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 policy = json.loads((control / "policies/antigravity.json").read_text())
 task = json.loads((control / "tasks/antigravity.json").read_text())
-active = task["state"] in {"READY", "ACTIVE"}
+active = task["state"] in {"READY", "ACTIVE"} and not args.freeze_only
 if active:
     require_start_authorization(control)
     limit = concurrent_seat_limit(control)
@@ -30,6 +40,11 @@ if active:
         raise SystemExit(
             f"More than {limit} implementation seats admitted; commander must fix admission"
         )
+
+selected = None
+if active:
+    selected = current_task(task, policy, workspace, args.task_id)
+allowed_paths = selected["allowed_paths"] if selected else policy["write_paths"]
 
 # Disable normal push/sync; deliveries go through the commander's milestone gate.
 subprocess.run(
@@ -63,8 +78,14 @@ for directory, dirs, files in os.walk(workspace, followlinks=False):
             file.chmod(0o555 if file.stat().st_mode & 0o111 else 0o444)
     path.chmod(0o555)
 if active:
-    for name in policy["write_paths"]:
+    for name in allowed_paths:
         allowed = workspace / name
+        if allowed.is_symlink() or not allowed.resolve().is_relative_to(
+            workspace.resolve()
+        ):
+            raise ValueError("Desktop scope escapes workspace")
+        if allowed.is_file():
+            allowed.chmod(0o755 if allowed.stat().st_mode & 0o111 else 0o644)
         for directory, dirs, files in os.walk(allowed, followlinks=False):
             Path(directory).chmod(0o755)
             for filename in files:
@@ -77,6 +98,9 @@ record = {
     "workspace": str(workspace),
     "state": task["state"],
     "module_writes_enabled": active,
+    "task_id": selected["task_id"] if selected else None,
+    "allowed_paths": allowed_paths if active else [],
+    "live_freeze": "commander must close desktop editor and reapply protection under lock",
     "baseline_files_mode": "read-only ordinary editor protection",
     "push_disabled": True,
     "delivery_directory": str(delivery),
@@ -87,7 +111,8 @@ record = {
     json.dumps(record, ensure_ascii=False, indent=2) + "\n"
 )
 print(json.dumps(record, ensure_ascii=False, indent=2))
-if not args.prepare_only:
+lock.close()
+if not args.prepare_only and not args.freeze_only:
     subprocess.Popen(
         [policy["desktop_app"], str(workspace)],
         stdout=subprocess.DEVNULL,
