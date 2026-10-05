@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），Codex补充检验发现3项契约问题；用户明确三家需要修复，原D/A/E-M0 R1已READY；内部复盘已建立，后续派工必读。
+最后更新：2026-10-05（Asia/Shanghai），本轮D/E首模块M0已APPROVED、受控合并及Linux主线复验PASS；A-R2仍需集中R3，原任务READY；下一里程碑设计等待用户指令。
 
-当前实况先读本文件最末「2026-10-05 Codex补充检验、返修实际开放与统领内部复盘」。AI开工规范与用户最新修订继续有效；历史FROZEN/等文档已发描述已由用户要求立即可修复覆盖，准确准入查实际TASK/BASELINE/控制。
+当前实况先读本文件最末「2026-10-05 本轮完整独立意见、D/E合并批准与A-R3返修」。AI开工规范与用户最新修订继续有效；历史全READY/无产品合并/等待D独立意见不是当前状态，准确准入查实际TASK/BASELINE/控制。
 
 ## 用户要求
 
@@ -400,3 +400,28 @@ A原格式报错已修，但元数据/逐操作权限与结果/幂等版本审�
 最新停止点明确：第二里程碑具体设计本身等待用户指令，不沿用历史“检查后先设计”；约4—5小时连续有效工作包偏好保留。G/H/I/J/K/F/L排队、Claude等待、替补PAUSED、M1未放行；Bot/Muse云资料原任务不在本轮验收，仿真业务数据生成DEFERRED。Antigravity桌面、Codex独立CLI暂缓、宿主VPN不无故排查、公共复核DEFERRED及旧超时不自动重试等继续。
 
 R1复验后权限已实测：桌面A两任务目录可创建/删除临时探针，公共pyproject、H、TASK拒写；D/E --read-only入口自身output可写报告，产品拒写。各自新文档副本已放原交付目录。四份用户转发文档（含说明）及SHA256清单/ZIP在docs/修订单/P1-M0-R1复验-20261005，内部复盘不在转发包。监督heartbeat已按当前R2/只读核对、等待设计指令更新，保留每日14:30与未变安静策略。
+
+## 2026-10-05 本轮完整独立意见、D/E合并批准与A-R3返修
+
+用户明确“三者都说可以了，你去检验吧”。本轮收到桌面Antigravity A R2、Codex开发聊天D/E提供方报告及新增T03勘误、Grok Build D独立报告及E调用方确认。只读接收原产物，核作者停止、三工作树干净/真实写锁空闲及任期/摘要/范围，快照保全后冻结检验。没有发送其他聊天消息、启动模型/新作者、代写产品或重试原超时。
+
+### D/E已真实APPROVED、串行合并与Linux主线复验
+
+- D原作者source=73a278931801b77cd5eb66c83f3a14205455f5c3，epoch2；整合source=e20d81f9a67e0d2e46307d6a7858c87b7f78dba5，target_base=06074a276b51097c92f51a2a54bde3d962bf214c，candidate/实际D main=8bb1de1e2b4f221397865bc768f97343036e56bd。Grok是真正未参与D实现的独立审查者；真实报告APPROVED仅D-M0，原三组问题关闭。其如实说明自己clone无统领私有整合Git对象，统领另核实际source/candidate与其读取13文件材料包/作者3文件逐blob完全一致，不伪造Grok Git实测。Codex报告只算提供方，不冒充独立D审查。22条用例全部NOT_RUN，原摘要16已用新增勘误纠正，原T03保全。角色创建说明泛用resource_kind措辞是非阻断观察，规范目标以(ROLE,create_ref)为准，后续细化常量不重开本轮产品修复。
+- E原作者source=7581d917ca73f5828be40ebcd5c2caf6bc91ef65，epoch1；D推进后新target_base=8bb1de1e2b4f221397865bc768f97343036e56bd，新整合source=1f2f2cf23b45844e6de041fb4f6c5f7ab2c86b8d，新candidate/实际D+E main=91e55f3aed20683fb0adf27e980f1369ca5e3ba0。不沿用旧bf4/b274候选批准；统领作为未参与E实现者实际独立审新候选，D/E6文件与作者/双方核对材料字节一致。原4组问题关闭，E21用例全部NOT_RUN，原需求42/43/44/45/46/61/74正确。原双方报告保留原SHA绑定，用新候选未变内容证明关联，不改写旧报告。
+- 二者通过真正独立/双方责任核对及准确候选Linux检查后分别经scripts/ferx_merge.py apply串行合入main，实际D main与实际D+E main复验ruff/mypy/19框架pytest/契约静态均退出0。仅M0文档APPROVED，契约仍DRAFT/0.1.0-proposed，运行UNAVAILABLE、业务NOT_RUN。D/E作者clone及原base5e5075c不reset/pull；产品FROZEN表示已完成后停写，T04/BASELINE/TASK同步APPROVED。
+- 5个双方非M0阻断OPEN保留为运行启用前条件：DE-OPEN-01权限/凭证引用编码与解析；02 C证明到E传输及D当前绑定；03 C操作/执行尝试与E协议尝试/审计的关联和原子性；04对象/摘要/修订/目标/字段清单与出域策略；05安全错误映射及C/G/L/F完整装配图。没有未到位模块的虚假会签，不假计运行条件已满足。公共复核仍DEFERRED、原取消/超时保全；旧D超时无完整意见不被新报告改写为PASS。
+
+### A-R2仍不通过，原范围R3及时开放
+
+A作者R2source=c60b5d6e4c0f50ecb6436288ad9ed7e31c19811f，epoch1；bundle SHA256=58a0a7c308cce2f3f6b4cf729335b17a3c55ca3a59560a7a512850dcb74cbbba，verify/仅三文件范围一致，R1为祖先，没有实际reset。新增出处/算法、依赖格式、TC编号含义、P1/P2界线、A/F分工和首次模型/目录记录有进展。新整合source=500c201ade06ca47c7a7fe799e8a94fdfeb1f8d6，target_base为91e55f3，新A/D/E候选67f43f85a77f0b0dd2290921f557638a54fc2de3静态PASS；A未apply/main合并NOT_RUN。
+
+六组实际阻断：①原search_knowledge、original_version/processed_version、知识/备份归属与B/I/K消费边界被删；②来源名作所有请求键且创建v1/无副作用矛盾；③内容摘要当全部请求键、expected_revision可选却缺失即过期；④查询object/null矛盾、状态区分/可信对象解析/管理员D许可/清单条目不足；⑤依赖方向/加载理由/用例前置阶段适用性不足，作者自称A候选/main PASS；⑥真实检查时间环境摘要参与者/逐字段证据不足，仍建议丢弃bundle。只限定原范围集中修复，不要求业务实现，不把静态绿当内容完成。
+
+修改单docs/修订单/P1-M0-R2复验-20261005/01-Antigravity-A-M0-R3修改文档.md已建立，用户亲自转发；同任期1、原base5e5075c、起点c60b5保全，实际TASK/BASELINE/控制READY(R3)，桌面A两个目录可创建删除，公共pyproject/H普通模式只读，未恢复agy。完整单与D/E批准M0只读参考包已放自身DELIVERY，不含凭证，不要求作者访问控制资料。未重复要求“文档已发”或新宣布，不代启动AI。D/E不发新产品修订单、不重复独立报告。
+
+### 记录、复盘和停点
+
+本轮T04：docs/reviews/P1-M0-R2-20261005-检验与合并T04.md。私有本轮接收.control/intake/20261005-M0-R2-and-reviews，三模块最新机器T04和旧history，D/E串行实际main原始检查，A内容/候选、READY权限证据均保全。有限常见秘密特征扫描及人工阅读无命中，不称完整安全审计。统领文档提交/私有GitHub准确备份在.control/evidence/M0-R2-review-documents-20261005-final.json另记，不把文档提交SHA冒称已运行产品检查SHA。
+
+调度M0_DE_APPROVED_A_R3_REPAIR，主力A_R3_REPAIR_DE_APPROVED_WAIT_USER，替补PAUSED。首批三模块只D/E通过，A返修；其余九模块M0未完成，G/H/I/J/K/F/L及M1未自动放行，Claude等待。Bot/Muse本轮未交验，云资料SQLite不假计建库，仿真业务数据仍DEFERRED。第二里程碑设计本身等待用户指令，未来4—5小时完整有效工作包偏好保留；下次派工必读追加复盘。
