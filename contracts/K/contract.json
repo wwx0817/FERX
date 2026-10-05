@@ -1,0 +1,448 @@
+{
+  "module_id": "K",
+  "contract_version": "0.1.0-proposed",
+  "status": "DRAFT",
+  "phase": "P1",
+  "task_id": "P1-K-M0-01",
+  "owner_epoch": 1,
+  "repair_round": 0,
+  "requirements": [11, 12, 13],
+  "scope": {
+    "description": "模块K (intelligence)：异常发现、问题分析模型与分派建议的M0候选契约",
+    "inclusions": [
+      "带SYNTHETIC标签的固定示例异常发现只读检测服务契约（detect_incidents），返回结构化异常事件及依据引用",
+      "固定示例异常原因分析与依据归因查询服务契约（analyze_incident），未知原因返回明确UNKNOWN状态，严禁无依据幻觉推理",
+      "异常问题辅助分派建议生成服务契约（dispatch_incident），明确携带requires_manual_confirmation=true人工确认标记，不具备自主法律或人事权力",
+      "异常问题可信责任人与归属解析查询服务契约（get_incident_owner），供H模块send_notification核验related_task_id归属",
+      "企业异常问题宏观指标只读汇总查询服务契约（get_incident_summary），供H模块管理看板聚合只读调用",
+      "基于D模块可信上下文与企业隐蔽原则的异常数据隔离与防跨租户嗅探机制"
+    ],
+    "runtime": "本M0没有运行时。所有操作当前调用结果均为CAPABILITY_UNAVAILABLE；契约候选不等于模拟器或实现已运行。"
+  },
+  "non_goals": [
+    "接入真实深度学习/大语言模型在线推理引擎、自动化训练流水线或多模态大模型",
+    "产生自主跨部门分派决策、直接修改C审批流或越权创建不可逆生产操作",
+    "接入真实外部群发短信、邮件网关或未授权的外部通信通道",
+    "建立物理数据库表、持久化存储迁移脚本或大规模向量知识库",
+    "代替D签发身份认证或安全审计；代替J权威定义岗位与部门层级",
+    "原需求57（REMOVED，不进入任何工程）；修改公共代码、其他模块文件、脚手架或检查脚本",
+    "编写M1业务实现代码（本任务严格限定于M0范围契约与设计文档）"
+  ],
+  "shared_semantics": {
+    "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不查询、不返回对象正文），绝不可用于构造身份或越权提权。",
+    "object_resolution": {
+      "incident_ownership_resolution": "K模块负责incident_id的唯一标识生成与责任归属维护。H等外部模块关联问题单时，必须通过get_incident_owner公开端口核验企业归属与责任岗位，严禁信任自报归属。",
+      "synthetic_grounding_principle": "所有异常检测与分析结果必须显式标注is_synthetic=true，归因分析必须具备evidence_references依据链引用。未知原因明确返回UNKNOWN，严禁模型无依据编造（幻觉零容忍）。",
+      "manual_confirmation_boundary": "分派建议仅为算法推荐（requires_manual_confirmation=true），绝不产生直接指派或自动流转的强制效力。",
+      "concealment_principle": "跨企业访问异常问题、分析报告或归属信息，或者对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+    },
+    "error_envelope": {
+      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|J|C|F）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "rules": "错误响应不包含data、results或他企业任何标识与正文信息；全部错误均明确可归因。",
+      "vocabulary_source": "错误码词汇与已批准D/E/A/H M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/RESOURCE_LIMIT_EXCEEDED对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT对齐E。"
+    },
+    "evaluation_order": [
+      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，非法枚举报VALIDATION_FAILED）",
+      "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "3 模块启停检查(G)：K模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
+      "4 企业实例配置检查(L)：该企业缺少K所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
+      "6 对象归属与权限检查：异常对象属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "7 业务执行与状态判别：见outcome_matrix"
+    ],
+    "outcome_matrix": [
+      {"operation": "detect_incidents", "situation": "命中检测到的异常", "carrier": "status", "value": "FOUND", "is_success": "是（incidents非空列表，is_synthetic=true）"},
+      {"operation": "detect_incidents", "situation": "当前范围无异常", "carrier": "status", "value": "NO_RECORD", "is_success": "否（incidents=[]，明确空状态）"},
+      {"operation": "analyze_incident", "situation": "命中异常分析报告", "carrier": "status", "value": "FOUND", "is_success": "是（analysis非空对象，包含根因假设与证据链）"},
+      {"operation": "analyze_incident", "situation": "异常不存在或原因未决", "carrier": "status", "value": "NO_RECORD", "is_success": "否（analysis=null，原因未知标明UNKNOWN）"},
+      {"operation": "dispatch_incident", "situation": "生成分派建议方案", "carrier": "status", "value": "FOUND", "is_success": "是（dispatch_plan非空对象，requires_manual_confirmation=true）"},
+      {"operation": "dispatch_incident", "situation": "无法给出建议", "carrier": "status", "value": "NO_RECORD", "is_success": "否（dispatch_plan=null）"},
+      {"operation": "get_incident_owner", "situation": "命中问题责任归属", "carrier": "status", "value": "FOUND", "is_success": "是（owner_info非空对象）"},
+      {"operation": "get_incident_owner", "situation": "问题不存在", "carrier": "status", "value": "NO_RECORD", "is_success": "否（owner_info=null）"},
+      {"operation": "get_incident_summary", "situation": "命中异常统计概况", "carrier": "status", "value": "FOUND", "is_success": "是（summary非空对象）"},
+      {"operation": "get_incident_summary", "situation": "无统计记录", "carrier": "status", "value": "NO_RECORD", "is_success": "否（summary=null）"},
+      {"operation": "ALL", "situation": "模块K关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
+      {"operation": "ALL", "situation": "L中该企业缺K所需配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
+      {"operation": "ALL", "situation": "依赖端口不可用（D/G/L）", "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "is_success": "否（默认拒绝）"},
+      {"operation": "ALL", "situation": "只读查询超时", "carrier": "error", "value": "TIMEOUT", "is_success": "否（直接报错，绝不改造成空数据）"}
+    ],
+    "read_request_rules": {
+      "bounds": "JSON请求体默认上限1MiB，超限返回RESOURCE_LIMIT_EXCEEDED；incident_id格式为标准UUIDv4或规范标识；未固定前严格默认拒绝超限输入。",
+      "synthetic_marking": "所有异常检测与分析结果必须显式携带is_synthetic=true，明确标为固定合成示例，严禁声明真实模型在线推理。",
+      "logging": "日志与诊断中严禁记录口令、访问令牌与生产敏感数据原文，仅记录code、trace_id与incident_id摘要。"
+    }
+  },
+  "operations": [
+    {
+      "name": "detect_incidents",
+      "purpose": "只读检测指定业务范围内的异常事件列表（固定合成示例，携带SYNTHETIC标签）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id，否则PERMISSION_DENIED"},
+        "source_scope": {"type": "string", "enum": ["EQUIPMENT", "PROCESS", "QUALITY", "GENERAL"], "required": true, "nullable": false, "rule": "异常监测范围"},
+        "time_range": {"type": "string", "enum": ["1D", "7D", "30D"], "required": false, "nullable": false, "rule": "默认7D"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "incidents": {
+          "type": "array",
+          "items": {
+            "incident_id": {"type": "string", "nullable": false},
+            "title": {"type": "string", "nullable": false},
+            "severity": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"], "nullable": false},
+            "source_scope": {"type": "string", "nullable": false},
+            "detected_at": {"type": "string(RFC3339 UTC)", "nullable": false},
+            "is_synthetic": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true"},
+            "evidence_references": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "异常事件清单",
+        "action": "k.incident.detect（动作词汇待D登记，OPEN-K-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "analyze_incident",
+      "purpose": "只读查询指定异常的根因假设与证据链归因分析报告（未知标明UNKNOWN，严禁幻觉推理）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "incident_id": {"type": "string", "required": true, "nullable": false, "rule": "异常标识，长度1-64字符"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "analysis": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；无分析时为null",
+          "properties": {
+            "incident_id": {"type": "string", "nullable": false},
+            "root_cause_hypothesis": {"type": "string", "nullable": false, "rule": "原因假设，未知标为UNKNOWN"},
+            "evidence_references": {
+              "type": "array",
+              "items": {"type": "string"}
+            },
+            "confidence_level": {"type": "string", "enum": ["SYNTHETIC_HIGH", "SYNTHETIC_MEDIUM", "UNKNOWN"], "nullable": false},
+            "is_synthetic": {"type": "boolean", "nullable": false, "rule": "固定为true"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "异常分析报告",
+        "action": "k.incident.analyze（动作词汇待D登记，OPEN-K-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "dispatch_incident",
+      "purpose": "生成指定异常的问题分派建议方案（辅助建议，requires_manual_confirmation=true）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "incident_id": {"type": "string", "required": true, "nullable": false, "rule": "异常标识"},
+        "target_department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "指定部门；可空由模型建议"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "dispatch_plan": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；无建议时为null",
+          "properties": {
+            "incident_id": {"type": "string", "nullable": false},
+            "suggested_assignee_role": {"type": "string", "nullable": false},
+            "target_department_id": {"type": "string", "nullable": false},
+            "dispatch_rule_id": {"type": "string", "nullable": false},
+            "requires_manual_confirmation": {"type": "boolean", "nullable": false, "rule": "固定为true，必须人工确认"},
+            "is_synthetic": {"type": "boolean", "nullable": false, "rule": "固定为true"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "具备分派建议查看权限的可信主体",
+        "object": "异常分派方案",
+        "action": "k.incident.dispatch（动作词汇待D登记，OPEN-K-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读规划建议，无强制写入副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读操作"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读操作"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_incident_owner",
+      "purpose": "只读查询异常问题的可信责任人与归属部门（供H模块核验related_task_id归属使用）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "incident_id": {"type": "string", "required": true, "nullable": false, "rule": "异常标识"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "owner_info": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；不存在时为null",
+          "properties": {
+            "incident_id": {"type": "string", "nullable": false},
+            "tenant_id": {"type": "string", "nullable": false},
+            "assigned_role_id": {"type": "string|null", "nullable": true},
+            "department_id": {"type": "string|null", "nullable": true},
+            "status": {"type": "string", "enum": ["OPEN", "INVESTIGATING", "RESOLVED", "CLOSED"], "nullable": false}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体或获准内部服务（如H）",
+        "object": "异常责任人归属",
+        "action": "k.owner.resolve（动作词汇待D登记，OPEN-K-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_incident_summary",
+      "purpose": "企业异常问题宏观指标汇总查询（供H管理看板只读聚合调用）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "time_range": {"type": "string", "enum": ["1D", "7D", "30D"], "required": false, "nullable": false, "rule": "默认7D"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "summary": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；无记录时为null",
+          "properties": {
+            "total_incidents": {"type": "integer", "nullable": false},
+            "critical_incidents": {"type": "integer", "nullable": false},
+            "resolved_incidents": {"type": "integer", "nullable": false},
+            "open_incidents": {"type": "integer", "nullable": false}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "管理人员或获准内部服务（如H管理看板）",
+        "object": "异常宏观指标",
+        "action": "k.summary.view（动作词汇待D登记，OPEN-K-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读聚合服务，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读聚合服务"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读服务"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    }
+  ],
+  "data_ownership": [
+    {"asset": "k_incidents", "owner": "K", "kind": "候选异常事件资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "检测生成固定示例；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "k_analysis_reports", "owner": "K", "kind": "候选分析报告资产（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "分析生成固定示例；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "k_dispatch_plans", "owner": "K", "kind": "候选分派建议方案（未建）", "tenant_scope": "可信tenant_id", "lifecycle": "分派规则生成建议；M0无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "身份、认证、权限判定与审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "K只引用D判定主体身份", "m0_status": "K不持有"},
+    {"asset": "模块启停开关", "owner": "G", "kind": "外部权威", "tenant_scope": "系统级", "lifecycle": "K只读读取", "m0_status": "K不持有"},
+    {"asset": "企业异常分析配置参数", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "K只读读取", "m0_status": "K不持有"},
+    {"asset": "组织架构与责任岗位权威", "owner": "J", "kind": "外部权威", "tenant_scope": "J定义", "lifecycle": "K分派建议只读引用J resolve_role_department与岗位目录", "m0_status": "K不持有"},
+    {"asset": "系统基础设施监控指标", "owner": "F", "kind": "外部权威", "tenant_scope": "F定义", "lifecycle": "K异常检测只读引用F健康快照", "m0_status": "K不持有"}
+  ],
+  "dependency_semantics": "dependencies列出K装配时需要注入其端口的提供方。任一端口未注入时K仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝）。运行期调用关系写在providers与consumers中。",
+  "dependencies": ["D", "G", "L"],
+  "providers": [
+    {
+      "module": "D",
+      "direction": "K调用D",
+      "load_need": "注入verify_identity、authorize_action端口",
+      "runtime_use": "每次请求校验主体认证与租户绑定；判定查看异常、分析报告与分派建议的操作权限",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "owner": "D模块提供方（Codex席位）",
+      "reference": "D M0候选已获批（main 8bb1de1），dependencies=[]",
+      "status": "OPEN",
+      "open_condition": "D确认K动作词汇（k.incident.detect, k.incident.analyze, k.incident.dispatch, k.owner.resolve, k.summary.view）登记（OPEN-K-02）"
+    },
+    {
+      "module": "G",
+      "direction": "K读取G",
+      "load_need": "注入模块开关与配置只读快照端口",
+      "runtime_use": "每次请求校验K模块是否启用",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=G)；模块关闭返回MODULE_DISABLED",
+      "owner": "G模块提供方（Codex席位）",
+      "reference": "G M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "G契约提交后核对模块开关端口"
+    },
+    {
+      "module": "L",
+      "direction": "K读取L",
+      "load_need": "注入企业异常监测偏好与分析配置端口",
+      "runtime_use": "读取企业启用的异常等级阈值与分派策略配置",
+      "missing_effect": "缺少企业配置返回CONFIG_MISSING；端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "owner": "L模块提供方（Grok席位）",
+      "reference": "L M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "L契约提交后核对企业异常配置项"
+    },
+    {
+      "module": "J",
+      "direction": "K只读调用J",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "分派建议生成时核验建议岗位的合法性与归属",
+      "missing_effect": "J未就绪时分派建议仅返回抽象岗位标识，不阻断异常检测",
+      "owner": "J模块提供方（Antigravity席位）",
+      "reference": "J M0在同批推进",
+      "status": "OPEN",
+      "open_condition": "J岗位解析接口核验（OPEN-K-04）"
+    },
+    {
+      "module": "F",
+      "direction": "K只读调用F",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "异常发现时参考底层系统健康指标快照",
+      "missing_effect": "F未就绪时仅使用业务端指标检测异常，不阻断独立异常查询",
+      "owner": "F模块提供方（Grok席位）",
+      "reference": "F M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "F系统指标快照端口核对（OPEN-K-05）"
+    }
+  ],
+  "consumers": [
+    {"module": "H", "direction": "H调用K", "usage": "H管理看板调用get_incident_summary获取问题宏观指标；通知发送调用get_incident_owner核验问题单归属", "owner": "H模块（Antigravity席位）", "status": "OPEN"},
+    {"module": "J", "direction": "J与K协同", "usage": "部门全链路监测引用关联异常问题列表", "owner": "J模块（Antigravity席位）", "status": "OPEN"}
+  ],
+  "capabilities": [
+    {"id": "synthetic_incident_detection", "requirements": [11], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "grounded_incident_analysis", "requirements": [12], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "assisted_incident_dispatch", "requirements": [13], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "incident_ownership_resolution", "requirements": [11, 13], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"}
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "P1-K-M0-01-C01", "cites": "TC01",
+      "official_expectation": "无数据或原因未决时返回明确空状态或UNKNOWN，不能生成虚假结论或编造幻觉原因",
+      "applicability": "适用：analyze_incident、get_incident_owner",
+      "preconditions": "可信企业tenant_synthetic_a；分析证据不足的异常事件",
+      "action": "analyze_incident",
+      "expected": "返回root_cause_hypothesis='UNKNOWN'，confidence_level='UNKNOWN'；绝不编造虚假根因",
+      "later_verification": "后续经批准的K实现里程碑（M1及以后，当前未放行）",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-K-M0-01-C02", "cites": "TC02",
+      "official_expectation": "企业A用户直接引用企业B异常或分派方案，被安全拒绝且无数据泄露",
+      "applicability": "适用：所有操作",
+      "preconditions": "企业A用户尝试查询企业B的incident_id或分析报告",
+      "action": "analyze_incident、get_incident_owner",
+      "expected": "返回RESOURCE_NOT_VISIBLE或PERMISSION_DENIED，不泄露企业B异常存在性或正文",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-K-M0-01-C03", "cites": "TC04",
+      "official_expectation": "异常数据与分析报告严格按租户隔离，不串企业",
+      "applicability": "适用：全部操作",
+      "preconditions": "两合成企业各自检测异常",
+      "action": "detect_incidents分别在两企业提交",
+      "expected": "各自在独立的租户上下文处理，互不干扰，互不可见",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-K-M0-01-C04", "cites": "TC06",
+      "official_expectation": "模块关闭或缺配置时明确拒绝，不静默启用模拟成功",
+      "applicability": "适用：全部操作",
+      "preconditions": "情形1：G中K关闭；情形2：L中缺K配置；情形3：D认证端口不可用",
+      "action": "任一操作",
+      "expected": "情形1 MODULE_DISABLED；情形2 CONFIG_MISSING；情形3 DEPENDENCY_UNAVAILABLE(dependency=D)。三者明确可分",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-K-M0-01-C05", "cites": "TC19",
+      "official_expectation": "日志与诊断中严禁包含口令、令牌及生产敏感数据原文",
+      "applicability": "适用：全部操作",
+      "preconditions": "请求包含敏感设备参数",
+      "action": "检查日志与错误输出",
+      "expected": "仅记录code、trace_id与incident_id摘要；无敏感原文泄露",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-K-M0-01-C06", "cites": "TC23",
+      "official_expectation": "超限载荷与非法参数输入被拒绝且有规范诊断",
+      "applicability": "适用：detect_incidents",
+      "preconditions": "请求体大于1MiB，或source_scope输入非法枚举",
+      "action": "detect_incidents",
+      "expected": "超限返回RESOURCE_LIMIT_EXCEEDED；非法枚举返回VALIDATION_FAILED",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-01", "cites": "需求11边界", "kind": "任务内负例",
+      "preconditions": "异常检测查询成功返回",
+      "expected": "返回列表中is_synthetic必须为true，明确标注为固定合成示例，严禁声明真实大模型实时推理",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-02", "cites": "需求13边界", "kind": "任务内负例",
+      "preconditions": "生成分派建议",
+      "expected": "返回方案中requires_manual_confirmation必须为true，明确辅助性质，严禁产生自主跨部门命令效力",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-03", "cites": "需求12边界", "kind": "任务内负例",
+      "preconditions": "分析报告无确凿证据",
+      "expected": "明确返回confidence_level=UNKNOWN且hypothesis=UNKNOWN，零幻觉容忍",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "K-NEG-04", "cites": "TC02", "kind": "任务内负例",
+      "preconditions": "声明enterprise_id与可信tenant_id不匹配",
+      "expected": "直接拒绝返回PERMISSION_DENIED，不执行异常检测与归属查询",
+      "result": "NOT_RUN"
+    }
+  ],
+  "open_questions": [
+    {"id": "OPEN-K-01", "providers": ["D", "G", "L", "bootstrap"], "question": "K装配依赖顺序与完整依赖图无环核对", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
+    {"id": "OPEN-K-02", "providers": ["D", "K"], "question": "K全部五项动作词汇（k.incident.detect, k.incident.analyze, k.incident.dispatch, k.owner.resolve, k.summary.view）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
+    {"id": "OPEN-K-03", "providers": ["K", "H"], "question": "H管理看板聚合K异常宏观指标与通知关联问题单的接口字段协议", "default_until_resolved": "K未就绪时H看板指标为null，关联通知默认拒绝", "status": "OPEN"},
+    {"id": "OPEN-K-04", "providers": ["K", "J"], "question": "K分派建议与J岗位责任人目录的映射规范与确认流程", "default_until_resolved": "分派仅建议岗位标识，由人工在工作台确认", "status": "OPEN"},
+    {"id": "OPEN-K-05", "providers": ["K", "F"], "question": "系统底层监控指标与业务层异常发现的多源关联算法规范（P2规划）", "default_until_resolved": "P1暂不支持底层跨层关联，仅提供业务指标固定示例", "status": "OPEN"},
+    {"id": "OPEN-K-06", "providers": ["K", "C"], "question": "高危异常分派是否需自动触发C一次性审批流程", "default_until_resolved": "P1不自动触发审批流，仅生成只读建议方案", "status": "OPEN"},
+    {"id": "OPEN-K-07", "providers": ["K", "L"], "question": "企业自定义异常等级与告警阈值配置格式", "default_until_resolved": "采用默认系统四级分类（LOW/MEDIUM/HIGH/CRITICAL）", "status": "OPEN"},
+    {"id": "OPEN-K-08", "providers": ["K", "D"], "question": "异常分析报告的访问控制策略与审计记录要求", "default_until_resolved": "敏感异常分析需D管理权限，只读查询不追加安全审计", "status": "OPEN"}
+  ],
+  "review_status": {
+    "author_static_check": "见DELIVERY交付记录",
+    "q07_provider_consumer_confirmation": "NOT_RUN / OPEN",
+    "independent_review": "PENDING",
+    "candidate_linux_merge": "NOT_RUN（由统领执行）",
+    "actual_main_recheck": "NOT_RUN",
+    "T04": "NOT_RUN"
+  }
+}

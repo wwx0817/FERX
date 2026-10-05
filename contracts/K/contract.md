@@ -1,0 +1,97 @@
+# 模块 K (异常分析、模型分派与责任协同) - P1-M0 契约文档
+
+## 1. 概览与设计定位
+模块 K (intelligence) 负责异常发现检测服务 (`detect_incidents`)、异常原因归因分析服务 (`analyze_incident`)、问题分派建议方案生成 (`dispatch_incident`)、问题单责任归属解析权威端口 (`get_incident_owner`) 以及企业异常宏观指标汇总服务 (`get_incident_summary`) 的 M0 候选契约。
+
+- **阶段与状态**：本规范处于 P1 阶段、`0.1.0-proposed` 版本、`DRAFT` 状态。
+- **责任边界**：
+  - 需求 11 (异常发现)：P1 提供带 SYNTHETIC 标签的固定示例异常发现只读检测服务，返回结构化事件清单及依据引用；P2 建设生成数据场景；真实行业效果延期至 P3。
+  - 需求 12 (问题分析模型)：P1 提供固定示例异常原因分析与依据归因查询服务，未知原因明确返回 `UNKNOWN`，严禁编造；P2 接入真实模型分析生成场景；行业正确性延期至 P3。
+  - 需求 13 (问题分派)：P1 提供固定示例问题分派建议，明确标注需人工确认 (`requires_manual_confirmation: true`)，不具备自主跨部门指挥与自动流转效力；P2 选定分析链；P3 提供人员查看页面。
+- **运行边界**：本 M0 没有任何运行时实现。不连接外部大语言模型或在线推理集群；不建立物理数据库表或迁移脚本。所有操作当前调用结果均为 `CAPABILITY_UNAVAILABLE`。所有测试用例均为 `NOT_RUN`。
+
+## 2. 共享语义与执行判别
+
+### 2.1 可信身份与租户隐蔽
+- **可信上下文**：企业 (`tenant_id`) 与执行主体 (`principal_id`) 只能从 D 模块 `verify_identity` 服务端产生的可信上下文中提取。请求中的 `enterprise_id` 仅为客户端声明，与可信企业不一致时直接拒绝（`PERMISSION_DENIED`），绝不可用于构造身份或提权。
+- **责任归属解析权威端口**：K 模块负责维护问题单归属。H 模块在发送关联通知 (`related_task_id`) 时，必须通过 K `get_incident_owner` 公开端口获取可信归属后交 D 判权，严禁信任自报归属。
+- **隐蔽原则 (Concealment)**：跨企业访问异常问题、分析报告或归属信息，或者对象不存在时，统一返回 `RESOURCE_NOT_VISIBLE`（或 `PERMISSION_DENIED`），响应体中严禁包含他企业的任何标识或正文，杜绝跨租户嗅探。
+
+### 2.2 统一错误封装与状态判别矩阵
+错误响应采用与已批准 D/E/A/H/I/J 模块对齐的统一结构：`code`（必填）、`reason`（可空）、`dependency`（可空，取值 `D|G|L|J|C|F`）、`field`（可空）、`trace_id`（必填）、`retryable`（必填布尔）。错误响应中绝不包含 `data`、`results` 或业务正文。
+
+执行严格按 7 步判别顺序求值：
+1. **输入合法性/大小**：超限返回 `RESOURCE_LIMIT_EXCEEDED`（默认上限 1MiB）；格式错误返回 `VALIDATION_FAILED`（非法枚举直接报 `VALIDATION_FAILED`）。
+2. **可信身份**：无可信上下文返回 `UNAUTHENTICATED`；D 认证端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
+3. **模块开关 (G)**：K 模块在 G 中关闭返回 `MODULE_DISABLED`；G 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="G")`。
+4. **企业实例配置 (L)**：L 中该企业缺少 K 所需配置返回 `CONFIG_MISSING`；L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`。
+5. **能力实现检查**：本操作无获准实现返回 `CAPABILITY_UNAVAILABLE`（本 M0 所有操作停在此步）。
+6. **对象归属与权限检查**：异常对象属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
+7. **业务执行与状态判别**：
+   - `detect_incidents` 命中：`status="FOUND"`，返回 `incidents` 列表，明确携带 `is_synthetic: true`。
+   - `detect_incidents` 无异常：`status="NO_RECORD"`，`incidents=[]`。
+   - `analyze_incident` 命中：`status="FOUND"`，返回 `analysis` 对象，包含根因假设与证据链引用。
+   - `analyze_incident` 原因未决：`status="NO_RECORD"`，`analysis=null`（未知标为 `UNKNOWN`，严禁编造）。
+   - `dispatch_incident` 命中：`status="FOUND"`，返回 `dispatch_plan`，携带 `requires_manual_confirmation: true`。
+   - `dispatch_incident` 无建议：`status="NO_RECORD"`，`dispatch_plan=null`。
+   - `get_incident_owner` 命中：`status="FOUND"`，返回 `owner_info`。
+   - `get_incident_owner` 不存在：`status="NO_RECORD"`，`owner_info=null`。
+   - `get_incident_summary` 命中：`status="FOUND"`，返回 `summary` 对象。
+   - `get_incident_summary` 无记录：`status="NO_RECORD"`，`summary=null`。
+
+### 2.3 依据锚定与人工确认纪律
+- 所有异常发现与分析结果必须显式携带 `is_synthetic: true`，明确标为固定合成示例，严禁声明真实大模型实时推理。
+- 归因分析必须具备 `evidence_references` 依据链引用。未知原因明确返回 `UNKNOWN`，零幻觉容忍。
+- 分派建议必须显式携带 `requires_manual_confirmation: true`，严禁产生自主跨部门命令效力。
+
+## 3. 接口操作规范
+
+### 3.1 异常事件检测查询 (`detect_incidents`)
+- **用途**：只读检测指定业务范围内的异常事件列表（固定合成示例，携带 SYNTHETIC 标签）。
+- **输入**：`enterprise_id` (string)、`source_scope` (枚举: `EQUIPMENT` | `PROCESS` | `QUALITY` | `GENERAL`)、`time_range` (`1D` | `7D` | `30D`, 默认 `7D`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`incidents` 列表（包含 `incident_id`, `title`, `severity`, `source_scope`, `detected_at`, `is_synthetic`: true, `evidence_references`）。
+- **权限**：动作 `k.incident.detect`，由 D 登记并判定（`OPEN-K-02`）。
+
+### 3.2 异常根因归因分析 (`analyze_incident`)
+- **用途**：只读查询指定异常的根因假设与证据链归因分析报告（未知标明 UNKNOWN，严禁幻觉推理）。
+- **输入**：`enterprise_id` (string)、`incident_id` (string, 1-64字符)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`analysis` (`incident_id`, `root_cause_hypothesis`, `evidence_references`, `confidence_level`, `is_synthetic`: true；仅 `FOUND` 时非空，无分析时为 `null`)。
+- **权限**：动作 `k.incident.analyze`（`OPEN-K-02`）。
+
+### 3.3 异常问题分派建议生成 (`dispatch_incident`)
+- **用途**：生成指定异常的问题分派建议方案（辅助建议，requires_manual_confirmation=true）。
+- **输入**：`enterprise_id` (string)、`incident_id` (string)、`target_department_id` (string|null)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`dispatch_plan` (`incident_id`, `suggested_assignee_role`, `target_department_id`, `dispatch_rule_id`, `requires_manual_confirmation`: true, `is_synthetic`: true；仅 `FOUND` 时非空，无建议时为 `null`)。
+- **权限**：动作 `k.incident.dispatch`（`OPEN-K-02`）。
+
+### 3.4 异常责任归属查询权威端口 (`get_incident_owner`)
+- **用途**：只读查询异常问题的可信责任人与归属部门（供 H 模块核验 related_task_id 归属使用）。
+- **输入**：`enterprise_id` (string)、`incident_id` (string)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`owner_info` (`incident_id`, `tenant_id`, `assigned_role_id`, `department_id`, `status`；仅 `FOUND` 时非空，不存在时为 `null`)。
+- **权限**：动作 `k.owner.resolve`（`OPEN-K-02`）。
+
+### 3.5 企业异常宏观指标汇总 (`get_incident_summary`)
+- **用途**：企业异常问题宏观指标汇总查询（供 H 管理看板只读聚合调用）。
+- **输入**：`enterprise_id` (string)、`time_range` (`1D` | `7D` | `30D`, 默认 `7D`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`summary` (`total_incidents`, `critical_incidents`, `resolved_incidents`, `open_incidents`；仅 `FOUND` 时非空，无记录时为 `null`)。
+- **权限**：动作 `k.summary.view`（`OPEN-K-02`）。
+
+## 4. 数据归属与外部边界
+- `k_incidents`、`k_analysis_reports`、`k_dispatch_plans` 为 K 候选数据资产（M0 不建物理表）。
+- 身份、认证、权限判定与审计日志属于 D 模块权威，K 只引用。
+- 模块开关属于 G 模块权威，K 仅只读读取。
+- 企业异常分析配置参数归 L 模块，K 仅只读读取。
+- 组织架构与责任岗位目录归 J 模块权威，K 分派建议只读引用。
+- 系统基础设施监控指标归 F 模块，K 异常检测只读引用。
+
+## 5. 依赖拓扑与开放问题
+- **装配加载依赖**：`dependencies: ["D", "G", "L"]`。均为单字符、无循环依赖。
+- **开放问题 (OPEN-K-01 至 OPEN-K-08)**：
+  - `OPEN-K-01`: 装配顺序与完整依赖图无环核对。
+  - `OPEN-K-02`: K 全部五项动作词汇在 D 的统一登记。
+  - `OPEN-K-03`: H 管理看板聚合 K 异常宏观指标与通知关联问题单的接口字段协议。
+  - `OPEN-K-04`: K 分派建议与 J 岗位责任人目录的映射规范与确认流程。
+  - `OPEN-K-05`: 系统底层监控指标与业务层异常发现的多源关联算法规范。
+  - `OPEN-K-06`: 高危异常分派是否需自动触发 C 一次性审批流程。
+  - `OPEN-K-07`: 企业自定义异常等级与告警阈值配置格式。
+  - `OPEN-K-08`: 异常分析报告的访问控制策略与审计记录要求。
