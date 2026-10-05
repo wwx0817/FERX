@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，A-R3检验结束）：D/E首模块M0已APPROVED并合入main、Linux复验PASS；A-R3新组合候选静态PASS，内容仍CHANGES_REQUIRED，A未合入main。检验已结束，按用户最新指令等待；A原编辑范围保持READY，仅表示权限保留，repair_execution_state=WAITING_USER_INSTRUCTION，不自动开始R4。先读docs/reviews/P1-A-M0-R3-20261005-检验T04.md，再查实际TASK/BASELINE/T04。剩余修改文档由统领准备供用户决定转发，未派新作者任务。其他九模块M0/M1、第二里程碑具体设计及下一派工未放行；本聊天不代写产品、不启动原作者/外部消息。
+当前执行快照（2026-10-05，A-R4验收完成）：首批D/A/E三个模块M0文档全部APPROVED并合入main，Linux实际主线复验PASS，产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7。三作者产品FROZEN表示完成后停写，无原阻断返修；当前M0_FIRST_BATCH_APPROVED_WAIT_USER。先读docs/reviews/P1-M0-R4-20261005-首批交付验收T04.md及实际TASK/BASELINE/T04。能力CONTRACT_ONLY、运行UNAVAILABLE、业务NOT_RUN；A的Q07完整会签和10OPEN、D/E运行OPEN仍保留，不伪造PASS。其他九模块M0/P1未完成；下一模块、M1、第二里程碑具体设计及新派工等待用户指令，本聊天不代写产品/启动作者/发外部消息。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
@@ -59,3 +59,11 @@ Codex D、桌面Antigravity A、Grok Build E三家准确首M0任务READY，其�
 ### 最新覆盖：A-R3检验结束，等待用户（2026-10-05）
 
 用户明确“检验Antigravity，他说完成了。验完后，等待我的指令”。A-R3作者d3c505351050638d10fd23e4c33a41c691b7d22c/epoch1，三文件/bundle/前后摘要一致，原R2保全；新候选6295b9963049b01a1056919ec9a9a8c927d26bc2在Linux静态PASS，但查询输出/状态、请求作用域/重放、元数据/备份版本、加载/TC/Q07和时间/报告保全仍需修复，CHANGES_REQUIRED，A未合入main。五操作/版本/消费者恢复及不可变追加等成果保留。原A编辑范围READY仅保留权限，执行状态WAITING_USER_INSTRUCTION；不因定时器或新文档自动启动R4。统领仅准备剩余修改文档供用户决定转发，不发外部消息/启动作者/派新任务。D/E批准停写不变，下一模块/M1/第二里程碑设计及派工均等用户指令。
+
+## 最新覆盖：A-R4验收通过，首批交付完成后等待用户（2026-10-05）
+
+当前执行快照（2026-10-05，A-R4验收完成）：首批D/A/E三个模块M0文档全部APPROVED并合入main，Linux实际主线复验PASS，产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7。三作者产品FROZEN表示完成后停写，无原阻断返修；当前M0_FIRST_BATCH_APPROVED_WAIT_USER。先读docs/reviews/P1-M0-R4-20261005-首批交付验收T04.md及实际TASK/BASELINE/T04。能力CONTRACT_ONLY、运行UNAVAILABLE、业务NOT_RUN；A的Q07完整会签和10OPEN、D/E运行OPEN仍保留，不伪造PASS。其他九模块M0/P1未完成；下一模块、M1、第二里程碑具体设计及新派工等待用户指令，本聊天不代写产品/启动作者/发外部消息。
+
+用户要求先检验Antigravity，能交付则等待本人指令再设计第二里程碑。本次准确作者A source=6129b472cfc0e51c8e7792f3d32ef51206b53f2d/epoch1、整合source=8260e8d2bcd0936d776771d597ffae99e377a944、候选与实际产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7，target=a149ec5749569da749deb1d50fce401f5a1f937c；三个产品文件原字节未改，D/E已审字节未改。实际独立A内容阅读/已批准D/E公开契约组合比较、门禁apply与Linux主线复验已完成。Q07 NOT_RUN/OPEN保留的是运行前完整双向接口确认，不把统领比較冒充他方会签；原R3要求的诚实OPEN/default-denial达到本轮M0文档标准。无新增模块权限、无下一轮返修，报告低影响勘误留T04。
+
+D/E既有批准/真实独立与双方职责意见不重开。A/D/E均FROZEN停写，其他排队模块与M1没有放行；Claude等待、替补PAUSED，Bot/Muse无新验收不假说建库，仿真业务数据DEFERRED。下次设计/派工先读统领内部复盘，约4—5小时完整有效工作包偏好保留；当前不开始设计，不发送作者消息。

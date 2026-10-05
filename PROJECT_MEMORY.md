@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），Antigravity A-R3已检验：新候选Linux静态PASS，内容CHANGES_REQUIRED、未合入main；D/E已批准状态不变，按用户要求检验结束后等待指令。
+最后更新：2026-10-05（Asia/Shanghai），A-R4 M0文档APPROVED并受控合入main，实际Linux复验PASS；首批D/A/E文档交付完成，等待用户指令设计第二里程碑。
 
-当前实况先读最末「2026-10-05 Antigravity R3检验结束与等待指令」。历史READY(R3)不表示已开始后续返修；准确执行状态查实际TASK/BASELINE/控制。下一里程碑设计和派工均未放行。
+当前实况先读最末「2026-10-05 Antigravity R4批准与首批交付停止点」及最新T04。三个作者FROZEN表示完成后停写，其他九模块及M1未完成/未放行；第二里程碑设计和派工均等待用户。
 
 ## 用户要求
 
@@ -451,3 +451,19 @@ A任务P1-A-M0-01、epoch1、原base5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71；R
 检查冻结结束后原A编辑白名单恢复READY，仍epoch1/base不变，仅保留权限，repair_execution_state=WAITING_USER_INSTRUCTION，未放行R4执行，不借READY自行开新轮次；实际TASK明确等待用户转发执行指令。A两目录可创建/删除，公共pyproject/H普通模式只读；不恢复agy、不reset/pull或代改产品。调度M0_A_R3_CHANGES_WAIT_USER，主力A_REVIEW_FINISHED_WAIT_USER_DE_APPROVED，替补PAUSED，下一里程碑具体设计/新派工/M1和排队模块全等待用户指令。Claude等待；Bot/Muse本轮无交付，仿真业务数据DEFERRED。用户4—5小时完整有效工作包偏好保留。
 
 内复盘已追加：恢复字段和加入关键词不等于关闭null/enum/幂等作用域，首次时间必须校验实际值，Q07列表不代表会签；不无限扩大M0/新增功能，已关闭项明确保留。文档提交/私有备份准确SHA及内容校验在.control/evidence/A-M0-R3-review-documents-20261005-final.json另记，文档commit不冒充产品检查SHA。
+
+## 2026-10-05 Antigravity R4批准与首批交付停止点
+
+用户明确要求“检验antigravity，看第一里程碑是否可以交付，如果可以等我指令开始第二里程碑设计”。已实际检验新R4；没有启动作者、代写产品、新模型调用或第二里程碑设计。
+
+A作者source6129b472cfc0e51c8e7792f3d32ef51206b53f2d，epoch1，原base5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71。锁空闲/干净树、三文件白名单、bundle head/摘要、前后摘要/实际blob和旧R3证据逐项核对通过；历史source和产物保全。作者模型仅自报“Gemini 3.8 Flash / Claude Opus 5.5”，同Antigravity席位，不假称Claude席位已加入或已验证调用。
+
+五组REM已满足M0文档要求：状态/null/revision、可信企业/操作请求去重/重放当前许可/UNKNOWN原键、元数据分类/父血缘/生命周期/备份九字段及一致性、D/G/L/E软注入方向/18 NOT_RUN预期、真实交付和历史保全。首核原JSON07:08:28Z优先于摘要07:08:21Z；报告ChecksumMismatch不代表内容校验，产品DECLARED_UNVERIFIED；EOF排版和日志摘要缺字段等非阻断勘误由统领T04保留，不为了这些启动第五轮。
+
+统领未参与A实现，真实独立阅读并比较已批准D verify_identity/authorize_action/append_audit和E read_external。职责/default-denial没有越权；A Q07全接口双方确认仍NOT_RUN/OPEN，不能把统领比较叫双方签署。按原R3返修明确要求诚实OPEN处理，批准仅M0候选文档，不启用运行；A的10OPEN及DE-OPEN-01至05仍是相关实现/装配启用前条件，未到位方未假签。
+
+准确版本：target_base=a149ec5749569da749deb1d50fce401f5a1f937c，私有前向source=8260e8d2bcd0936d776771d597ffae99e377a944，candidate和实际产品main=43efb57cb19228dbe68e444c940c9533f79e3ab7。D/A/E九产品blob均保持获审作者字节。ferx_merge.py prepare/apply串行门禁实际运行，候选和实际Linux main ruff/mypy/19公共pytest/三模块契约静态均退出0；不是业务测试。能力CONTRACT_ONLY、运行UNAVAILABLE、业务NOT_RUN、契约DRAFT/proposed保留。
+
+首批D/A/E三个M0文档现在可交付，D/E原批准8bb1de1/91e55f3不重开，A最新T04为APPROVED。全十二模块M0/第一工程P1没有完成，其他九模块未交付。三个作者产品FROZEN表示已完成后停写；scheduling=M0_FIRST_BATCH_APPROVED_WAIT_USER、next_milestone_design/next_task=WAITING_USER_INSTRUCTION，M1/下一模块/替补未放行。当前用户无需转发原A返修单。Claude等待；Bot/Muse不在本轮验收，无新交付不称已建库，仿真业务数据DEFERRED。
+
+完整验收见docs/reviews/P1-M0-R4-20261005-首批交付验收T04.md；私有证据在.control/intake/20261005-A-M0-R4、evidence/P1-A-M0-265872a5.json、A-M0-R4-candidate-validation-20261005.json、main-43efb57cb19228dbe68e444c940c9533f79e3ab7.json及reviews/P1-A-M0-01-R4-20261005.T04.json。统领文档/私有GitHub备份准确SHA另记.control/evidence/A-M0-R4-final-20261005.json，不把文档后续提交冒称经过同一产品SHA运行检查。现有监督保持每日14:30、仅新交付/真实放行/失败/需用户操作时通知，等待阶段静默，不自动下任务或重试模型。下次用户批准设计后必读内部复盘，按4—5小时完整有效工作包偏好；当前等待指令。
