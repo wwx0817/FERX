@@ -1,6 +1,6 @@
 # FERX 工程工作入口
 
-当前执行快照（2026-10-05，本轮R2交付检验后）：D/E首模块M0已APPROVED，真实独立/双方核对满足，受控串行合入main并Linux复验PASS；A-R2静态PASS、内容CHANGES_REQUIRED，原任务READY(R3)及时开放，D/E产品FROZEN表示完成后停写。先读docs/reviews/P1-M0-R2-20261005-检验与合并T04.md和docs/修订单/P1-M0-R2复验-20261005/，再查实际TASK/BASELINE。其他九模块M0、M1未完成/未放行，第二里程碑具体设计本身等待用户指令。本聊天不代写产品、不启动原作者/外部消息；下次派工前必读内部复盘与最新记忆。
+当前执行快照（2026-10-05，A-R3检验结束）：D/E首模块M0已APPROVED并合入main、Linux复验PASS；A-R3新组合候选静态PASS，内容仍CHANGES_REQUIRED，A未合入main。检验已结束，按用户最新指令等待；A原编辑范围保持READY，仅表示权限保留，repair_execution_state=WAITING_USER_INSTRUCTION，不自动开始R4。先读docs/reviews/P1-A-M0-R3-20261005-检验T04.md，再查实际TASK/BASELINE/T04。剩余修改文档由统领准备供用户决定转发，未派新作者任务。其他九模块M0/M1、第二里程碑具体设计及下一派工未放行；本聊天不代写产品、不启动原作者/外部消息。
 
 开始在本工程工作时，先读取根目录的 `PROJECT_MEMORY.md`，了解用户要求、已确认的工程信息及尚未提供的信息。
 
@@ -55,3 +55,7 @@ Codex D、桌面Antigravity A、Grok Build E三家准确首M0任务READY，其�
 ### 最新覆盖：D/E批准合并，A-R3开放（2026-10-05）
 
 用户已报告三家完成并要求检验。D真实Grok独立意见与D/E双向职责核对已核，D/E各自M0文档APPROVED并经ferx_merge.py串行合入main、实际Linux复验PASS。D/E作者产品FROZEN表示已完成后停写，不需重复修复/重复独立报告；排队G/F/L和M1不自动开放。A-R2有原范围回退及未关闭语义/证据问题，CHANGES_REQUIRED，原三文件白名单已READY(R3)，同任期1，不再次等待用户宣布。修改单由用户亲自发，不由统领启动AI或发消息。最新文档见顶端快照，历史等待独立意见/无产品合并状态被本条覆盖。批准只限M0候选契约，业务NOT_RUN/运行UNAVAILABLE，D/E字段编码、C证明/事务、错误/装配图OPEN为运行启用前条件。第二里程碑具体设计及下一派工等待用户指令，约4—5小时完整有效工作包偏好保留。
+
+### 最新覆盖：A-R3检验结束，等待用户（2026-10-05）
+
+用户明确“检验Antigravity，他说完成了。验完后，等待我的指令”。A-R3作者d3c505351050638d10fd23e4c33a41c691b7d22c/epoch1，三文件/bundle/前后摘要一致，原R2保全；新候选6295b9963049b01a1056919ec9a9a8c927d26bc2在Linux静态PASS，但查询输出/状态、请求作用域/重放、元数据/备份版本、加载/TC/Q07和时间/报告保全仍需修复，CHANGES_REQUIRED，A未合入main。五操作/版本/消费者恢复及不可变追加等成果保留。原A编辑范围READY仅保留权限，执行状态WAITING_USER_INSTRUCTION；不因定时器或新文档自动启动R4。统领仅准备剩余修改文档供用户决定转发，不发外部消息/启动作者/派新任务。D/E批准停写不变，下一模块/M1/第二里程碑设计及派工均等用户指令。

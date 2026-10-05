@@ -1,8 +1,8 @@
 # FERX 工程项目记忆
 
-最后更新：2026-10-05（Asia/Shanghai），本轮D/E首模块M0已APPROVED、受控合并及Linux主线复验PASS；A-R2仍需集中R3，原任务READY；下一里程碑设计等待用户指令。
+最后更新：2026-10-05（Asia/Shanghai），Antigravity A-R3已检验：新候选Linux静态PASS，内容CHANGES_REQUIRED、未合入main；D/E已批准状态不变，按用户要求检验结束后等待指令。
 
-当前实况先读本文件最末「2026-10-05 本轮完整独立意见、D/E合并批准与A-R3返修」。AI开工规范与用户最新修订继续有效；历史全READY/无产品合并/等待D独立意见不是当前状态，准确准入查实际TASK/BASELINE/控制。
+当前实况先读最末「2026-10-05 Antigravity R3检验结束与等待指令」。历史READY(R3)不表示已开始后续返修；准确执行状态查实际TASK/BASELINE/控制。下一里程碑设计和派工均未放行。
 
 ## 用户要求
 
@@ -425,3 +425,29 @@ A作者R2source=c60b5d6e4c0f50ecb6436288ad9ed7e31c19811f，epoch1；bundle SHA25
 本轮T04：docs/reviews/P1-M0-R2-20261005-检验与合并T04.md。私有本轮接收.control/intake/20261005-M0-R2-and-reviews，三模块最新机器T04和旧history，D/E串行实际main原始检查，A内容/候选、READY权限证据均保全。有限常见秘密特征扫描及人工阅读无命中，不称完整安全审计。统领文档提交/私有GitHub准确备份在.control/evidence/M0-R2-review-documents-20261005-final.json另记，不把文档提交SHA冒称已运行产品检查SHA。
 
 调度M0_DE_APPROVED_A_R3_REPAIR，主力A_R3_REPAIR_DE_APPROVED_WAIT_USER，替补PAUSED。首批三模块只D/E通过，A返修；其余九模块M0未完成，G/H/I/J/K/F/L及M1未自动放行，Claude等待。Bot/Muse本轮未交验，云资料SQLite不假计建库，仿真业务数据仍DEFERRED。第二里程碑设计本身等待用户指令，未来4—5小时完整有效工作包偏好保留；下次派工必读追加复盘。
+
+## 2026-10-05 Antigravity R3检验结束与等待指令
+
+用户最新明确“检验antigravity，他说完成了。验完后，等待我的指令”。本轮只检验A R3、准备未关闭问题文档、保存T04/状态和备份，不设计下一里程碑、派新产品任务、启动模型/作者或发送外部/其他聊天消息。
+
+### 接收与实际检查
+
+A任务P1-A-M0-01、epoch1、原base5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71；R3作者source=d3c505351050638d10fd23e4c33a41c691b7d22c，bundle SHA256=447edcf5e0641da448f06e07bc6ee6d1ea94845eab2ee519c580aecedb1e825a。真实独占写锁可取得、工作树干净；R2为R3祖先，仅A三份文件变化，bundle verify/source/摘要一致，检查前后摘要与Git内容一致，已接收R2原件摘要未变。模型/参与者为作者自报Gemini3.1Pro(High)，不冒称实测usage。
+
+准确target_base=9e90d348eb811475a940d5c4bb951ceb672c9630；统领私有前向整合source=15b67a639a41abf276abe2562094ec07f20c7cfd，与作者三文件逐blob相同；新A/D/E候选6295b9963049b01a1056919ec9a9a8c927d26bc2，Linux x86_64下ruff/mypy/19框架pytest/契约静态PASS，业务NOT_RUN。首次私人clone整合因缺本地Git身份失败，未改作者/主线，保全失败后只给该私人clone配置已有统领仓库身份继续成功；不改用户全局配置，不reset。有限常见秘密特征扫描及人工核对无命中，不称完整安全审计。
+
+### A内容仍CHANGES_REQUIRED，已正确成果保留
+
+确认有效：五操作、original_version/processed_version、B/I/K/F消费者恢复；request_id可传入，来源重名与请求冲突区分；导入不可变追加，原expected_revision可选但缺失报过期已消除，不重要求覆盖更新；A解析source/parent归属交D判权、管理员过D、平台作用域不靠客户端ID提升；providers/consumers拆分，Q14错误main PASS已勘误；真实起止文件/前后摘要和历史保全有进展。
+
+仍须五组剩余修复：REM-01 data仍object却要求null，revision/current_revision不一致，NotConnected状态/错误混用，关闭/缺配置/D不可用未区分；REM-02请求去重缺可信企业/操作/目标载荷范围、重放当前权限/UNKNOWN原记录恢复及创建副作用说明；REM-03元数据缺失/分类/可空结果与生命周期不足，清单条目缺版本/作用域/一致快照限制，时间戳不是版本证明；REM-04 G边未解释，通信OPEN却声称杜绝循环，Q07无双方核对却PASS，用例result/阶段/适用性和负例不足；REM-05 first-check.timestamp是字面$(date...)，不是时间，报告仍缺实际环境/详细摘要与定位等，废弃bundle/放弃提交要明确不删除证据。检查起止同到秒本身不判造假，原公共测试约0.13秒；不把目前无业务实现的契约问题说成实测运行漏洞。
+
+本轮T04=CHANGES_REQUIRED，A未apply/main合入及合后复验均NOT_RUN。D/E已有APPROVED/实际main复验PASS不变，不重复作者修复/独立报告。首批仍仅D/E通过，A尚未通过；其他九模块M0与整个P1未完成，运行契约能力CONTRACT_ONLY/UNAVAILABLE，所有行为NOT_RUN。公共独立复核DEFERRED及旧超时保全，不重启模型复核。
+
+### 文档、权限与等待状态
+
+最新T04为docs/reviews/P1-A-M0-R3-20261005-检验T04.md；五组剩余文档docs/修订单/P1-A-M0-R3复验-20261005/01-Antigravity-A-M0-R3剩余问题修改文档.md，仅统领准备供用户决定转发，未发新执行任务。作者DELIVERY仅同步本轮检验记录。详细原证据/机器T04在.control/intake/20261005-A-M0-R3、.control/evidence/A-M0-R3-*和.control/reviews/P1-A-M0-01-R3-20261005.T04.json，旧T04/history保全。
+
+检查冻结结束后原A编辑白名单恢复READY，仍epoch1/base不变，仅保留权限，repair_execution_state=WAITING_USER_INSTRUCTION，未放行R4执行，不借READY自行开新轮次；实际TASK明确等待用户转发执行指令。A两目录可创建/删除，公共pyproject/H普通模式只读；不恢复agy、不reset/pull或代改产品。调度M0_A_R3_CHANGES_WAIT_USER，主力A_REVIEW_FINISHED_WAIT_USER_DE_APPROVED，替补PAUSED，下一里程碑具体设计/新派工/M1和排队模块全等待用户指令。Claude等待；Bot/Muse本轮无交付，仿真业务数据DEFERRED。用户4—5小时完整有效工作包偏好保留。
+
+内复盘已追加：恢复字段和加入关键词不等于关闭null/enum/幂等作用域，首次时间必须校验实际值，Q07列表不代表会签；不无限扩大M0/新增功能，已关闭项明确保留。文档提交/私有备份准确SHA及内容校验在.control/evidence/A-M0-R3-review-documents-20261005-final.json另记，文档commit不冒充产品检查SHA。
