@@ -1,0 +1,82 @@
+# 模块 I (语义体系与行业规范) - P1-M0 契约文档
+
+## 1. 概览与设计定位
+模块 I (semantics) 负责电子制造数据翻译骨架 (`translate_term`)、行业规范标准映射定义只读查询 (`get_standard_mapping`)、字段命名语义合规校验 (`validate_semantic_compliance`) 以及受支持标准清单查询 (`list_supported_standards`) 的 M0 候选契约。
+
+- **阶段与状态**：本规范处于 P1 阶段、`0.1.0-proposed` 版本、`DRAFT` 状态。
+- **责任边界**：
+  - 需求 3 (电子制造数据翻译体系)：P1 仅提供字段语义与术语映射查询骨架，支持返回示例映射标记 (`is_example: true`) 与草案版本；未知术语返回明确空状态 (`NO_RECORD`)，绝不猜测或假冒权威；真实标准研究、模型训练及翻译引擎延期至 P2/P3。
+  - 需求 4 (行业规范输出)：P1 仅提供行业标准映射定义与语义合规校验只读接口，明确标注为固定示例与草案版本，无专业准确性与法律认证声明；真实输出机制与行业验证延期至 P2/P3。
+- **运行边界**：本 M0 没有任何运行时实现。不连接外部翻译 API，不训练或加载深度学习 NLP 模型；不建立物理数据库表或迁移脚本。所有操作当前调用结果均为 `CAPABILITY_UNAVAILABLE`。所有测试用例均为 `NOT_RUN`。
+
+## 2. 共享语义与执行判别
+
+### 2.1 可信身份与租户隐蔽
+- **可信上下文**：企业 (`tenant_id`) 与执行主体 (`principal_id`) 只能从 D 模块 `verify_identity` 服务端产生的可信上下文中提取。请求中的 `enterprise_id` 仅为客户端声明，与可信企业不一致时直接拒绝（`PERMISSION_DENIED`），绝不可用于构造身份或提权。
+- **隐蔽原则 (Concealment)**：跨企业查询私有术语表或对象不存在时，统一返回 `RESOURCE_NOT_VISIBLE`（或 `PERMISSION_DENIED`），响应体中严禁包含他企业的任何标识或正文，杜绝跨租户嗅探。
+
+### 2.2 统一错误封装与状态判别矩阵
+错误响应采用与已批准 D/E/A/H 模块对齐的统一结构：`code`（必填）、`reason`（可空）、`dependency`（可空，取值 `D|G|L|A`）、`field`（可空）、`trace_id`（必填）、`retryable`（必填布尔）。错误响应中绝不包含 `data`、`results` 或业务正文。
+
+执行严格按 7 步判别顺序求值：
+1. **输入合法性/大小**：超限返回 `RESOURCE_LIMIT_EXCEEDED`（默认上限 1MiB）；格式错误返回 `VALIDATION_FAILED`（源术语禁止控制字符；目标标准非法枚举直接报错）。
+2. **可信身份**：无可信上下文返回 `UNAUTHENTICATED`；D 认证端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
+3. **模块开关 (G)**：I 模块在 G 中关闭返回 `MODULE_DISABLED`；G 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="G")`。
+4. **企业实例配置 (L)**：L 中该企业缺少 I 所需配置返回 `CONFIG_MISSING`；L 端口不可用返回 `DEPENDENCY_UNAVAILABLE(dependency="L")`。
+5. **能力实现检查**：本操作无获准实现返回 `CAPABILITY_UNAVAILABLE`（本 M0 所有操作停在此步）。
+6. **对象归属与权限检查**：私有术语属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
+7. **业务执行与状态判别**：
+   - `translate_term` 命中：`status="FOUND"`，`translation` 包含映射目标，且 `is_example=true`。
+   - `translate_term` 未命中：`status="NO_RECORD"`，`translation=null`（明确空状态，绝不伪造翻译）。
+   - `get_standard_mapping` 命中：`status="FOUND"`，`standard` 包含规范条目，且 `is_draft=true`。
+   - `get_standard_mapping` 未收录：`status="NO_RECORD"`，`standard=null`。
+   - `validate_semantic_compliance` 完成：`status="COMPLETED"`，`report` 返回合规结论与 issues 列表。
+   - `list_supported_standards` 查询：返回 `standards` 列表，明确标注示例与草案状态。
+
+### 2.3 规范标记与真实性约束
+- 所有翻译与规范输出结果必须显式携带 `is_example: true`，严禁冒充行业正式认证或专业法律有效表达。
+- 模块 I 在 P1 阶段均为无状态只读操作，不包含就地修改或持久化写入副作用。
+
+## 3. 接口操作规范
+
+### 3.1 术语语义翻译查询 (`translate_term`)
+- **用途**：查询电子制造领域字段与术语的语义映射目标（示例骨架，未知术语返回明确空状态）。
+- **输入**：`enterprise_id` (string)、`source_term` (string, 1-256字符)、`domain` (string, 枚举: `SMT` | `PCB` | `SEMICONDUCTOR` | `GENERAL_MANUFACTURING`)、`target_standard` (string, 1-64字符)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`translation` (`source_term`, `target_term`, `target_standard`, `standard_version`, `confidence_tag`, `is_example`: true；仅 `FOUND` 时非空，未命中时为 `null`)。
+- **权限**：动作 `i.term.translate`，由 D 登记并判定（`OPEN-I-02`）。
+
+### 3.2 行业标准映射定义查询 (`get_standard_mapping`)
+- **用途**：只读查询指定行业标准规范的字段映射定义与草案规则。
+- **输入**：`enterprise_id` (string)、`standard_name` (string, 1-64字符)、`version` (string|null)。
+- **输出**：`status` (`FOUND` | `NO_RECORD`)、`standard` (`standard_name`, `version`, `domain`, `is_draft`: true, `mapping_entries` 列表；仅 `FOUND` 时非空，未收录时为 `null`)。
+- **权限**：动作 `i.standard.view`（`OPEN-I-02`）。
+
+### 3.3 语义合规性校验 (`validate_semantic_compliance`)
+- **用途**：只读校验一组字段定义是否符合指定行业标准命名草案。
+- **输入**：`enterprise_id` (string)、`target_standard` (string)、`fields_payload` (列表，元素含 `field_name`, `data_type`, `description`，上限 100 项)。
+- **输出**：`status` (`COMPLETED`)、`report` (`target_standard`, `is_compliant`: boolean, `total_checked`: integer, `issues`: 列表)。
+- **权限**：动作 `i.compliance.validate`（`OPEN-I-02`）。
+
+### 3.4 支持标准清单查询 (`list_supported_standards`)
+- **用途**：只读查询系统支持的行业标准草案与示例映射清单。
+- **输入**：`enterprise_id` (string)、`domain` (string|null)。
+- **输出**：`standards` 列表，包含 `standard_name`, `version`, `domain`, `status_note`, `is_example`: true。
+- **权限**：动作 `i.standard.list`（`OPEN-I-02`）。
+
+## 4. 数据归属与外部边界
+- `i_semantic_mappings`、`i_standard_definitions` 为 I 候选数据资产（M0 不建物理表）。
+- 身份认证与权限判定属于 D 模块权威，I 只引用。
+- 模块开关属于 G 模块权威，I 仅只读读取。
+- 企业标准偏好配置归 L 模块，I 仅只读读取。
+- 数据资产与字段血缘归 A 模块权威，I 在合规校验时可只读软引用。
+
+## 5. 依赖拓扑与开放问题
+- **装配加载依赖**：`dependencies: ["D", "G", "L"]`。均为单字符、无循环依赖。
+- **开放问题 (OPEN-I-01 至 OPEN-I-07)**：
+  - `OPEN-I-01`: 装配顺序与完整依赖图无环核对。
+  - `OPEN-I-02`: I 四大动作词汇在 D 的统一登记。
+  - `OPEN-I-03`: 电子制造行业标准版权与授权协议确认。
+  - `OPEN-I-04`: 模块 A 与 I 在字段清洗导入时的契约对接。
+  - `OPEN-I-05`: 企业私有术语表格式与覆盖标准优先级规则。
+  - `OPEN-I-06`: 未知新术语发现回流与人工审核入库机制（P2规划）。
+  - `OPEN-I-07`: 语义合规报告是否纳入 D 审计规范。

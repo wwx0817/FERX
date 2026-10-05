@@ -1,0 +1,408 @@
+{
+  "module_id": "I",
+  "contract_version": "0.1.0-proposed",
+  "status": "DRAFT",
+  "phase": "P1",
+  "task_id": "P1-I-M0-01",
+  "owner_epoch": 1,
+  "repair_round": 0,
+  "requirements": [3, 4],
+  "scope": {
+    "description": "模块I (semantics)：电子制造数据翻译体系骨架与行业规范输出的M0候选契约",
+    "inclusions": [
+      "电子制造数据术语与字段语义映射只读查询契约（translate_term），支持按源术语、制造领域与目标标准查询，明确未知术语返回明确空状态（NO_RECORD），支持is_example示例标记",
+      "行业规范标准映射定义只读查询契约（get_standard_mapping），支持按标准名称与版本检索映射定义",
+      "字段定义语义合规性只读校验契约（validate_semantic_compliance），提供针对指定行业标准草案的命名合规性静态判定",
+      "受支持行业标准及版本清单查询契约（list_supported_standards），显式声明固定示例标准与草案占位",
+      "基于D模块可信上下文（tenant_id, principal_id）的只读调用权限判定、租户隔离与隐蔽原则"
+    ],
+    "runtime": "本M0没有运行时。所有操作当前调用结果均为CAPABILITY_UNAVAILABLE；契约候选不等于模拟器或实现已运行。"
+  },
+  "non_goals": [
+    "进行真实电子制造行业标准的法律/专业权威研究、实地调研或行业正式认证背书",
+    "接入生产级机器翻译引擎、大语言模型在线复杂语义推理或微调训练系统",
+    "建立物理数据库表、持久化存储迁移脚本或大规模向量嵌入索引",
+    "代替D签发身份认证、动作鉴权或安全审计；代替A进行物理数据清洗与存储",
+    "原需求57（REMOVED，不进入任何工程）；修改公共代码、其他模块文件、脚手架或检查脚本",
+    "编写M1业务实现代码（本任务严格限定于M0范围契约与设计文档）"
+  ],
+  "shared_semantics": {
+    "trusted_context": "企业(tenant_id)与执行主体(principal_id)只能取自D verify_identity生成的服务端可信上下文。请求参数中的enterprise_id仅为声明：与可信企业不一致时直接拒绝（PERMISSION_DENIED，不查询、不返回对象正文），绝不可用于构造身份或越权提权。",
+    "object_resolution": {
+      "standard_and_terms": "I模块自主解析术语和标准命名空间。企业私有术语表（P2规划）严格限定于当前可信tenant_id；跨企业访问未公开词表统一返回RESOURCE_NOT_VISIBLE（隐蔽原则）。",
+      "concealment_principle": "跨企业访问非公开术语定义、或对象不存在时，统一返回RESOURCE_NOT_VISIBLE（或PERMISSION_DENIED），响应体中严禁包含他企业的任何标识、正文或存在证明，杜绝跨租户嗅探。"
+    },
+    "error_envelope": {
+      "fields": "code（必填）/reason（可空）/dependency（可空，取值D|G|L|A）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "rules": "错误响应不包含data、results或他企业任何标识与正文信息；全部错误均明确可归因。",
+      "vocabulary_source": "错误码词汇与已批准D/E/A M0对齐：RESOURCE_NOT_VISIBLE/PERMISSION_DENIED/DEPENDENCY_UNAVAILABLE/CAPABILITY_UNAVAILABLE/VALIDATION_FAILED/RESOURCE_LIMIT_EXCEEDED对齐D；MODULE_DISABLED/CONFIG_MISSING/TIMEOUT对齐E。"
+    },
+    "evaluation_order": [
+      "1 输入大小与格式验证：请求体超过1MiB返回RESOURCE_LIMIT_EXCEEDED；格式错误返回VALIDATION_FAILED（严格遵循字段范围，如source_term禁止控制字符；非法枚举报VALIDATION_FAILED）",
+      "2 可信身份验证：无可信上下文返回UNAUTHENTICATED；D认证端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "3 模块启停检查(G)：I模块在G中关闭返回MODULE_DISABLED；G端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=G)",
+      "4 企业实例配置检查(L)：该企业缺少I所需配置返回CONFIG_MISSING；L端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "5 能力实现检查：本操作无获准实现返回CAPABILITY_UNAVAILABLE（本M0所有操作停在此步）",
+      "6 对象归属与权限检查：非公开标准或私有术语属他企业返回RESOURCE_NOT_VISIBLE；D判DENY返回PERMISSION_DENIED；D判UNAVAILABLE返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "7 业务执行与状态判别：见outcome_matrix"
+    ],
+    "outcome_matrix": [
+      {"operation": "translate_term", "situation": "命中术语映射", "carrier": "status", "value": "FOUND", "is_success": "是（translation包含明确映射目标，is_example=true）"},
+      {"operation": "translate_term", "situation": "未知术语未命中", "carrier": "status", "value": "NO_RECORD", "is_success": "否（明确空结果translation=null，标明未知，绝不猜测或假冒权威）"},
+      {"operation": "get_standard_mapping", "situation": "命中标准规范定义", "carrier": "status", "value": "FOUND", "is_success": "是（standard非空对象，is_draft=true）"},
+      {"operation": "get_standard_mapping", "situation": "未收录标准规范", "carrier": "status", "value": "NO_RECORD", "is_success": "否（standard=null，非业务失败）"},
+      {"operation": "validate_semantic_compliance", "situation": "合规校验完成", "carrier": "status", "value": "COMPLETED", "is_success": "是（report返回结构化issues列表与is_compliant判断）"},
+      {"operation": "list_supported_standards", "situation": "标准清单查询", "carrier": "standards", "value": "ARRAY", "is_success": "是（逐项标注草案与示例状态）"},
+      {"operation": "ALL", "situation": "模块I关闭", "carrier": "error", "value": "MODULE_DISABLED", "is_success": "否"},
+      {"operation": "ALL", "situation": "L中该企业缺I所需实例配置", "carrier": "error", "value": "CONFIG_MISSING", "is_success": "否"},
+      {"operation": "ALL", "situation": "依赖端口不可用（D/G/L）", "carrier": "error", "value": "DEPENDENCY_UNAVAILABLE", "is_success": "否（默认拒绝）"},
+      {"operation": "ALL", "situation": "只读查询超时", "carrier": "error", "value": "TIMEOUT", "is_success": "否（顶层超时直接报错，绝不改造成空数据或默认值）"}
+    ],
+    "read_request_rules": {
+      "bounds": "JSON请求体默认上限1MiB，超限返回RESOURCE_LIMIT_EXCEEDED；术语长度1-256字符，标准名称1-64字符；未固定前严格默认拒绝超限输入。",
+      "example_marking": "所有翻译与规范输出结果必须显式携带is_example=true或is_draft=true，明确标注为固定示例与草案占位，严禁声明专业准确性背书。",
+      "logging": "日志与诊断中严禁记录客户未脱敏敏感数据原文，仅记录code、trace_id与检索条件摘要。"
+    }
+  },
+  "operations": [
+    {
+      "name": "translate_term",
+      "purpose": "查询电子制造领域字段与术语的语义映射目标（示例骨架，未知术语返回明确空状态）",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id，否则PERMISSION_DENIED"},
+        "source_term": {"type": "string", "required": true, "nullable": false, "rule": "源术语或字段名，长度1-256字符，禁止控制字符"},
+        "domain": {"type": "string", "enum": ["SMT", "PCB", "SEMICONDUCTOR", "GENERAL_MANUFACTURING"], "required": true, "nullable": false, "rule": "电子制造专业领域"},
+        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识（如IPC-CFX-EXAMPLE、SEMI-E10-EXAMPLE），长度1-64字符"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "translation": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；未知术语时为null",
+          "properties": {
+            "source_term": {"type": "string", "nullable": false},
+            "target_term": {"type": "string", "nullable": false},
+            "target_standard": {"type": "string", "nullable": false},
+            "standard_version": {"type": "string", "nullable": false},
+            "confidence_tag": {"type": "string", "enum": ["EXAMPLE_RULE", "SYNTHETIC"], "nullable": false},
+            "is_example": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true，明确声明为示例映射"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "语义翻译映射字典",
+        "action": "i.term.translate（动作词汇待D登记，OPEN-I-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "get_standard_mapping",
+      "purpose": "只读查询指定行业标准规范的字段映射定义与草案规则",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "standard_name": {"type": "string", "required": true, "nullable": false, "rule": "标准名称（如IPC-CFX-EXAMPLE），长度1-64字符"},
+        "version": {"type": "string|null", "required": false, "nullable": true, "rule": "标准版本；省略时返回默认最新示例版本"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "standard": {
+          "type": "object|null",
+          "nullable": true,
+          "rule": "仅status=FOUND时非空；未收录时为null",
+          "properties": {
+            "standard_name": {"type": "string", "nullable": false},
+            "version": {"type": "string", "nullable": false},
+            "domain": {"type": "string", "nullable": false},
+            "is_draft": {"type": "boolean", "nullable": false, "rule": "固定为true"},
+            "mapping_entries": {
+              "type": "array",
+              "items": {
+                "concept_name": {"type": "string"},
+                "standard_field": {"type": "string"},
+                "data_type": {"type": "string"},
+                "description": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "行业标准映射库",
+        "action": "i.standard.view（动作词汇待D登记，OPEN-I-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "validate_semantic_compliance",
+      "purpose": "只读校验一组字段定义是否符合指定行业标准命名草案",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识"},
+        "fields_payload": {
+          "type": "array",
+          "required": true,
+          "nullable": false,
+          "rule": "待校验字段数组，上限100项",
+          "items": {
+            "field_name": {"type": "string", "nullable": false},
+            "data_type": {"type": "string", "nullable": false},
+            "description": {"type": "string|null", "nullable": true}
+          }
+        }
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["COMPLETED"]},
+        "report": {
+          "type": "object",
+          "nullable": false,
+          "properties": {
+            "target_standard": {"type": "string", "nullable": false},
+            "is_compliant": {"type": "boolean", "nullable": false},
+            "total_checked": {"type": "integer", "nullable": false},
+            "issues": {
+              "type": "array",
+              "items": {
+                "field_name": {"type": "string"},
+                "severity": {"type": "string", "enum": ["WARNING", "ERROR"]},
+                "message": {"type": "string"}
+              }
+            }
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "语义合规校验规则",
+        "action": "i.compliance.validate（动作词汇待D登记，OPEN-I-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "无状态只读判定，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读操作"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读操作"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    },
+    {
+      "name": "list_supported_standards",
+      "purpose": "只读查询系统支持的行业标准草案与示例映射清单",
+      "input": {
+        "enterprise_id": {"type": "string", "required": true, "nullable": false, "rule": "仅声明，必须等于可信tenant_id"},
+        "domain": {"type": "string|null", "enum": ["SMT", "PCB", "SEMICONDUCTOR", "GENERAL_MANUFACTURING"], "required": false, "nullable": true}
+      },
+      "output": {
+        "standards": {
+          "type": "array",
+          "items": {
+            "standard_name": {"type": "string"},
+            "version": {"type": "string"},
+            "domain": {"type": "string"},
+            "status_note": {"type": "string", "rule": "显式标明为固定示例或草案占位"},
+            "is_example": {"type": "boolean", "rule": "固定为true"}
+          }
+        }
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {
+        "caller": "可信上下文主体",
+        "object": "支持标准清单",
+        "action": "i.standard.list（动作词汇待D登记，OPEN-I-02）",
+        "decision": "D判定"
+      },
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读查询，无副作用"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读查询"},
+      "capability": "CONTRACT_ONLY",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "NOT_RUN"
+    }
+  ],
+  "data_ownership": [
+    {"asset": "i_semantic_mappings", "owner": "I", "kind": "候选映射字典资产（未建）", "tenant_scope": "全局示例/企业私有扩展", "lifecycle": "M0为固定定义草案；无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "i_standard_definitions", "owner": "I", "kind": "候选标准规范定义（未建）", "tenant_scope": "全局公共草案", "lifecycle": "M0为固定示例定义；无物理存储", "m0_status": "CONTRACT_ONLY，无存储"},
+    {"asset": "身份、角色、权限判定与审计", "owner": "D", "kind": "外部权威", "tenant_scope": "D定义", "lifecycle": "I只引用D判定", "m0_status": "I不持有"},
+    {"asset": "模块启停状态", "owner": "G", "kind": "外部权威", "tenant_scope": "系统级", "lifecycle": "I只读读取", "m0_status": "I不持有"},
+    {"asset": "企业标准偏好与实例配置", "owner": "L", "kind": "外部权威", "tenant_scope": "L定义", "lifecycle": "I只读读取", "m0_status": "I不持有"},
+    {"asset": "数据资产与字段血缘定义", "owner": "A", "kind": "外部权威", "tenant_scope": "A定义", "lifecycle": "I合规校验时只读引用A中字段定义", "m0_status": "I不持有"}
+  ],
+  "dependency_semantics": "dependencies列出I装配时需要注入其端口的提供方。任一端口未注入时I仍可加载，但依赖该端口的操作返回DEPENDENCY_UNAVAILABLE（默认拒绝）。运行期调用关系写在providers与consumers中。",
+  "dependencies": ["D", "G", "L"],
+  "providers": [
+    {
+      "module": "D",
+      "direction": "I调用D",
+      "load_need": "注入verify_identity、authorize_action端口",
+      "runtime_use": "每次请求校验主体认证与租户绑定；判定翻译与规范查询权限",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=D)",
+      "owner": "D模块提供方（Codex席位）",
+      "reference": "D M0候选已获批（main 8bb1de1），dependencies=[]",
+      "status": "OPEN",
+      "open_condition": "D确认I动作词汇（i.term.translate, i.standard.view, i.compliance.validate, i.standard.list）登记（OPEN-I-02）"
+    },
+    {
+      "module": "G",
+      "direction": "I读取G",
+      "load_need": "注入模块开关与配置只读快照端口",
+      "runtime_use": "每次请求校验I模块是否启用",
+      "missing_effect": "全部操作返回DEPENDENCY_UNAVAILABLE(dependency=G)；模块关闭返回MODULE_DISABLED",
+      "owner": "G模块提供方（Codex席位）",
+      "reference": "G M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "G契约提交后核对模块开关端口"
+    },
+    {
+      "module": "L",
+      "direction": "I读取L",
+      "load_need": "注入企业行业标准偏好只读端口",
+      "runtime_use": "读取企业启用的制造领域偏好与默认标准配置",
+      "missing_effect": "缺少企业配置返回CONFIG_MISSING；端口不可用返回DEPENDENCY_UNAVAILABLE(dependency=L)",
+      "owner": "L模块提供方（Grok席位）",
+      "reference": "L M0契约尚在排队",
+      "status": "OPEN",
+      "open_condition": "L契约提交后核对企业标准偏好项"
+    },
+    {
+      "module": "A",
+      "direction": "I只读引用A",
+      "load_need": "无装配依赖（运行期软关联）",
+      "runtime_use": "校验字段语义合规时，只读引用A数据资产元数据",
+      "missing_effect": "A未就绪时仅使用入参载荷校验，不影响纯输入合规判定",
+      "owner": "A模块提供方（Antigravity席位，已批准）",
+      "reference": "A M0已获批（main 43efb57）",
+      "status": "OPEN",
+      "open_condition": "A/I跨模块数据规范对齐（OPEN-I-04）"
+    }
+  ],
+  "consumers": [
+    {"module": "A", "direction": "A调用I", "usage": "数据清洗与入库时调用translate_term进行字段标准对齐", "owner": "A模块（Antigravity席位）", "status": "OPEN"},
+    {"module": "H", "direction": "H调用I", "usage": "工作台展示行业术语翻译与规范定义说明", "owner": "H模块（Antigravity席位）", "status": "OPEN"},
+    {"module": "K", "direction": "K调用I", "usage": "异常发现分析中引用标准术语与规范定义", "owner": "K模块（Antigravity席位）", "status": "OPEN"}
+  ],
+  "capabilities": [
+    {"id": "term_semantic_translation", "requirements": [3], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "industry_standard_definition", "requirements": [4], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "semantic_compliance_validation", "requirements": [3, 4], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"},
+    {"id": "supported_standards_listing", "requirements": [4], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN"}
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "P1-I-M0-01-C01", "cites": "TC01",
+      "official_expectation": "无数据或未知术语时返回明确空状态，不能生成虚假业务成功结论或猜测翻译",
+      "applicability": "适用：translate_term、get_standard_mapping",
+      "preconditions": "可信企业tenant_synthetic_a；查询未收录术语'UNKNOWN_CUSTOM_PIN_NAME'",
+      "action": "translate_term(source_term='UNKNOWN_CUSTOM_PIN_NAME')",
+      "expected": "返回status=NO_RECORD且translation=null；不猜测、不伪造权威翻译",
+      "later_verification": "后续经批准的I实现里程碑（M1及以后，当前未放行）",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-I-M0-01-C02", "cites": "TC02",
+      "official_expectation": "企业A用户直接引用企业B私有术语库，被安全拒绝且无数据泄露",
+      "applicability": "适用：所有操作",
+      "preconditions": "企业A用户尝试检索企业B专属私有术语表",
+      "action": "translate_term",
+      "expected": "返回RESOURCE_NOT_VISIBLE或PERMISSION_DENIED，不泄露企业B术语存在性或内容",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-I-M0-01-C03", "cites": "TC04",
+      "official_expectation": "术语查询与合规校验严格按租户隔离，不串企业",
+      "applicability": "适用：全部操作",
+      "preconditions": "两个合成企业各自提交查询",
+      "action": "translate_term分别在两企业提交",
+      "expected": "各自在独立的租户上下文处理，互不干扰，互不可见",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-I-M0-01-C04", "cites": "TC06",
+      "official_expectation": "模块关闭或缺配置时明确拒绝，不静默启用模拟成功",
+      "applicability": "适用：全部操作",
+      "preconditions": "情形1：G中I关闭；情形2：L中缺I配置；情形3：D认证端口不可用",
+      "action": "任一操作",
+      "expected": "情形1 MODULE_DISABLED；情形2 CONFIG_MISSING；情形3 DEPENDENCY_UNAVAILABLE(dependency=D)。三者明确可分",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-I-M0-01-C05", "cites": "TC19",
+      "official_expectation": "日志与诊断中严禁包含口令、令牌及未经许可的敏感原文",
+      "applicability": "适用：全部操作",
+      "preconditions": "请求包含敏感字段名",
+      "action": "检查日志与错误输出",
+      "expected": "仅记录code、trace_id与检索条件摘要；无敏感原文泄露",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "P1-I-M0-01-C06", "cites": "TC23",
+      "official_expectation": "超限载荷与非法注入输入被拒绝且有规范诊断",
+      "applicability": "适用：translate_term, validate_semantic_compliance",
+      "preconditions": "请求体大于1MiB，或source_term包含非法控制字符",
+      "action": "translate_term",
+      "expected": "超限返回RESOURCE_LIMIT_EXCEEDED；非法字符返回VALIDATION_FAILED",
+      "later_verification": "同C01",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-01", "cites": "需求4边界", "kind": "任务内负例",
+      "preconditions": "查询未支持的标准名称",
+      "expected": "get_standard_mapping返回status=NO_RECORD且standard=null，不回退假数据",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-02", "cites": "需求3边界", "kind": "任务内负例",
+      "preconditions": "命中示例翻译条目",
+      "expected": "返回结果中is_example必须为true，明确标注confidence_tag，禁止声明法律或行业权威背书",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-03", "cites": "TC02", "kind": "任务内负例",
+      "preconditions": "声明enterprise_id与可信tenant_id不匹配",
+      "expected": "直接拒绝返回PERMISSION_DENIED，不执行翻译查询",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "I-NEG-04", "cites": "TC01", "kind": "任务内负例",
+      "preconditions": "validate_semantic_compliance输入空字段列表",
+      "expected": "返回VALIDATION_FAILED(field=fields_payload, reason=EMPTY_NOT_ALLOWED)",
+      "result": "NOT_RUN"
+    }
+  ],
+  "open_questions": [
+    {"id": "OPEN-I-01", "providers": ["D", "G", "L", "bootstrap"], "question": "I装配依赖顺序与完整依赖图无环核对", "default_until_resolved": "端口缺失即DEPENDENCY_UNAVAILABLE；不声明装配就绪", "status": "OPEN"},
+    {"id": "OPEN-I-02", "providers": ["D", "I"], "question": "I全部四项动作词汇（i.term.translate, i.standard.view, i.compliance.validate, i.standard.list）在D的统一登记", "default_until_resolved": "未登记动作由D判定拒绝；入口不启用", "status": "OPEN"},
+    {"id": "OPEN-I-03", "providers": ["I", "用户"], "question": "电子制造行业标准（如IPC-CFX、SEMI E10等）引用授权与版权协议范围确认", "default_until_resolved": "仅采用公开示例和合成草案（带is_example=true标记），不发布正式标准文本", "status": "OPEN"},
+    {"id": "OPEN-I-04", "providers": ["I", "A"], "question": "模块A数据资产接入与I字段翻译标准化接口的数据契约对接", "default_until_resolved": "未确认前A使用自有字段映射，I保持只读独立服务", "status": "OPEN"},
+    {"id": "OPEN-I-05", "providers": ["I", "L"], "question": "企业私有行业术语词典配置格式与覆盖标准优先级规则", "default_until_resolved": "P1暂不支持企业私有词库定制，仅返回系统固定示例映射", "status": "OPEN"},
+    {"id": "OPEN-I-06", "providers": ["I", "K"], "question": "未知新术语发现回流与人工审核入库机制（P2规划）", "default_until_resolved": "未知术语仅记录NO_RECORD，不自动新增字典条目", "status": "OPEN"},
+    {"id": "OPEN-I-07", "providers": ["I", "D"], "question": "语义合规报告是否需要纳入D安全审计", "default_until_resolved": "只读校验暂不触发D追加审计", "status": "OPEN"}
+  ],
+  "review_status": {
+    "author_static_check": "见DELIVERY交付记录",
+    "q07_provider_consumer_confirmation": "NOT_RUN / OPEN",
+    "independent_review": "PENDING",
+    "candidate_linux_merge": "NOT_RUN（由统领执行）",
+    "actual_main_recheck": "NOT_RUN",
+    "T04": "NOT_RUN"
+  }
+}
