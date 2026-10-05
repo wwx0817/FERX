@@ -288,13 +288,16 @@ def test_selected_mounts_exclude_sibling_task(admission):
     assert "FERX_TASK_ID" in command
 
 
-def test_desktop_selected_scope_and_explicit_freeze(admission):
+@pytest.mark.parametrize("format_key", ["task_records", "per_task_records"])
+def test_desktop_selected_scope_and_explicit_freeze(admission, format_key):
     root, control, workspace, task, policy, _ = admission
     desktop_workspace = root / "workspaces/antigravity"
     workspace.rename(desktop_workspace)
     selected = task["task_records"]["P1-G-M0-01"]
     selected["owner_seat"] = "antigravity"
-    task["task_records"] = {selected["task_id"]: selected}
+    task[format_key] = {selected["task_id"]: selected}
+    if format_key != "task_records":
+        task.pop("task_records")
     policy["seat"] = "antigravity"
     (control / "tasks/codex.json").unlink()
     (control / "tasks/antigravity.json").write_text(json.dumps(task))
@@ -304,7 +307,7 @@ def test_desktop_selected_scope_and_explicit_freeze(admission):
             {
                 "owner_epoch": 2,
                 "base_commit": selected["base_commit"],
-                "task_records": task["task_records"],
+                format_key: task[format_key],
             }
         )
     )
@@ -333,3 +336,102 @@ def test_desktop_selected_scope_and_explicit_freeze(admission):
     assert (desktop_workspace / "DELIVERY").stat().st_mode & 0o200
     record = json.loads((control / "evidence/antigravity-desktop.json").read_text())
     assert record["allowed_paths"] == [] and record["os_security_sandbox"] is False
+    print(
+        json.dumps(
+            {
+                "format": format_key,
+                "prepared_task": selected["task_id"],
+                "selected_write_mode": "PASS",
+                "public_read_only_mode": "PASS",
+                "freeze_selected_read_only_mode": "PASS",
+                "delivery_write_mode": "PASS",
+                "actual_gui_launch": "NOT_RUN",
+            }
+        )
+    )
+
+
+@pytest.mark.parametrize("format_key", ["task_records", "per_task_records"])
+def test_registered_formats_keep_frozen_sibling_closed(admission, format_key):
+    _, _, workspace, task, policy, publish = admission
+    records = copy.deepcopy(task["task_records"])
+    records["P1-G-M0-01"]["state"] = "FROZEN"
+    if format_key == "per_task_records":
+        # Deliberately stale legacy alias must never revive the frozen sibling.
+        task[format_key] = records
+    else:
+        task[format_key] = records
+    git(workspace, "checkout", "codex/common-m0")
+    policy["write_paths"] = records["P1-COMMON-M0-01"]["allowed_paths"]
+    publish()
+    baseline = json.loads((workspace / "BASELINE.json").read_text())
+    baseline[format_key] = records
+    (workspace / "BASELINE.json").write_text(json.dumps(baseline))
+    assert sandbox.current_task(task, policy, workspace, None)["module"] == "COMMON"
+    with pytest.raises(ValueError, match="FROZEN"):
+        sandbox.current_task(task, policy, workspace, "P1-G-M0-01")
+
+
+def test_per_task_freeze_restore_without_legacy_scope_fallback(admission):
+    _, _, workspace, task, policy, publish = admission
+    records = copy.deepcopy(task["task_records"])
+    records["P1-COMMON-M0-01"]["state"] = "FROZEN"
+    task["per_task_records"] = records
+    policy["write_paths"] = ["contracts/G", "docs/modules/G"]
+    publish()
+    baseline = json.loads((workspace / "BASELINE.json").read_text())
+    baseline["per_task_records"] = records
+    (workspace / "BASELINE.json").write_text(json.dumps(baseline))
+    assert sandbox.current_task(task, policy, workspace, None)["module"] == "G"
+    with pytest.raises(ValueError, match="FROZEN"):
+        sandbox.switch_task("codex", "P1-COMMON-M0-01")
+    records["P1-COMMON-M0-01"]["state"] = "READY"
+    records["P1-G-M0-01"]["state"] = "FROZEN"
+    policy["write_paths"] = records["P1-COMMON-M0-01"]["allowed_paths"]
+    publish()
+    baseline["per_task_records"] = records
+    (workspace / "BASELINE.json").write_text(json.dumps(baseline))
+    sandbox.switch_task("codex", "P1-COMMON-M0-01")
+    current = sandbox.current_task(task, policy, workspace, None)
+    assert "tests/test_registry.py" in current["allowed_paths"]
+    assert "contracts/G" not in current["allowed_paths"]
+    assert current["owner_epoch"] == 2
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "empty",
+        "wrong_type",
+        "incomplete",
+        "wrong_owner",
+        "wrong_phase",
+        "bad_branch",
+        "ready_list",
+        "missing_registry",
+    ],
+)
+def test_corrupt_per_task_map_never_uses_stale_legacy_union(admission, fault):
+    _, _, workspace, task, policy, _ = admission
+    records = copy.deepcopy(task["task_records"])
+    task["per_task_records"] = records
+    if fault == "empty":
+        task["per_task_records"] = {}
+    elif fault == "wrong_type":
+        task["per_task_records"] = []
+    elif fault == "incomplete":
+        records["P1-G-M0-01"].pop("allowed_paths")
+    elif fault == "wrong_owner":
+        records["P1-G-M0-01"]["owner_epoch"] = 1
+    elif fault == "wrong_phase":
+        records["P1-G-M0-01"]["phase"] = "P2"
+    elif fault == "bad_branch":
+        records["P1-G-M0-01"]["task_branch"] = "main"
+    elif fault == "ready_list":
+        task["ready_task_ids"] = []
+    else:
+        task.pop("per_task_records")
+        task.pop("task_records")
+        task["task_ids"] = ["P1-COMMON-M0-01", "P1-G-M0-01"]
+    with pytest.raises(ValueError):
+        sandbox.current_task(task, policy, workspace, None)

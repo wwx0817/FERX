@@ -75,6 +75,7 @@ COMMON_PATHS = {
     "scripts/ferx-antigravity-desktop",
     "tests/test_merge_gate.py",
     "tests/test_seat_capacity.py",
+    "tests/test_registry.py",
     "tests/common",
     "docs/public",
     "deploy",
@@ -101,7 +102,12 @@ def task_revision(spec: dict) -> str:
     ).hexdigest()
 
 
-def validate_task_spec(spec: dict, policy: dict) -> list[str]:
+def validate_task_spec(
+    spec: dict,
+    policy: dict,
+    require_writable: bool = True,
+    require_admitted: bool = True,
+) -> list[str]:
     module, milestone = spec["module"], spec["milestone"]
     # Current kickoff records use current_module in the seat envelope; infer only
     # from the exact registered ID when the per-task module field is absent.
@@ -131,6 +137,7 @@ def validate_task_spec(spec: dict, policy: dict) -> list[str]:
     if (
         not isinstance(allowed, list)
         or not allowed
+        or not all(isinstance(path, str) for path in allowed)
         or len(set(allowed)) != len(allowed)
     ):
         raise ValueError("Missing or duplicate task whitelist")
@@ -151,11 +158,13 @@ def validate_task_spec(spec: dict, policy: dict) -> list[str]:
             raise ValueError("COMMON requires an exact registered public path")
         if not any(scope_contains(path, bound) for bound in bounds):
             raise ValueError("Task whitelist crosses module/public boundary")
-        if not any(scope_contains(path, bound) for bound in policy["write_paths"]):
+        if require_writable and not any(
+            scope_contains(path, bound) for bound in policy["write_paths"]
+        ):
             raise ValueError("Task scope is not in commander policy")
     if milestone == "M0" and spec.get("requires_database", False):
         raise ValueError("M0 has no product database admission")
-    if milestone == "M1":
+    if milestone == "M1" and require_admitted:
         if spec.get("m1_gate_ready") is not True:
             raise ValueError("M1 gate not admitted")
         approvals = spec.get("prerequisite_approvals", {})
@@ -179,33 +188,119 @@ def validate_task_spec(spec: dict, policy: dict) -> list[str]:
     return allowed
 
 
+def task_registry(envelope: dict) -> dict | None:
+    """Current per_task_records is authoritative; task_records is a legacy alias.
+
+    The old alias may remain as a historical BASELINE snapshot. It never adds
+    tasks or permissions to the authoritative map. Present-but-bad registries
+    and current multi-task envelopes without records fail closed.
+    """
+    key = "per_task_records" if "per_task_records" in envelope else "task_records"
+    if key not in envelope:
+        if (
+            envelope.get("task_branches")
+            or len(envelope.get("task_ids", [])) > 1
+            or envelope.get("dispatch_version") == "FERX-P1-M1-KICKOFF-v1"
+        ):
+            raise ValueError("Multi-task admission is missing task records")
+        return None
+    records = envelope[key]
+    if not isinstance(records, dict) or not records:
+        raise ValueError("Present task registry is empty/invalid: " + key)
+    normalized = {}
+    branches = set()
+    required = {
+        "task_id",
+        "state",
+        "owner_seat",
+        "owner_epoch",
+        "base_commit",
+        "task_branch",
+        "allowed_paths",
+        "milestone",
+    }
+    for task_id, raw in records.items():
+        if not isinstance(raw, dict) or not required <= raw.keys():
+            raise ValueError("Incomplete registered task record")
+        if not isinstance(task_id, str) or not re.fullmatch(
+            r"P1-(COMMON|[A-L])-(M0|M1)-[0-9]+", task_id
+        ):
+            raise ValueError("Invalid registered task ID")
+        if raw["task_id"] != task_id:
+            raise ValueError("Task ID disagrees with control record")
+        spec = dict(raw)
+        spec.setdefault("module", task_id.split("-")[1])
+        spec.setdefault("phase", "P1")
+        if spec["state"] not in {
+            "READY",
+            "ACTIVE",
+            "FROZEN",
+            "WAITING_DEPENDENCY",
+            "WAITING_USER_START",
+            "PAUSED",
+            "QUEUED",
+            "BLOCKED",
+        }:
+            raise ValueError("Invalid task state")
+        branch = spec["task_branch"]
+        if not isinstance(branch, str) or branch in branches:
+            raise ValueError("Invalid/duplicate registered branch")
+        branches.add(branch)
+        normalized[task_id] = spec
+    for name in ["task_ids", "ready_task_ids"]:
+        if name in envelope:
+            values = envelope[name]
+            if (
+                not isinstance(values, list)
+                or not all(isinstance(value, str) for value in values)
+                or len(set(values)) != len(values)
+            ):
+                raise ValueError("Invalid/duplicate published task list")
+    if "task_ids" in envelope and set(envelope["task_ids"]) != set(normalized):
+        raise ValueError("Seat task list disagrees with registry")
+    if "ready_task_ids" in envelope:
+        ready = {
+            key
+            for key, spec in normalized.items()
+            if spec["state"] in {"READY", "ACTIVE"}
+        }
+        if set(envelope["ready_task_ids"]) != ready:
+            raise ValueError("Published READY list disagrees with registry")
+    return normalized
+
+
 def registered_task(task: dict, policy: dict, task_id: str, states: set[str]) -> dict:
-    records = task.get("task_records", {})
-    if task_id not in records:
+    records = task_registry(task)
+    if records is None or task_id not in records:
         raise ValueError("Task is not registered for this seat")
-    spec = dict(records[task_id])
-    if spec.get("task_id") != task_id:
-        raise ValueError("Task ID disagrees with control record")
-    parts = task_id.split("-")
-    if len(parts) < 4:
-        raise ValueError("Invalid registered task ID")
-    spec.setdefault("module", parts[1])
-    spec.setdefault("phase", "P1")
-    if (
-        spec.get("owner_seat") != policy["seat"]
-        or spec["owner_epoch"] != policy["owner_epoch"]
-    ):
-        raise ValueError("Task owner/epoch does not match policy")
+    for item in records.values():
+        if (
+            item["owner_seat"] != policy["seat"]
+            or item["owner_epoch"] != policy["owner_epoch"]
+        ):
+            raise ValueError("Task owner/epoch does not match policy")
+        # Frozen sibling records remain reviewable, even when the current writer
+        # policy has physically removed their mounts. They are not write grants.
+        validate_task_spec(
+            item,
+            policy,
+            require_writable=False,
+            require_admitted=item["state"] in {"READY", "ACTIVE", "FROZEN"},
+        )
+    spec = records[task_id]
     if spec["state"] not in states:
         raise ValueError("Task is not writable/reviewable: " + spec["state"])
-    validate_task_spec(spec, policy)
+    validate_task_spec(
+        spec, policy, require_writable=spec["state"] in {"READY", "ACTIVE"}
+    )
     return spec
 
 
 def current_task(
     task: dict, policy: dict, workspace: Path, task_id: str | None
 ) -> dict | None:
-    if not task.get("task_records"):
+    records = task_registry(task)
+    if records is None:
         if task_id is not None:
             raise ValueError("Explicit task selection requires registered task records")
         return None  # Preserve the already-admitted legacy M0 entry.
@@ -214,9 +309,7 @@ def current_task(
     ).strip()
     if task_id is None:
         matches = [
-            key
-            for key, value in task["task_records"].items()
-            if value["task_branch"] == branch
+            key for key, value in records.items() if value["task_branch"] == branch
         ]
         if len(matches) != 1:
             raise ValueError("Current branch must identify exactly one registered task")
@@ -265,13 +358,8 @@ def validate_published_task(spec: dict, workspace: Path) -> None:
         or baseline["base_commit"] != spec["base_commit"]
     ):
         raise ValueError("Workspace BASELINE owner/base mismatch")
-    published = baseline.get("task_records", {}).get(spec["task_id"])
-    if published is not None:
-        published = {
-            **published,
-            "module": published.get("module", spec["module"]),
-            "phase": published.get("phase", "P1"),
-        }
+    records = task_registry(baseline)
+    published = records.get(spec["task_id"]) if records is not None else None
     if published != spec:
         raise ValueError("Published task record is stale")
 

@@ -12,30 +12,49 @@ import sys
 import uuid
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    # Host python3 is not the project's locked dependency runtime. Re-enter
+    # the installed runtime before importing the real manifest validator.
+    runtime = Path(os.environ.get("FERX_RUNTIME_VENV", str(ROOT / ".venv")))
+    interpreter = runtime / "bin/python"
+    if not interpreter.is_file():
+        raise SystemExit("WAITING_DEPENDENCY: trusted FERX Python runtime missing")
+    if Path(sys.prefix).resolve() != runtime.resolve():
+        os.execve(
+            str(interpreter),
+            [str(interpreter), str(Path(__file__).resolve()), *sys.argv[1:]],
+            os.environ.copy(),
+        )
+    sys.path.insert(0, str(ROOT / "src"))
+
 if __package__:
+    from .check_contracts import validate_module_binding
     from .ferx_sandbox import (
         MODULE_DIRECTORIES,
         read_bound_evidence,
         registered_task,
         scope_contains,
+        task_registry,
         task_revision,
         validate_database_admission,
         validate_prerequisites,
         verify_raw_logs,
     )
 else:
+    from check_contracts import validate_module_binding
     from ferx_sandbox import (
         MODULE_DIRECTORIES,
         read_bound_evidence,
         registered_task,
         scope_contains,
+        task_registry,
         task_revision,
         validate_database_admission,
         validate_prerequisites,
         verify_raw_logs,
     )
 
-ROOT = Path(__file__).resolve().parents[1]
 CONTROL = ROOT / ".control"
 
 
@@ -62,6 +81,18 @@ def verify_review(record, evidence, review, seat, current):
             "control_revision",
             "bundle_sha256",
         ]
+    keys += [
+        key
+        for key in [
+            "author_base_commit",
+            "author_source_commit",
+            "author_bundle_sha256",
+            "author_record_sha256",
+            "integrated_source_commit",
+            "author_product_blobs_sha256",
+        ]
+        if key in evidence
+    ]
     for key in keys:
         require(record.get(key) == evidence.get(key), f"T04 version mismatch: {key}")
     require(
@@ -145,7 +176,7 @@ def check(where):
 def delivery_task(record, task, policy):
     # Legacy M0 contracts remain reviewable; multi-task kickoff requires an
     # explicit registered task ID and branch. This is not a M1 fallback.
-    if task.get("task_records"):
+    if task_registry(task) is not None:
         require(bool(record.get("task_id")), "Delivery must name registered task")
         spec = registered_task(task, policy, record["task_id"], {"FROZEN"})
         for key in [
@@ -222,47 +253,9 @@ def verify_contract(candidate, source, spec):
     require(contract["status"] == "DRAFT", "Author cannot self-approve contract")
     if spec["task_id"]:
         require(contract["task_id"] == spec["task_id"], "Wrong contract task")
-    if milestone == "M1":
-        require(contract.get("milestone") == "M1", "M1 contract must declare its stage")
-        manifest_path = f"src/ferx/modules/{MODULE_DIRECTORIES[module]}/manifest.json"
-        manifest = json.loads(git(candidate, "show", source + ":" + manifest_path))
-        require(
-            manifest["module_id"] == module
-            and manifest["contract_version"] == contract["contract_version"],
-            "Manifest/contract mismatch",
-        )
-        require(
-            manifest["capability_state"]
-            in {
-                "IMPLEMENTED_REAL",
-                "IMPLEMENTED_SIMULATED",
-                "CONTRACT_ONLY",
-                "UNAVAILABLE",
-            },
-            "Unknown capability state",
-        )
-        implemented = {
-            cap["state"]
-            for cap in contract["capabilities"]
-            if cap["state"].startswith("IMPLEMENTED")
-        }
-        if manifest["capability_state"].startswith("IMPLEMENTED"):
-            require(
-                manifest["capability_state"] in implemented,
-                "Manifest exaggerates contract capability",
-            )
-        else:
-            require(not implemented, "Manifest hides implemented contract capability")
-        require(
-            not manifest.get("enabled") or bool(implemented),
-            "Enabled manifest has no implemented capability",
-        )
-        for capability in contract["capabilities"]:
-            if capability["state"].startswith("IMPLEMENTED"):
-                require(
-                    not capability.get("open_questions"),
-                    "Enabled capability still has OPEN prerequisites",
-                )
+    manifest_path = f"src/ferx/modules/{MODULE_DIRECTORIES[module]}/manifest.json"
+    manifest = json.loads(git(candidate, "show", source + ":" + manifest_path))
+    validate_module_binding(manifest, contract)
 
 
 def verify_module_behavior(record, spec, control):
@@ -371,11 +364,56 @@ def controlled_path(value, parent):
     return path
 
 
+def author_product_paths(paths, spec):
+    required = set(paths)
+    module = spec["module"]
+    if module != "COMMON":
+        required.update(
+            [
+                f"contracts/{module}/contract.json",
+                f"contracts/{module}/contract.md",
+                f"docs/modules/{module}/{spec['milestone']}.md",
+            ]
+        )
+        if spec["milestone"] == "M1":
+            required.add(f"src/ferx/modules/{MODULE_DIRECTORIES[module]}/manifest.json")
+    return sorted(required)
+
+
+def product_blobs(candidate, source, paths):
+    blobs = {}
+    for path in paths:
+        entry = git(candidate, "ls-tree", source, "--", path)
+        if not entry:
+            blobs[path] = None
+        else:
+            fields = entry.split(maxsplit=3)
+            require(
+                fields[0] in {"100644", "100755"} and fields[1] == "blob",
+                "Invalid author product object",
+            )
+            blobs[path] = {"mode": fields[0], "object_id": fields[2]}
+    return blobs
+
+
+def verify_preserved_blobs(candidate, author_source, integrated_source, paths):
+    author = product_blobs(candidate, author_source, paths)
+    require(
+        author == product_blobs(candidate, integrated_source, paths),
+        "Forward integration changed author product bytes/modes",
+    )
+    return author
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["prepare", "apply"])
     parser.add_argument(
         "record", help="prepare: delivery JSON; apply: coordinator-controlled T04 JSON"
+    )
+    parser.add_argument(
+        "--target-base",
+        help="Commander explicit current main SHA for forward prepare; never rewrite author T03",
     )
     args = parser.parse_args()
     path = Path(args.record).resolve()
@@ -410,10 +448,25 @@ def main():
         )
         current = git(ROOT, "rev-parse", "HEAD")
         if args.action == "prepare":
+            controlled_path(path, CONTROL / "seats" / seat / "output")
+            author_base = record["base_commit"]
             require(
-                record["base_commit"] == current,
-                "Integrate stale base under coordinator review",
+                record.get("author_base_commit", author_base) == author_base,
+                "Author base alias mismatch",
             )
+            require(
+                record.get("author_source_commit", record["source_commit"])
+                == record["source_commit"],
+                "Author source alias mismatch",
+            )
+            if args.target_base is not None:
+                require(args.target_base == current, "Explicit target main changed")
+            if author_base != current:
+                require(
+                    args.target_base == current,
+                    "Forward integration needs explicit --target-base; preserve original T03",
+                )
+            git(ROOT, "merge-base", "--is-ancestor", author_base, current)
             bundle = controlled_path(
                 record["bundle"], CONTROL / "seats" / seat / "output"
             )
@@ -451,17 +504,12 @@ def main():
             git(candidate, "fetch", str(bundle), record["source_commit"])
             source = git(candidate, "rev-parse", "FETCH_HEAD")
             require(source == record["source_commit"], "Unexpected delivery SHA")
-            git(candidate, "merge-base", "--is-ancestor", current, source)
-            paths = git(candidate, "diff", "--name-only", "-z", current, source).split(
-                "\0"
-            )
+            git(candidate, "merge-base", "--is-ancestor", author_base, source)
+            paths = git(
+                candidate, "diff", "--name-only", "-z", author_base, source
+            ).split("\0")
             paths = [path for path in paths if path]
             verify_scope(paths, spec)
-            for allowed in spec["allowed_paths"]:
-                require(
-                    any(scope_contains(allowed, p) for p in policy["write_paths"]),
-                    "Policy mismatch",
-                )
             entries = git(
                 candidate, "ls-tree", "-r", source, *spec["allowed_paths"]
             ).splitlines()
@@ -481,9 +529,62 @@ def main():
                 f"Candidate {spec['module']} {spec['milestone']}; review required",
             )
             sha = git(candidate, "rev-parse", "HEAD")
+            product_paths = author_product_paths(paths, spec)
+            author_blobs = verify_preserved_blobs(candidate, source, sha, product_paths)
+            integrated_paths = [
+                p
+                for p in git(
+                    candidate, "diff", "--name-only", "-z", current, sha
+                ).split("\0")
+                if p
+            ]
+            require(
+                set(integrated_paths) <= set(paths),
+                "Integration changed paths outside author delta",
+            )
+            if integrated_paths:
+                verify_scope(integrated_paths, spec)
+            verify_contract(candidate, sha, spec)
+            integrated_behavior_required = spec["milestone"] == "M1" and git(
+                candidate, "rev-parse", source + "^{tree}"
+            ) != git(candidate, "rev-parse", sha + "^{tree}")
+            # Preserve exact author record and bundle in commander-controlled
+            # evidence. Original author artifacts are never rewritten.
+            record_bytes = path.read_bytes()
+            record_destination = CONTROL / "evidence" / f"author-{name}.T03.json"
+            record_destination.write_bytes(record_bytes)
+            bundle_destination = CONTROL / "evidence" / f"author-{name}.bundle"
+            bundle_destination.write_bytes(bundle.read_bytes())
             result = check(candidate)
             output = {
                 **record,
+                "author_base_commit": author_base,
+                "author_source_commit": source,
+                "author_bundle_sha256": digest,
+                "author_record_sha256": hashlib.sha256(record_bytes).hexdigest(),
+                "author_delivery_record": {
+                    "path": str(record_destination.relative_to(CONTROL)),
+                    "sha256": hashlib.sha256(record_bytes).hexdigest(),
+                },
+                "author_bundle_evidence": {
+                    "path": str(bundle_destination.relative_to(CONTROL)),
+                    "sha256": digest,
+                },
+                "author_product_blobs": author_blobs,
+                "author_product_blobs_sha256": hashlib.sha256(
+                    json.dumps(author_blobs, sort_keys=True).encode()
+                ).hexdigest(),
+                "integrated_source_commit": sha,
+                "integrated_changed_paths": integrated_paths,
+                "integrated_behavior_required": integrated_behavior_required,
+                "integration_behavior_check": {
+                    "result": "NOT_RUN"
+                    if integrated_behavior_required
+                    else "NOT_APPLICABLE",
+                    "reason": "M1 composite tree changed; T04 needs bound integrated behavior proof"
+                    if integrated_behavior_required
+                    else "M0 or unchanged complete author tree",
+                },
                 "candidate_path": str(candidate),
                 "candidate_commit": sha,
                 "target_base_commit": current,
@@ -503,6 +604,7 @@ def main():
             )
             print(destination)
             sys.exit(0 if result["exit_code"] == 0 else 1)
+        require(args.target_base is None, "--target-base is prepare-only")
         controlled_path(path, CONTROL / "reviews")
         evidence_path = controlled_path(
             record["candidate_evidence"], CONTROL / "evidence"
@@ -536,12 +638,75 @@ def main():
             "Milestone gate rejected",
         )
         require(not git(candidate, "status", "--porcelain"), "Milestone gate rejected")
-        paths = git(
-            candidate, "diff", "--name-only", "-z", current, evidence["source_commit"]
-        ).split("\0")
-        paths = [path for path in paths if path]
+        author_base = evidence.get("author_base_commit", evidence["base_commit"])
+        author_source = evidence.get("author_source_commit", evidence["source_commit"])
+        integrated_source = evidence.get(
+            "integrated_source_commit", evidence["candidate_commit"]
+        )
+        require(
+            author_base == spec["base_commit"]
+            and author_source == evidence["source_commit"],
+            "Author provenance changed",
+        )
+        require(
+            integrated_source == evidence["candidate_commit"],
+            "Integrated candidate mismatch",
+        )
+        git(candidate, "merge-base", "--is-ancestor", author_base, author_source)
+        git(candidate, "merge-base", "--is-ancestor", author_source, integrated_source)
+        git(candidate, "merge-base", "--is-ancestor", current, integrated_source)
+        paths = [
+            p
+            for p in git(
+                candidate, "diff", "--name-only", "-z", author_base, author_source
+            ).split("\0")
+            if p
+        ]
         verify_scope(paths, spec)
-        verify_contract(candidate, evidence["source_commit"], spec)
+        blobs = verify_preserved_blobs(
+            candidate,
+            author_source,
+            integrated_source,
+            author_product_paths(paths, spec),
+        )
+        if "author_delivery_record" in evidence:
+            original = read_bound_evidence(CONTROL, evidence["author_delivery_record"])
+            require(
+                original["base_commit"] == author_base
+                and original["source_commit"] == author_source
+                and original["bundle_sha256"] == evidence["bundle_sha256"],
+                "Preserved author record mismatch",
+            )
+            ref = evidence["author_bundle_evidence"]
+            saved_bundle = controlled_path(CONTROL / ref["path"], CONTROL / "evidence")
+            require(
+                hashlib.sha256(saved_bundle.read_bytes()).hexdigest()
+                == ref["sha256"]
+                == evidence["author_bundle_sha256"],
+                "Preserved author bundle changed",
+            )
+            require(
+                blobs == evidence["author_product_blobs"],
+                "Preserved author blob map mismatch",
+            )
+        verify_contract(candidate, integrated_source, spec)
+        needs_integrated = spec["milestone"] == "M1" and git(
+            candidate, "rev-parse", author_source + "^{tree}"
+        ) != git(candidate, "rev-parse", integrated_source + "^{tree}")
+        require(
+            evidence.get("integrated_behavior_required", False) == needs_integrated,
+            "Integration behavior requirement changed",
+        )
+        integrated_behavior = {"result": "NOT_APPLICABLE"}
+        if needs_integrated:
+            proof_record = {
+                **evidence,
+                "source_commit": integrated_source,
+                "module_behavior_evidence": record.get(
+                    "integrated_module_behavior_evidence", {}
+                ),
+            }
+            integrated_behavior = verify_module_behavior(proof_record, spec, CONTROL)
         precheck = check(candidate)
         (CONTROL / "evidence" / f"preapply-{uuid.uuid4().hex}.json").write_text(
             json.dumps(
@@ -558,6 +723,7 @@ def main():
         outcome = {
             **record,
             "actual_main_commit": actual,
+            "integrated_module_behavior_check": integrated_behavior,
             "main_check": postcheck,
             "decision": "APPROVED"
             if postcheck["exit_code"] == 0

@@ -1,9 +1,7 @@
 """Gate evidence integrity tests; synthetic metadata never counts as actual PG."""
 
-import copy
 import hashlib
 import json
-from pathlib import Path
 
 import pytest
 
@@ -14,6 +12,7 @@ from scripts.ferx_sandbox import (
     validate_database_admission,
     validate_prerequisites,
 )
+from tests.common.test_manifest_binding import fixture_contract
 
 
 def save(control, area, name, data, key="sha256"):
@@ -256,10 +255,7 @@ def test_business_evidence_must_cover_registered_cases(tmp_path, fault):
     "fault", ["fake_stage", "fake_implemented", "removed_requirement"]
 )
 def test_contract_static_stage_keeps_m0_honest(fault):
-    root = Path(__file__).resolve().parents[2]
-    contract = copy.deepcopy(
-        json.loads((root / "contracts/D/contract.json").read_text())
-    )
+    contract = fixture_contract(module="D", stage="M0")
     if fault == "fake_stage":
         contract["milestone"] = "M1"
     elif fault == "fake_implemented":
