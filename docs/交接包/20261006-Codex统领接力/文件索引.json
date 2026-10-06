@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-10-06T03:25:07.744727+00:00",
+  "captured_at_utc": "2026-10-06T03:34:15.986811+00:00",
   "purpose": "Hashes of explicitly selected reading/evidence files at handover sealing; excludes secrets, volumes and commercial PDFs. Private references remain local.",
   "files": [
     {
@@ -301,6 +301,13 @@
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/before-manifest.json",
       "sha256": "4b3da4844ca50efcbcbe1ac61f9b80d7173ef8cce6ca91d30815b220a24bfcc6",
       "bytes": 6017,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/handoffs/20261006-codex/second-review/source-review.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/second-review/source-review.json",
+      "sha256": "4803225cccf3cf7bcf72a34e630f6f8fda1f290afc03b84144744fafa4983160",
+      "bytes": 2546,
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
@@ -670,8 +677,8 @@
     {
       "relative_path": "PROJECT_MEMORY.md",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/PROJECT_MEMORY.md",
-      "sha256": "957cc00c6733421357afba84c8807218f1a0e48139c7817bec6faec23dbec192",
-      "bytes": 115033,
+      "sha256": "e5c0444aad7bfff991f7617d023b1e8c05597cb1ff882659b4a9637a80535898",
+      "bytes": 116719,
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
@@ -1676,5 +1683,6 @@
       "availability": "PRIVATE_LOCAL_ONLY"
     }
   ],
-  "self_review_refreshed": true
+  "self_review_refreshed": true,
+  "second_review_refreshed": true
 }
