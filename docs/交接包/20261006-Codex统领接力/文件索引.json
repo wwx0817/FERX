@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-10-06T03:09:59.167448+00:00",
+  "captured_at_utc": "2026-10-06T03:25:07.744727+00:00",
   "purpose": "Hashes of explicitly selected reading/evidence files at handover sealing; excludes secrets, volumes and commercial PDFs. Private references remain local.",
   "files": [
     {
@@ -670,8 +670,8 @@
     {
       "relative_path": "PROJECT_MEMORY.md",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/PROJECT_MEMORY.md",
-      "sha256": "a63978e840ec0335c4cf78701adcc1ab3e61b02737e1522302656898b03f91b5",
-      "bytes": 113676,
+      "sha256": "957cc00c6733421357afba84c8807218f1a0e48139c7817bec6faec23dbec192",
+      "bytes": 115033,
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
@@ -1102,6 +1102,13 @@
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
+      "relative_path": "docs/standards/AI开工文件/03-分工排期与接力/两周度量空表.csv",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/standards/AI开工文件/03-分工排期与接力/两周度量空表.csv",
+      "sha256": "9958e624f02f22ea252b3271946a26eb49f910100ea222201f86f19fc2d0e6e0",
+      "bytes": 2321,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
       "relative_path": "docs/standards/AI开工文件/04-模型能力参考/主力团队能力与分工复核.md",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/standards/AI开工文件/04-模型能力参考/主力团队能力与分工复核.md",
       "sha256": "4439ae0698dba0577205ebeec698134b702d1062e34a21ffbdb96d1009611653",
@@ -1226,6 +1233,195 @@
       "sha256": "e680e006c841c6aa6ac93e909aaeefb64013da1de489d207ec64f863057bc987",
       "bytes": 4405,
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/PDF全文/FERX-V1.0.txt",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/PDF全文/FERX-V1.0.txt",
+      "sha256": "4baa273b13efa02cb1bfc8bc510c423308a1245237808f6cbea07f2fc5fe69e9",
+      "bytes": 26993,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/PDF全文/创业总纲.txt",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/PDF全文/创业总纲.txt",
+      "sha256": "aa8495e7c3da96c7fa1dc468e49444e43f680210c45e7aa1dadac17448a431e1",
+      "bytes": 302737,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/00-先读我.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/00-先读我.md",
+      "sha256": "60a0e26c6472926ca648cd6296f310a760b8a5d34d6ff413fa23f76448f72c3a",
+      "bytes": 3745,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-开发执行入口.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-开发执行入口.md",
+      "sha256": "6f60202690e1ff717d976bcfe6d3085ae7645f7c139f83d2f6f709ecda98341a",
+      "bytes": 3759,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-范围与里程碑/FERX-三工程协作与里程碑基线-v0.1.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-范围与里程碑/FERX-三工程协作与里程碑基线-v0.1.md",
+      "sha256": "bd4572950af1bfef16e64e7f952cd4c2568c2536857e75471a907936499807a2",
+      "bytes": 34124,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-范围与里程碑/FERX-原功能与任务追踪表-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/01-范围与里程碑/FERX-原功能与任务追踪表-v1.0.md",
+      "sha256": "89b17d2c800127cb4004d91d71743581c99cec65d84468fc4647bc4cccfb2245",
+      "bytes": 25574,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/00-阅读入口.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/00-阅读入口.md",
+      "sha256": "b815117f15399cad02cecb53c8fdca792f6f0c2bb02ea122f9a460d469e86965",
+      "bytes": 3648,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/01-FERX软件工程强制规范-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/01-FERX软件工程强制规范-v1.0.md",
+      "sha256": "252a82af957aeed9043dbf01c67704b13d2d7c54fcbc4f8355131160bd16f7db",
+      "bytes": 69646,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/02-AI工作入口模板-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/02-AI工作入口模板-v1.0.md",
+      "sha256": "f7b3fa4cf97671c6a6d86721724b089fa166d24eb3ccec191514961ad003dec9",
+      "bytes": 6979,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/03-任务交付与审查模板-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/03-任务交付与审查模板-v1.0.md",
+      "sha256": "ce671628e8781096779a10cefa401eea5eda0c320d4c4ec5148421c8ec0f8832",
+      "bytes": 13327,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/04-质量门禁与放行清单-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/04-质量门禁与放行清单-v1.0.md",
+      "sha256": "09a1174408f42fe413700ff4deddb5a2f0390c93a677eb1318799adad4e0400a",
+      "bytes": 11221,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/05-AI开工隔离与Bot-Muse职责补充-v1.0.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/05-AI开工隔离与Bot-Muse职责补充-v1.0.md",
+      "sha256": "c359b9712e05a7c5eb0a9ba9af1939b841e84ad53f7f6d34c2ac928937236d3a",
+      "bytes": 19822,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/SHA256SUMS.txt",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/02-统一工程规范/SHA256SUMS.txt",
+      "sha256": "992c96dd9213fd3fce0779201711a1015e6fd0f13e59b789558ac1f5b2b98fc7",
+      "bytes": 614,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/00-阅读入口.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/00-阅读入口.md",
+      "sha256": "31a9de967f82708b8c0f1724ba9fbfde1b273e66128b4ab24ad83e0294f07b12",
+      "bytes": 3602,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/01-产能评估与开发排期.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/01-产能评估与开发排期.md",
+      "sha256": "5c641ff81fed920f862e03f5258e2d986c9c043cc0efb5a2eb996af291cd477d",
+      "bytes": 27882,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/02-额度管理与AI接力规范.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/02-额度管理与AI接力规范.md",
+      "sha256": "e0810d04df9efb8c410ebbbc098098eba03cbb564ca577aa2e6fa0a8acf7a31c",
+      "bytes": 16342,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/03-模型更新与候补团队准入.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/03-模型更新与候补团队准入.md",
+      "sha256": "30d9515fbe4c9c4c0e8e341220a29652e3c208b0cd9a50f12f0c80797bc636b8",
+      "bytes": 18629,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/04-调度与交付模板.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/04-调度与交付模板.md",
+      "sha256": "03fa2c831d5ef67986c17961f9e2d851f53e722b37ec92de0d6217d476b9fb9d",
+      "bytes": 9732,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/SHA256SUMS.txt",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/SHA256SUMS.txt",
+      "sha256": "e8a57ef32fe6dccaddf2eff0c036761ed7e757e36c116a143a17bf2aa871a123",
+      "bytes": 576,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/两周度量空表.csv",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/03-分工排期与接力/两周度量空表.csv",
+      "sha256": "9958e624f02f22ea252b3271946a26eb49f910100ea222201f86f19fc2d0e6e0",
+      "bytes": 2321,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/04-模型能力参考/主力团队能力与分工复核.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/04-模型能力参考/主力团队能力与分工复核.md",
+      "sha256": "4439ae0698dba0577205ebeec698134b702d1062e34a21ffbdb96d1009611653",
+      "bytes": 10929,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/04-模型能力参考/候补能力与接力选择.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/04-模型能力参考/候补能力与接力选择.md",
+      "sha256": "c57d16fb6d17a3df30e82da947f41447dafa06b47724abc5606bc745107a5bd0",
+      "bytes": 8373,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/05-原始设计参考/FERX-V1.0.pdf",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/05-原始设计参考/FERX-V1.0.pdf",
+      "sha256": "fef5703f81f6d8e8d75d990f3c723bad31bb086eb1efe8463543a440a0f35516",
+      "bytes": 3318275,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/05-原始设计参考/创业总纲.pdf",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/05-原始设计参考/创业总纲.pdf",
+      "sha256": "ed8b96e1d4639da84afbf3eb993536ff0df2d9bc3b2c760d431086599200ed86",
+      "bytes": 40222725,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/AGENTS.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/AGENTS.md",
+      "sha256": "8ae5965faf54eb43e2b4266ad42f0ff0c6c79af08f2b270b65dc4148d353e847",
+      "bytes": 906,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/文件校验清单.sha256",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件/文件校验清单.sha256",
+      "sha256": "5e5862a65ad4d3293159ecfcfaa573a691445ea098f69d6c4923218fb753a1a3",
+      "bytes": 2721,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": "memory/2026-10-04-AI开工学习/读取记录.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/读取记录.md",
+      "sha256": "44984aa212da54ff33c8d5e854a302f9729a26b9b00edd7ca7b5ae73bc8c1146",
+      "bytes": 4427,
+      "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
       "relative_path": "migrations/versions/0001_public_baseline.py",

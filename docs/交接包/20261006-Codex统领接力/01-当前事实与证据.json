@@ -1363,5 +1363,20 @@
       "full_M1_admission_claim": "NOT_RUN_NOT_READY",
       "implementation_changed": false
     }
+  },
+  "incoming_first_read_requirement": {
+    "required": "Complete independent reading of current AI-start content and original sources; same-hash equivalents may be mapped after genuine reading.",
+    "document": "09-首次接力全量阅读要求.md",
+    "inventory": "AI开工全量阅读清单.json",
+    "current_counts": {
+      "published_current": 19,
+      "original_source_snapshot": 24,
+      "pdf_extracted_text": 2
+    },
+    "new_chat_reading_status": "PENDING",
+    "original_PDFs_in_published_folder": false,
+    "real_original_source_folder": "/home/bbj/文档/ChatGPT/FERX工程/memory/2026-10-04-AI开工学习/来源快照/01-AI开工文件",
+    "PDF_text_is_not_visual_full_reading": "Actual text/page/chapter/figure reading scope must be recorded honestly; old reading records do not count as new chat reading.",
+    "M1_permission_change": false
   }
 }
