@@ -905,5 +905,463 @@
       "B",
       "C"
     ]
+  },
+  "self_review": {
+    "reviewed_at_utc": "2026-10-06T03:07:31.144512+00:00",
+    "review_checkpoint_main": "6917aee6b4dc54c7b50d7b35ba3f62c3c3bcb440",
+    "read_only_probe_reference_scope": "test_reference is ONLY the minimal validate_prerequisites probe input; NOT a full registered M1 task/admission template",
+    "admission_vs_enablement_vs_acceptance": "Separate per actual task scope. Original correctly admitted independent non-DB logic can proceed after user M1 start and applicable gates; persistence unverified => WIP/NOT_RUN, no whole M1 approval.",
+    "public_path_gate_support": "COMMON_PATHS currently excludes migrations/pyproject/lock/apps API-worker/shared/bootstrap; policy/T02 authorization alone cannot make the gate accept these paths. Precise authorized controlled path implementation/admission needed.",
+    "candidate_references_checked": {
+      "COMMON": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-COMMON-M0-ff4ffc98.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "b5b4f5100c692716c7bf02ecde21d9734d198c7157b0e532fa5a991e9eadb6a1",
+          "declared_sha256": "b5b4f5100c692716c7bf02ecde21d9734d198c7157b0e532fa5a991e9eadb6a1",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-COMMON-M0-ff4ffc98.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+          "declared_sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-COMMON-M0-01-R1-完整复验-20261005/P1-COMMON-M0-01-R1-0b749ceaeff1.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+          "declared_sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+          "hash_matches_declared": true
+        }
+      ],
+      "A": [
+        {
+          "candidate_pointer_key": "author_intake_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/A-M0-R4-intake-20261005.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "1adc1fc0050dfec7e85625912394858ef46c4f20094188318e348e2e95a95812"
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-A-M0-01-R4-forward.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9cd00060e0605e556a0fcc338bc5d92f7767e7d541918f3ea10089b41ebae2b0",
+          "declared_sha256": "9cd00060e0605e556a0fcc338bc5d92f7767e7d541918f3ea10089b41ebae2b0",
+          "hash_matches_declared": true
+        }
+      ],
+      "D": [
+        {
+          "candidate_pointer_key": "original_t03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/intake/20261005-M0-R1/codex/P1-D-M0-01-R1.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "34b3314f270207c8d9c0ded9515424285c94cd1dcc335849abb771d786a23735"
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-D-M0-01-R1-final-review-06074a2.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "32b36e7ac78314e6a3e64ba16487383db681c747feb5c846608fb80ad1ffd9e2",
+          "declared_sha256": "32b36e7ac78314e6a3e64ba16487383db681c747feb5c846608fb80ad1ffd9e2",
+          "hash_matches_declared": true
+        }
+      ],
+      "E": [
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-E-M0-01-R1-after-D-8bb1de1.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9a8b5d8a1b40c51bea6e807fa15c00cf51dab66ba7e87e3422b5173377c5bafc",
+          "declared_sha256": "9a8b5d8a1b40c51bea6e807fa15c00cf51dab66ba7e87e3422b5173377c5bafc",
+          "hash_matches_declared": true
+        }
+      ],
+      "F": [
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-F-M0-01-integrated-2c130ad78838.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "28f8d5a24459a25a89d33e65bd8e946fd5332aa71ae701f4a0c8b7b25a70fe38",
+          "declared_sha256": "28f8d5a24459a25a89d33e65bd8e946fd5332aa71ae701f4a0c8b7b25a70fe38",
+          "hash_matches_declared": true
+        }
+      ],
+      "G": [
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-G-M0-01-integrated-6b261dfa7ed4.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "427407e3dd54f157979d79808bbd347c7d193c11d073cd0748dba011fc211628",
+          "declared_sha256": "427407e3dd54f157979d79808bbd347c7d193c11d073cd0748dba011fc211628",
+          "hash_matches_declared": true
+        }
+      ],
+      "H": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-H-M0-5baadd06.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "3a2635f376462d88fbf28e8f98824a65af9c0fe214bc7d3a7b071215f0dab54f",
+          "declared_sha256": "3a2635f376462d88fbf28e8f98824a65af9c0fe214bc7d3a7b071215f0dab54f",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-H-M0-5baadd06.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+          "declared_sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "raw_author_T03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/author-T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "ce5e634c93a0050ae7019cdf37c1a232e3d923f911d71f5d67d9255b160f497f",
+          "declared_sha256": "ce5e634c93a0050ae7019cdf37c1a232e3d923f911d71f5d67d9255b160f497f",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+          "declared_sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+          "hash_matches_declared": true
+        }
+      ],
+      "I": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-I-M0-b49b84b3.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "b1ff1bd6cbd7acf5eed372d35ee8654de5ef63465094e8311c9580dfda75c90c",
+          "declared_sha256": "b1ff1bd6cbd7acf5eed372d35ee8654de5ef63465094e8311c9580dfda75c90c",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-I-M0-b49b84b3.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+          "declared_sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "raw_author_T03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/author-T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "c1e9ce7f47618608ad94984df9e25ee3512e840dab171ac8a0cbea41e1769951",
+          "declared_sha256": "c1e9ce7f47618608ad94984df9e25ee3512e840dab171ac8a0cbea41e1769951",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+          "declared_sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+          "hash_matches_declared": true
+        }
+      ],
+      "J": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-J-M0-059ae883.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "7d1357728d59899c5b35c13502d3b4bd380cef57e3939476152a59f17810f405",
+          "declared_sha256": "7d1357728d59899c5b35c13502d3b4bd380cef57e3939476152a59f17810f405",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-J-M0-059ae883.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+          "declared_sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "raw_author_T03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/P1-J-M0-01-R3.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "7a9ddd6bf983c111efdb20b70e987d3bf6fe1f4b2a64224bc4e5e8d78c132ea9",
+          "declared_sha256": "7a9ddd6bf983c111efdb20b70e987d3bf6fe1f4b2a64224bc4e5e8d78c132ea9",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/coordinator-branch-export.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+          "declared_sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+          "hash_matches_declared": true
+        }
+      ],
+      "K": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-K-M0-2bbcf313.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "866e91ca499e7089529648e000a82449add111f6ff5b590dfcbeb184b432a84b",
+          "declared_sha256": "866e91ca499e7089529648e000a82449add111f6ff5b590dfcbeb184b432a84b",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-K-M0-2bbcf313.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+          "declared_sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "raw_author_T03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/author-T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "cd783dc770ca42bf39f918242242672a14c92a487e7a2010bed41161ca3fda6c",
+          "declared_sha256": "cd783dc770ca42bf39f918242242672a14c92a487e7a2010bed41161ca3fda6c",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+          "declared_sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+          "hash_matches_declared": true
+        }
+      ],
+      "L": [
+        {
+          "candidate_pointer_key": "author_delivery_record",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-L-M0-c678741b.T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "5d2399da1c6aa6706f9d396f8e10335a2ba8d0575d189929adbdae574ee84197",
+          "declared_sha256": "5d2399da1c6aa6706f9d396f8e10335a2ba8d0575d189929adbdae574ee84197",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "author_bundle_evidence",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-L-M0-c678741b.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+          "declared_sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "raw_author_T03",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/author-T03.json",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "6594314dd18bc4e0a14023951ac538b7a6f800a65fbcfaaf65f983089c8ae81d",
+          "declared_sha256": "6594314dd18bc4e0a14023951ac538b7a6f800a65fbcfaaf65f983089c8ae81d",
+          "hash_matches_declared": true
+        },
+        {
+          "candidate_pointer_key": "bundle",
+          "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+          "exists": true,
+          "binding_scope": "reference as declared in original candidate; raw vs coordinator export must follow original label",
+          "actual_sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+          "declared_sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+          "hash_matches_declared": true
+        }
+      ]
+    },
+    "reference_findings": [],
+    "COMMON_18_authored_paths_blob_mode_comparison": [
+      {
+        "path": "deploy/P1-DEV数据库准入.md",
+        "author_tree": "100644 blob 6dd3c36eb8fcd0eba992904387e31dc7b4e47a79\t\"deploy/P1-DEV\\346\\225\\260\\346\\215\\256\\345\\272\\223\\345\\207\\206\\345\\205\\245.md\"",
+        "review_checkpoint_tree": "100644 blob 6dd3c36eb8fcd0eba992904387e31dc7b4e47a79\t\"deploy/P1-DEV\\346\\225\\260\\346\\215\\256\\345\\272\\223\\345\\207\\206\\345\\205\\245.md\"",
+        "equal": true
+      },
+      {
+        "path": "docs/public/COMMON-R1-任务记录快照.json",
+        "author_tree": "100644 blob c74cb8316669b9a8a2a4d5daf34888e88155eb70\t\"docs/public/COMMON-R1-\\344\\273\\273\\345\\212\\241\\350\\256\\260\\345\\275\\225\\345\\277\\253\\347\\205\\247.json\"",
+        "review_checkpoint_tree": "100644 blob c74cb8316669b9a8a2a4d5daf34888e88155eb70\t\"docs/public/COMMON-R1-\\344\\273\\273\\345\\212\\241\\350\\256\\260\\345\\275\\225\\345\\277\\253\\347\\205\\247.json\"",
+        "equal": true
+      },
+      {
+        "path": "docs/public/COMMON-R1-宿主准入验收T08.md",
+        "author_tree": "100644 blob 1e04c1d31201640b05a483145d8698cf730e91e3\t\"docs/public/COMMON-R1-\\345\\256\\277\\344\\270\\273\\345\\207\\206\\345\\205\\245\\351\\252\\214\\346\\224\\266T08.md\"",
+        "review_checkpoint_tree": "100644 blob 1e04c1d31201640b05a483145d8698cf730e91e3\t\"docs/public/COMMON-R1-\\345\\256\\277\\344\\270\\273\\345\\207\\206\\345\\205\\245\\351\\252\\214\\346\\224\\266T08.md\"",
+        "equal": true
+      },
+      {
+        "path": "docs/public/COMMON-R1-逐问题证据.md",
+        "author_tree": "100644 blob cc9affa56c7434fb1a862cbaad569a1296e5cf9a\t\"docs/public/COMMON-R1-\\351\\200\\220\\351\\227\\256\\351\\242\\230\\350\\257\\201\\346\\215\\256.md\"",
+        "review_checkpoint_tree": "100644 blob cc9affa56c7434fb1a862cbaad569a1296e5cf9a\t\"docs/public/COMMON-R1-\\351\\200\\220\\351\\227\\256\\351\\242\\230\\350\\257\\201\\346\\215\\256.md\"",
+        "equal": true
+      },
+      {
+        "path": "docs/public/M1门禁与任务冻结.md",
+        "author_tree": "100644 blob 8b447ad09a1b905ebdad5b7a53c3684e46dfbd55\t\"docs/public/M1\\351\\227\\250\\347\\246\\201\\344\\270\\216\\344\\273\\273\\345\\212\\241\\345\\206\\273\\347\\273\\223.md\"",
+        "review_checkpoint_tree": "100644 blob 8b447ad09a1b905ebdad5b7a53c3684e46dfbd55\t\"docs/public/M1\\351\\227\\250\\347\\246\\201\\344\\270\\216\\344\\273\\273\\345\\212\\241\\345\\206\\273\\347\\273\\223.md\"",
+        "equal": true
+      },
+      {
+        "path": "scripts/check_contracts.py",
+        "author_tree": "100755 blob 835ab3b0996edc1b94d7ac25fc1066e2a97f912d\tscripts/check_contracts.py",
+        "review_checkpoint_tree": "100755 blob 835ab3b0996edc1b94d7ac25fc1066e2a97f912d\tscripts/check_contracts.py",
+        "equal": true
+      },
+      {
+        "path": "scripts/ferx-antigravity-desktop",
+        "author_tree": "100755 blob 3de95257e25ec65d672eb2187897be19befc7c24\tscripts/ferx-antigravity-desktop",
+        "review_checkpoint_tree": "100755 blob 3de95257e25ec65d672eb2187897be19befc7c24\tscripts/ferx-antigravity-desktop",
+        "equal": true
+      },
+      {
+        "path": "scripts/ferx-dev",
+        "author_tree": "100755 blob f444dccfe7547ebbcc5106da6f13157cf95233d0\tscripts/ferx-dev",
+        "review_checkpoint_tree": "100755 blob f444dccfe7547ebbcc5106da6f13157cf95233d0\tscripts/ferx-dev",
+        "equal": true
+      },
+      {
+        "path": "scripts/ferx-seat",
+        "author_tree": "100755 blob 3ff1572086cb4b4a5ea2ad9da499906a9fcaaa25\tscripts/ferx-seat",
+        "review_checkpoint_tree": "100755 blob 3ff1572086cb4b4a5ea2ad9da499906a9fcaaa25\tscripts/ferx-seat",
+        "equal": true
+      },
+      {
+        "path": "scripts/ferx_merge.py",
+        "author_tree": "100755 blob 9d8a3e772e100786fc8d587c41df05fcf9320afd\tscripts/ferx_merge.py",
+        "review_checkpoint_tree": "100755 blob 9d8a3e772e100786fc8d587c41df05fcf9320afd\tscripts/ferx_merge.py",
+        "equal": true
+      },
+      {
+        "path": "scripts/ferx_sandbox.py",
+        "author_tree": "100755 blob 0ddcf65466cd37c74985c64276e05de0c0bc00ab\tscripts/ferx_sandbox.py",
+        "review_checkpoint_tree": "100755 blob 0ddcf65466cd37c74985c64276e05de0c0bc00ab\tscripts/ferx_sandbox.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/test_bwrap_host_probe.py",
+        "author_tree": "100644 blob c6b9e0c323f560debfcf99b108f706c50948bce5\ttests/common/test_bwrap_host_probe.py",
+        "review_checkpoint_tree": "100644 blob c6b9e0c323f560debfcf99b108f706c50948bce5\ttests/common/test_bwrap_host_probe.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/test_delivery_integration.py",
+        "author_tree": "100644 blob 7e2b752251adaa4ef4ec99299a8a342d7f26f9eb\ttests/common/test_delivery_integration.py",
+        "review_checkpoint_tree": "100644 blob 7e2b752251adaa4ef4ec99299a8a342d7f26f9eb\ttests/common/test_delivery_integration.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/test_evidence.py",
+        "author_tree": "100644 blob 9b19a69d93de5d593de6d33f3e1e112c43225749\ttests/common/test_evidence.py",
+        "review_checkpoint_tree": "100644 blob 9b19a69d93de5d593de6d33f3e1e112c43225749\ttests/common/test_evidence.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/test_manifest_binding.py",
+        "author_tree": "100644 blob 7a888b9207ffd3806f73b80cf7cb1c4cf5bfc2ab\ttests/common/test_manifest_binding.py",
+        "review_checkpoint_tree": "100644 blob 7a888b9207ffd3806f73b80cf7cb1c4cf5bfc2ab\ttests/common/test_manifest_binding.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/test_task_admission.py",
+        "author_tree": "100644 blob 1e7d1f0e5c83f0f292af7a6c999df44b8f52cb63\ttests/common/test_task_admission.py",
+        "review_checkpoint_tree": "100644 blob 1e7d1f0e5c83f0f292af7a6c999df44b8f52cb63\ttests/common/test_task_admission.py",
+        "equal": true
+      },
+      {
+        "path": "tests/common/verify_bwrap_entry.py",
+        "author_tree": "100644 blob 0189d925a86bae4d44e2c898b6cfc63bfba071c4\ttests/common/verify_bwrap_entry.py",
+        "review_checkpoint_tree": "100644 blob 0189d925a86bae4d44e2c898b6cfc63bfba071c4\ttests/common/verify_bwrap_entry.py",
+        "equal": true
+      },
+      {
+        "path": "tests/test_registry.py",
+        "author_tree": "100644 blob 5dfb4ffeacf52639cd7cfe0f7cc3374016661336\ttests/test_registry.py",
+        "review_checkpoint_tree": "100644 blob 5dfb4ffeacf52639cd7cfe0f7cc3374016661336\ttests/test_registry.py",
+        "equal": true
+      }
+    ],
+    "product_code_or_permission_changes": false,
+    "new_chat_acceptance": "NOT_RECEIVED",
+    "actual_real_prerequisite_rerun": {
+      "checked_at_utc": "2026-10-06T03:09:59.163363+00:00",
+      "real_read_only_prerequisite_results": {
+        "A": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "D": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "E": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "F": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "G": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "H": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "I": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "J": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "K": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        },
+        "L": {
+          "result": "BLOCKED",
+          "message": "Prerequisite T04/main validation is incomplete: G0"
+        }
+      },
+      "probe_only_not_registered_task": true,
+      "full_M1_admission_claim": "NOT_RUN_NOT_READY",
+      "implementation_changed": false
+    }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "captured_at_utc": "2026-10-05T17:43:09.406588+00:00",
+  "captured_at_utc": "2026-10-06T03:09:59.167448+00:00",
   "purpose": "Hashes of explicitly selected reading/evidence files at handover sealing; excludes secrets, volumes and commercial PDFs. Private references remain local.",
   "files": [
     {
@@ -101,6 +101,13 @@
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
+      "relative_path": ".control/evidence/A-M0-R4-intake-20261005.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/A-M0-R4-intake-20261005.json",
+      "sha256": "1adc1fc0050dfec7e85625912394858ef46c4f20094188318e348e2e95a95812",
+      "bytes": 4099,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
       "relative_path": ".control/evidence/P1-A-M0-265872a5.json",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/P1-A-M0-265872a5.json",
       "sha256": "62ff1bc9dda5fb8fbec75dfd58d80e22ce3dea73f92bb4513abf2fdb8c770b9f",
@@ -178,6 +185,90 @@
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
+      "relative_path": ".control/evidence/author-P1-COMMON-M0-ff4ffc98.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-COMMON-M0-ff4ffc98.T03.json",
+      "sha256": "b5b4f5100c692716c7bf02ecde21d9734d198c7157b0e532fa5a991e9eadb6a1",
+      "bytes": 67270,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-COMMON-M0-ff4ffc98.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-COMMON-M0-ff4ffc98.bundle",
+      "sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+      "bytes": 56291,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-H-M0-5baadd06.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-H-M0-5baadd06.T03.json",
+      "sha256": "3a2635f376462d88fbf28e8f98824a65af9c0fe214bc7d3a7b071215f0dab54f",
+      "bytes": 4973,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-H-M0-5baadd06.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-H-M0-5baadd06.bundle",
+      "sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+      "bytes": 35038,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-I-M0-b49b84b3.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-I-M0-b49b84b3.T03.json",
+      "sha256": "b1ff1bd6cbd7acf5eed372d35ee8654de5ef63465094e8311c9580dfda75c90c",
+      "bytes": 4920,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-I-M0-b49b84b3.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-I-M0-b49b84b3.bundle",
+      "sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+      "bytes": 19365,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-J-M0-059ae883.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-J-M0-059ae883.T03.json",
+      "sha256": "7d1357728d59899c5b35c13502d3b4bd380cef57e3939476152a59f17810f405",
+      "bytes": 1925,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-J-M0-059ae883.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-J-M0-059ae883.bundle",
+      "sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+      "bytes": 25849,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-K-M0-2bbcf313.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-K-M0-2bbcf313.T03.json",
+      "sha256": "866e91ca499e7089529648e000a82449add111f6ff5b590dfcbeb184b432a84b",
+      "bytes": 5667,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-K-M0-2bbcf313.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-K-M0-2bbcf313.bundle",
+      "sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+      "bytes": 21328,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-L-M0-c678741b.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-L-M0-c678741b.T03.json",
+      "sha256": "5d2399da1c6aa6706f9d396f8e10335a2ba8d0575d189929adbdae574ee84197",
+      "bytes": 5715,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/evidence/author-P1-L-M0-c678741b.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/author-P1-L-M0-c678741b.bundle",
+      "sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+      "bytes": 26249,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
       "relative_path": ".control/evidence/main-43efb57cb19228dbe68e444c940c9533f79e3ab7.json",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/evidence/main-43efb57cb19228dbe68e444c940c9533f79e3ab7.json",
       "sha256": "90c8666df6966473a5136c6404cf569c1783c62f0e6dab81ffee7291738a1b55",
@@ -187,8 +278,8 @@
     {
       "relative_path": ".control/handoffs/20261006-codex/STATUS.json",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/STATUS.json",
-      "sha256": "8a39129b4fafeb8fca13b9beb7685850d7a60ac438159bb649d2a2b6a357997f",
-      "bytes": 545,
+      "sha256": "44712d28e3f60a412cfe26d8709e2cca8ebfbeaebcd7d1ec00f1b795e868d4c0",
+      "bytes": 647,
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
@@ -210,6 +301,27 @@
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/before-manifest.json",
       "sha256": "4b3da4844ca50efcbcbe1ac61f9b80d7173ef8cce6ca91d30815b220a24bfcc6",
       "bytes": 6017,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/handoffs/20261006-codex/self-review/evidence-audit.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/self-review/evidence-audit.json",
+      "sha256": "012677824c98ca2d3ed7cf678c55562e045eb68af469f995ad3b42e2582d88b8",
+      "bytes": 24081,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/handoffs/20261006-codex/self-review/real-prerequisite-rerun.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/handoffs/20261006-codex/self-review/real-prerequisite-rerun.json",
+      "sha256": "26a11e5a900d0e1b309a21be3576fe3fe691974230fadbac686f6ae1612e1220",
+      "bytes": 1383,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/intake/20261005-M0-R1/codex/P1-D-M0-01-R1.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/intake/20261005-M0-R1/codex/P1-D-M0-01-R1.T03.json",
+      "sha256": "34b3314f270207c8d9c0ded9515424285c94cd1dcc335849abb771d786a23735",
+      "bytes": 43095,
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
@@ -404,8 +516,120 @@
     {
       "relative_path": ".control/scheduling.json",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/scheduling.json",
-      "sha256": "6a519c3fd4a7c962e4926e3d5d8d087aa107c9e635165bb25fd16314c60bddf7",
-      "bytes": 5539,
+      "sha256": "2ba7e09d80e809541faeb2513eea95b9a6c8511aed1621ceb7323be0183b4b10",
+      "bytes": 5643,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-A-M0-01-R4-forward.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-A-M0-01-R4-forward.bundle",
+      "sha256": "9cd00060e0605e556a0fcc338bc5d92f7767e7d541918f3ea10089b41ebae2b0",
+      "bytes": 61366,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/author-T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/author-T03.json",
+      "sha256": "ce5e634c93a0050ae7019cdf37c1a232e3d923f911d71f5d67d9255b160f497f",
+      "bytes": 3958,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-H-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "sha256": "9830fa27955c3fc04e991e363cf2b4eb8dde9fabf2d621ff88e5dd1faa5693e6",
+      "bytes": 35038,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/author-T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/author-T03.json",
+      "sha256": "c1e9ce7f47618608ad94984df9e25ee3512e840dab171ac8a0cbea41e1769951",
+      "bytes": 3913,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-I-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "sha256": "9827ed8127cd59934a8af13f58f6006ad3a910bda8c5446971a3bd79a7d6e765",
+      "bytes": 19365,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/P1-J-M0-01-R3.T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/P1-J-M0-01-R3.T03.json",
+      "sha256": "7a9ddd6bf983c111efdb20b70e987d3bf6fe1f4b2a64224bc4e5e8d78c132ea9",
+      "bytes": 811,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/coordinator-branch-export.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-J-M0-R3-sealed-20261006/coordinator-branch-export.bundle",
+      "sha256": "a6255d4df43c79d6ee939f26aad88e83c1786b3885ebd9213423385b08142bef",
+      "bytes": 25849,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/author-T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/author-T03.json",
+      "sha256": "cd783dc770ca42bf39f918242242672a14c92a487e7a2010bed41161ca3fda6c",
+      "bytes": 4656,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/antigravity/output/P1-K-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "sha256": "996e5d264edd73713d53b0ec9eb29cb7ee25264d3330dd20e5b3dfd34a57fe00",
+      "bytes": 21328,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/codex/output/P1-COMMON-M0-01-R1-完整复验-20261005/P1-COMMON-M0-01-R1-0b749ceaeff1.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-COMMON-M0-01-R1-完整复验-20261005/P1-COMMON-M0-01-R1-0b749ceaeff1.bundle",
+      "sha256": "e1624a044d6791acbaae8662d6a863190f75f37b52357f4270969669ffddf2a2",
+      "bytes": 56291,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/codex/output/P1-D-M0-01-R1-final-review-06074a2.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-D-M0-01-R1-final-review-06074a2.bundle",
+      "sha256": "32b36e7ac78314e6a3e64ba16487383db681c747feb5c846608fb80ad1ffd9e2",
+      "bytes": 36302,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/codex/output/P1-G-M0-01-integrated-6b261dfa7ed4.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/codex/output/P1-G-M0-01-integrated-6b261dfa7ed4.bundle",
+      "sha256": "427407e3dd54f157979d79808bbd347c7d193c11d073cd0748dba011fc211628",
+      "bytes": 20819,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/grok-build/output/P1-E-M0-01-R1-after-D-8bb1de1.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-E-M0-01-R1-after-D-8bb1de1.bundle",
+      "sha256": "9a8b5d8a1b40c51bea6e807fa15c00cf51dab66ba7e87e3422b5173377c5bafc",
+      "bytes": 36111,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/grok-build/output/P1-F-M0-01-integrated-2c130ad78838.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-F-M0-01-integrated-2c130ad78838.bundle",
+      "sha256": "28f8d5a24459a25a89d33e65bd8e946fd5332aa71ae701f4a0c8b7b25a70fe38",
+      "bytes": 19477,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/author-T03.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/author-T03.json",
+      "sha256": "6594314dd18bc4e0a14023951ac538b7a6f800a65fbcfaaf65f983089c8ae81d",
+      "bytes": 4801,
+      "availability": "PRIVATE_LOCAL_ONLY"
+    },
+    {
+      "relative_path": ".control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/.control/seats/grok-build/output/P1-L-M0-final-sealed-20261005/coordinator-branch-export.bundle",
+      "sha256": "5c67841a1792ba04e44a997327f5f629e5d94a945e77ad9031d4a060eca4f8e6",
+      "bytes": 26249,
       "availability": "PRIVATE_LOCAL_ONLY"
     },
     {
@@ -446,8 +670,8 @@
     {
       "relative_path": "PROJECT_MEMORY.md",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/PROJECT_MEMORY.md",
-      "sha256": "50d76840875701af4f31ac8bf16be5b527c833e8bf5081c39f3c1c411322d15b",
-      "bytes": 112266,
+      "sha256": "a63978e840ec0335c4cf78701adcc1ab3e61b02737e1522302656898b03f91b5",
+      "bytes": 113676,
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
@@ -612,6 +836,13 @@
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
+      "relative_path": "deploy/P1-DEV数据库准入.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/deploy/P1-DEV数据库准入.md",
+      "sha256": "3eee583015681208361ba4b2f5988a88b0aa248799200e3863e5a205b548c435",
+      "bytes": 3833,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
       "relative_path": "docs/P1进度.md",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/P1进度.md",
       "sha256": "fbe9d32ab49f775acfea0181751675d06540db75b44b250cb8848bc96638a2f3",
@@ -693,6 +924,34 @@
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/modules/L/M0.md",
       "sha256": "d3fbfc827576f002a010914c368b3f353a2fa95220c3fec466d80b65081b51b3",
       "bytes": 14370,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "docs/public/COMMON-R1-任务记录快照.json",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/public/COMMON-R1-任务记录快照.json",
+      "sha256": "3bb103b50fdfd326c8ec8d5f05c140737a5829c7dadca4a12fe4d1de58e99608",
+      "bytes": 7665,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "docs/public/COMMON-R1-宿主准入验收T08.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/public/COMMON-R1-宿主准入验收T08.md",
+      "sha256": "d42a0cd0d0fe299c974c2c9e702349cd025d155d6a6a1e86a41bc31b946a6275",
+      "bytes": 3551,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "docs/public/COMMON-R1-逐问题证据.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/public/COMMON-R1-逐问题证据.md",
+      "sha256": "80aa2d610fc0820a8ce2e8006544b4de8e2a1313e1ccadd2c137cd6fc3463efa",
+      "bytes": 3336,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "docs/public/M1门禁与任务冻结.md",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/docs/public/M1门禁与任务冻结.md",
+      "sha256": "0bc675e1633e4179ad28a373e5390251846cf33e9a1a5a69115db52c948b85a3",
+      "bytes": 10981,
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
@@ -997,6 +1256,20 @@
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
+      "relative_path": "scripts/ferx-dev",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/scripts/ferx-dev",
+      "sha256": "51be759d498239a6e3ee92172fef23bfa525c5ca6d9cef5cc87a1a8eacd57ea8",
+      "bytes": 4356,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "scripts/ferx-seat",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/scripts/ferx-seat",
+      "sha256": "d8f1d35ede24d838484acb9cb591373919683736d5633c42a8a5df4611976033",
+      "bytes": 2266,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
       "relative_path": "scripts/ferx_merge.py",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/scripts/ferx_merge.py",
       "sha256": "b12e442e7d80ff86427d145c56edec4ea7120ff6a9794a768f3d99087adf70ca",
@@ -1095,6 +1368,55 @@
       "availability": "TRACKED_LOCAL_PROJECT_FILE"
     },
     {
+      "relative_path": "tests/common/test_bwrap_host_probe.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/test_bwrap_host_probe.py",
+      "sha256": "8f8b7e08488d1860db789250102d45c573c8ae6f9546cf3fd4397352f7caf821",
+      "bytes": 1165,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/common/test_delivery_integration.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/test_delivery_integration.py",
+      "sha256": "56a2be5258c4768561d764615f9eb06592faaa9397fae6c5f724076d3330b6b1",
+      "bytes": 21910,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/common/test_evidence.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/test_evidence.py",
+      "sha256": "1aa47afb16831be302aa009489cffb8a024cddfaedf0f7b0f95a52946cc985f6",
+      "bytes": 8550,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/common/test_manifest_binding.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/test_manifest_binding.py",
+      "sha256": "486e899595ccf2771049de4b1659c745be2d9f62af0e6c6dbad1d70d2d5f25c0",
+      "bytes": 4975,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/common/test_task_admission.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/test_task_admission.py",
+      "sha256": "32bc9b3ae1449e2d863b3f998bd778cb56bc2c341167932923131452ba34bbd8",
+      "bytes": 15836,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/common/verify_bwrap_entry.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/common/verify_bwrap_entry.py",
+      "sha256": "a40e2b3d0ac018f0744750da7b0a94102f7973fc06def8fc202811e80dae77e4",
+      "bytes": 10561,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
+      "relative_path": "tests/test_registry.py",
+      "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/tests/test_registry.py",
+      "sha256": "25025ba18cc5b8a105fd5423450b897edec7f22fe0bc776b14563a8e805b2a2d",
+      "bytes": 1460,
+      "availability": "TRACKED_LOCAL_PROJECT_FILE"
+    },
+    {
       "relative_path": "uv.lock",
       "absolute_path": "/home/bbj/文档/ChatGPT/FERX工程/uv.lock",
       "sha256": "1b4f244b7b457349452c0ae11ef420f54ab6c94f39ce35adc548d013bd53ac55",
@@ -1157,5 +1479,6 @@
       "bytes": 4362,
       "availability": "PRIVATE_LOCAL_ONLY"
     }
-  ]
+  ],
+  "self_review_refreshed": true
 }

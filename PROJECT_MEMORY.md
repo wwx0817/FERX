@@ -635,3 +635,9 @@ J APPROVED/FROZEN表示完成后停写；Ant原A/H/I/J/K五M0全部完成，旧J
 旧ferx自动化经app工具真实更新PAUSED（原每日14:30 rrule和旧target保留），避免新旧聊天双统领，旧prompt/TOML已私有保全。新窗口ID/绑定/接收UNKNOWN，接收前旧聊天封存后不主动调度，恢复新监督等实际用户安排，不假配置。私有handoff STATUS为PREPARED_PENDING_USER_NEW_CHAT_ACCEPTANCE，最终封存/备份精确SHA/hash/检查在SEAL.json；新窗口按06写真实接收回执，遇差异保全并停相关准入。
 
 Bot/Muse既有合法采集v2.1、S1实际续单起30天和有条件限定SYNTHETIC S2保持，不是产品M1。云端定时/新续单是否已发送未核；首报告存在、ZIP403/SQLite独立重跑NOT_RUN，不伪称数据库APPROVED。未来部署按原P1 M1/M2/M3/G1—G4及P2/P3范围、真实版本/安装升级恢复和所需人类投产批准，生产目标/SLO/域名/TLS/客户数据/预算未知不猜。不复制凭证/完整控制/工作区/卷/商业PDF入Github或交接公开包。
+
+## 2026-10-06 用户要求交接包自复核
+
+用户“你自己review一下，避免出现差错”。统领自复核（不冒充独立产品审查）发现并补清三项：交接03需区分开工准入/能力启用/整模块验收，不能让全部提供方实现阻断无关、已准确准入的不触库纯逻辑；实际COMMON_PATHS不含迁移/依赖锁/API/worker/shared/bootstrap，T02授权或改policy不自动使入口接受，相关公共部分需准确合法受控路径/唯一作者和真实独立，不能统领代写；01的test_reference仅真实只读最小探测，不是完整M1任务注册模板，不能复制假READY。当前公共路径实现/DB/格式绑定/本人M1许可均未解决，本次只完善交接不放权。
+
+新增交接08-交接包自复核记录.md，03/05/06/07/00及01机器快照同步。COMMON十八作者变更文件逐项与主线blob/mode一致，三十项候选声明引用存在且摘要正确，十模块三文件既有批准保持，没有新的作者交付问题。原包/旧SEAL/ZIP存.control/handoffs/20261006-codex/self-review/before；原6917aee文档提交保留，索引/哈希/后续SEAL备份据实际新文档SHA刷新，最后已验产品main仍21d50a80。自复核不启动作者/模型/子代理/消息、不写产品/公共/迁移，全部产品write_paths空，旧heartbeat PAUSED，新窗口接收未知；M1继续等本人明确指令。
