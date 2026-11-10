@@ -10,7 +10,10 @@ from prep.p2.scheduling.fixtures.benchmark_cases import (
     get_rush_order_instance,
     get_setup_switching_instance,
 )
-from prep.p2.scheduling.fixtures.w1_shop_01 import get_w1_shop_01_instance
+from prep.p2.scheduling.fixtures.w1_shop_01 import (
+    get_w1_shop_01_instance,
+    get_w1_shop_01_no_machine_instance,
+)
 from prep.p2.scheduling.models import FeasibilityVerdict
 from prep.p2.scheduling.pipeline import run_rescheduling_pipeline
 from prep.p2.scheduling.verifier import IndependentVerifier
@@ -139,3 +142,19 @@ def test_b_payloads_carry_six_public_correlation_fields_from_b():
         assert payload["public_correlation"]["field_source"] == "B_SCHEDULING_INSTANCE"
         assert payload["public_correlation"]["external_contract_status"] == "PENDING_A_I_CONFIRMATION"
         assert payload["public_correlation"]["fields"] == expected
+
+
+def test_empty_infeasible_orders_are_not_badged_on_time():
+    """A missing completion is unknown, not minute 0 and not on time."""
+    instance = get_w1_shop_01_no_machine_instance()
+    candidate = run_rescheduling_pipeline(instance, time_limit_seconds=1.0)
+    payload = generate_c_web_payload(candidate, instance)
+
+    assert candidate.feasibility_report.is_feasible is False
+    assert candidate.schedule == []
+    assert payload["is_feasible"] is False
+    assert payload["order_cards"]
+    assert all(card["status_badge"] != "ON_TIME" for card in payload["order_cards"])
+    assert all(card["is_on_time"] is False for card in payload["order_cards"])
+    assert all(card["status_badge"] == "NOT_SCHEDULED" for card in payload["order_cards"])
+    assert all(card["completion_minute"] is None for card in payload["order_cards"])

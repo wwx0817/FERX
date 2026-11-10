@@ -271,3 +271,35 @@ def test_same_family_boundary_and_changeover_across_downtime():
     assert enough_report.is_feasible is True
     assert compute_metrics(cross, enough_gap).setup_count == 1
 
+
+def test_setup_gap_is_wall_clock_in_the_existing_interval_model():
+    """The existing model compares start minus previous end. Downtime inside that gap is not subtracted."""
+    machine = Machine(id="M1", working_windows=[(0, 200)], downtime=[(20, 30)])
+    instance = SchedulingInstance(
+        scenario_id="SYN-WALL-GAP",
+        task_id="SYN-WALL-GAP",
+        trace_id="SYN-WALL-GAP",
+        machines=[machine],
+        orders=[
+            Order(
+                id="J1",
+                due_minute=80,
+                operations=[Operation(id="J1-O1", eligible_minutes={"M1": 20}, setup_family="FA")],
+            ),
+            Order(
+                id="J2",
+                due_minute=120,
+                operations=[Operation(id="J2-O1", eligible_minutes={"M1": 20}, setup_family="FB")],
+            ),
+        ],
+        setup=SetupRule(same_family_minutes=0, different_family_minutes=15),
+    )
+    schedule = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="FA"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M1", start_minute=35, end_minute=55, setup_family="FB"),
+    ]
+    report = IndependentVerifier.verify(instance, schedule)
+    metrics = compute_metrics(instance, schedule)
+    assert report.is_feasible is True
+    assert metrics.setup_count == 1
+

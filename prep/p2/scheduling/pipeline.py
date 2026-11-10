@@ -22,6 +22,7 @@ from prep.p2.scheduling.models import (
     SearchTerminationStatus,
 )
 from prep.p2.scheduling.solver import ImprovedLocalSearchSolver
+from prep.p2.scheduling.verifier import IndependentVerifier, compute_metrics
 
 
 def run_rescheduling_pipeline(
@@ -42,6 +43,19 @@ def run_rescheduling_pipeline(
     solver = ImprovedLocalSearchSolver(seed=seed, time_limit_seconds=time_limit_seconds)
     candidate = solver.solve(instance, baseline_schedule=base_schedule)
 
+    # Publish the schedule's own feasibility and TWT. A stored objective is not evidence.
+    stored_twt = candidate.metrics.total_weighted_tardiness
+    candidate.feasibility_report = IndependentVerifier.verify(instance, candidate.schedule)
+    candidate.metrics = compute_metrics(instance, candidate.schedule, candidate.metrics.solve_time_ms)
+    metrics_consistent = stored_twt == candidate.metrics.total_weighted_tardiness
+    if not metrics_consistent:
+        candidate.explanation += (
+            f" [Stored TWT {stored_twt} disagreed with schedule TWT {candidate.metrics.total_weighted_tardiness}; "
+            "published metrics use the schedule, and an optimality proof is not granted from the inconsistent package.]"
+        )
+    if not candidate.feasibility_report.is_feasible:
+        candidate.optimality = OptimalityStatus.NOT_APPLICABLE
+
     # 3. If instance is small (operations <= 8), verify against Exact Oracle
     total_ops = sum(len(o.operations) for o in instance.orders)
     if run_exact_oracle_if_small and total_ops <= 8:
@@ -55,6 +69,10 @@ def run_rescheduling_pipeline(
                 candidate.explanation += (
                     " [Exact Oracle found a feasible schedule, but this candidate is empty or infeasible."
                     " A default objective of 0 does not win an optimality proof.]"
+                )
+            elif not metrics_consistent:
+                candidate.explanation += (
+                    " [Optimality was not upgraded because the stored objective did not match the schedule.]"
                 )
             elif candidate.metrics.total_weighted_tardiness <= exact_metrics.total_weighted_tardiness:
                 if search_status == SearchTerminationStatus.EXHAUSTED:

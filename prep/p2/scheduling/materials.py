@@ -248,7 +248,8 @@ def solve_material_mitigated_schedule(
     candidate.explanation += (
         " 工单级释放顺延启发式：只顺延工单 release_minute，不是逐工序物料时序可行性模型。"
         " 排程可行不等于供料可行。真实供料可行性 PENDING_INPUT/NOT_RUN。"
-        f" 同实例复算 baseline_twt={strat.baseline_twt}, adjusted_candidate_twt={strat.adjusted_candidate_twt},"
-        f" twt_delta(baseline-adjusted)={strat.twt_delta}."
+        " 同实例复算的 baseline_twt 来自原实例 EDD，adjusted_candidate_twt 来自顺延实例局部搜索，"
+        f"数值为 baseline_twt={strat.baseline_twt}, adjusted_candidate_twt={strat.adjusted_candidate_twt},"
+        f" twt_delta(baseline-adjusted)={strat.twt_delta}。这不是两个 EDD 结果之差，也不主张固定增益 35。"
     )
     return candidate, strat

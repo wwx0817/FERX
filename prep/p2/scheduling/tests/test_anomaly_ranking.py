@@ -260,3 +260,51 @@ def test_quality_trace_does_not_invent_fixed_cause_or_count():
     assert dumped.get("analysis_kind") == "SYNTHETIC_STATISTICAL_HEURISTIC"
     assert dumped.get("evidence_warnings")
     assert dumped.get("measurement_lengths", {}).get("ASM-01") == 2
+
+
+def test_nonfinite_quality_measurements_are_not_silent_failures():
+    """NaN is not a quiet nonconforming sample and does not produce an unwarned finite ratio."""
+    import pytest
+
+    mixed = trace_quality_deviation(
+        "t1",
+        "BATCH-NAN",
+        "DIM",
+        [
+            StageInspectionData(
+                stage_id="S1",
+                stage_name="测量",
+                sample_count=3,
+                nominal_dimension=45.0,
+                tolerance_upper=0.05,
+                tolerance_lower=-0.05,
+                measured_values=[float("nan"), 45.0, 45.1],
+                process_duration_minutes=10.0,
+                standard_duration_minutes=10.0,
+            )
+        ],
+    )
+    assert any("nonfinite" in warning for warning in mixed.evidence_warnings)
+    # 45.0 conforms and 45.1 does not. NaN is excluded, so the rate is 1/2, not 1/3.
+    assert mixed.pass_rate == 0.5
+    assert mixed.pass_rate != 0.333
+
+    with pytest.raises(ValueError):
+        trace_quality_deviation(
+            "t1",
+            "BATCH-ALL-NAN",
+            "DIM",
+            [
+                StageInspectionData(
+                    stage_id="S1",
+                    stage_name="测量",
+                    sample_count=2,
+                    nominal_dimension=45.0,
+                    tolerance_upper=0.05,
+                    tolerance_lower=-0.05,
+                    measured_values=[float("nan"), float("inf")],
+                    process_duration_minutes=10.0,
+                    standard_duration_minutes=10.0,
+                )
+            ],
+        )

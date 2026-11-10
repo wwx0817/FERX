@@ -498,9 +498,20 @@ def run_all_d_backtest_scenarios(
     else:
         findings.append("BT-SHOP-05 已加载。结构性交期缺口以该样本的 delay_attributions 为准。")
     normal = [s for s in scenarios if s.scenario_id in {"BT-SHOP-01", "BT-SHOP-02", "BT-SHOP-04"}]
-    normal_on_time = bool(normal) and all(s.b_solver_twt == 0.0 and s.b_solver_late_orders == 0 for s in normal)
-    if normal_on_time and not missing_files:
-        findings.append("已加载的 BT-SHOP-01、BT-SHOP-02、BT-SHOP-04 在本次运行中 b_solver_twt=0.0。")
+    feasible_on_time = [
+        s
+        for s in normal
+        if s.b_solver_feasibility == FeasibilityVerdict.FEASIBLE
+        and s.b_solver_twt == 0.0
+        and s.b_solver_late_orders == 0
+    ]
+    infeasible_normal = [s for s in normal if s.b_solver_feasibility != FeasibilityVerdict.FEASIBLE]
+    if feasible_on_time and not missing_files:
+        names = "、".join(s.scenario_id for s in feasible_on_time)
+        findings.append(f"已加载且独立校验可行的 {names} 在本次运行中 b_solver_twt=0.0。")
+    if infeasible_normal:
+        names = "、".join(s.scenario_id for s in infeasible_normal)
+        findings.append(f"{names} 未通过独立校验，不把缺省目标值当作准时比较。")
     elif missing_files:
         findings.append("存在缺失样本，不对未加载场景宣称满额可行或全部准时。")
 

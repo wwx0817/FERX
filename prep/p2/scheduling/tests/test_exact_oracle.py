@@ -16,7 +16,7 @@ from prep.p2.scheduling.models import (
 )
 from prep.p2.scheduling.pipeline import run_rescheduling_pipeline
 from prep.p2.scheduling.solver import ImprovedLocalSearchSolver
-from prep.p2.scheduling.verifier import IndependentVerifier
+from prep.p2.scheduling.verifier import IndependentVerifier, compute_metrics
 
 
 def test_exact_oracle_w1_shop_01():
@@ -129,3 +129,43 @@ def test_nonzero_twt_optimal_label_requires_feasible_exhausted_search():
     assert candidate.feasibility_report.is_feasible is True
     assert candidate.schedule
     assert candidate.metrics.total_weighted_tardiness == 10.0
+
+
+def test_proof_uses_recomputed_twt_not_stored_zero(monkeypatch):
+    """A feasible later window is TWT 40. Stored TWT 0 must not be certified optimal."""
+    instance = SchedulingInstance(
+        scenario_id="SYN-STALE-TWT",
+        task_id="SYN-STALE-TWT",
+        trace_id="SYN-STALE-TWT",
+        machines=[Machine(id="M1", working_windows=[(0, 100)])],
+        orders=[
+            Order(
+                id="J1",
+                weight=1.0,
+                release_minute=0,
+                due_minute=10,
+                operations=[Operation(id="J1-O1", eligible_minutes={"M1": 20}, setup_family="A")],
+            )
+        ],
+    )
+    real_solve = ImprovedLocalSearchSolver.solve
+
+    def later_window_with_stored_zero(self, instance, baseline_schedule=None):
+        candidate = real_solve(self, instance, baseline_schedule)
+        candidate.schedule[0].start_minute = 30
+        candidate.schedule[0].end_minute = 50
+        candidate.feasibility_report = IndependentVerifier.verify(instance, candidate.schedule)
+        candidate.metrics = compute_metrics(instance, candidate.schedule, 0.0)
+        candidate.metrics.total_weighted_tardiness = 0.0
+        candidate.optimality = OptimalityStatus.BASELINE_ONLY
+        return candidate
+
+    monkeypatch.setattr(ImprovedLocalSearchSolver, "solve", later_window_with_stored_zero)
+    candidate = run_rescheduling_pipeline(instance, time_limit_seconds=1.0)
+    recomputed = compute_metrics(instance, candidate.schedule, 0.0).total_weighted_tardiness
+    assert candidate.schedule[0].start_minute == 30
+    assert candidate.schedule[0].end_minute == 50
+    assert candidate.feasibility_report.is_feasible is True
+    assert recomputed == 40.0
+    assert candidate.metrics.total_weighted_tardiness == 40.0
+    assert candidate.optimality != OptimalityStatus.PROVEN_OPTIMAL

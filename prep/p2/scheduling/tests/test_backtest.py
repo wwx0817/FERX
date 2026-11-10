@@ -1,5 +1,6 @@
 """Unit tests for the Historical Dataset Backtest & Delay Attribution Engine."""
 
+import json
 import shutil
 from pathlib import Path
 
@@ -111,3 +112,27 @@ def test_missing_backtest_sample_does_not_claim_five_of_five(tmp_path: Path):
     assert "5/5 FEASIBLE" not in findings
     assert "backtest_shop_02.json" in findings
     assert "SYNTHETIC" in findings
+
+
+def test_infeasible_loaded_shop_is_not_called_twt_zero(tmp_path: Path):
+    """A loaded infeasible shop must not be named in the normal-shop TWT 0 sentence."""
+    source = Path(__file__).parents[1] / "fixtures" / "d_backtest"
+    copied = tmp_path / "d_backtest"
+    shutil.copytree(source, copied)
+    raw = json.loads((copied / "backtest_shop_01.json").read_text(encoding="utf-8"))
+    for resource in raw["resources"]:
+        resource["calendar"]["windows"] = [[0, 1]]
+    (copied / "backtest_shop_01.json").write_text(json.dumps(raw), encoding="utf-8")
+
+    report = run_all_d_backtest_scenarios(copied)
+    shop01 = next(item for item in report.scenarios if item.scenario_id == "BT-SHOP-01")
+    findings = "\n".join(report.summary_findings)
+    on_time_lines = [
+        line for line in report.summary_findings if "BT-SHOP-01" in line and "b_solver_twt=0.0" in line
+    ]
+
+    assert shop01.b_solver_feasibility == FeasibilityVerdict.INFEASIBLE
+    assert report.loaded_scenario_files == 5
+    assert report.feasible_scenario_count == 4
+    assert on_time_lines == []
+    assert "4/5" in findings

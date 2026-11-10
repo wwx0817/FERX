@@ -168,7 +168,16 @@ def diagnose_modbus_telemetry(
                 "task_type": "SENSOR_COMMUNICATION_CHECK",
                 "priority": "HIGH",
             },
-            zero_side_effect_verified=bool(device_read_only_trace_verified),
+            zero_side_effect_verified=False,
+            software_boundary_statement=(
+                "This process does not emit PLC write commands. That software boundary is not a device zero-write proof "
+                "and is not an isolation-protocol trace."
+                + (
+                    " A caller boolean was not accepted as that trace."
+                    if device_read_only_trace_verified
+                    else ""
+                )
+            ),
         )
 
     if "hydraulic_pressure_mpa" in invalid_channels:
@@ -242,7 +251,12 @@ def diagnose_modbus_telemetry(
         root_cause_ranking=hypotheses,
         safety_warning=safety_warning,
         suggested_task=suggested_task,
-        zero_side_effect_verified=bool(device_read_only_trace_verified),
+        zero_side_effect_verified=False,
+        software_boundary_statement=(
+            "This process does not emit PLC write commands. That software boundary is not a device zero-write proof "
+            "and is not an isolation-protocol trace."
+            + (" A caller boolean was not accepted as that trace." if device_read_only_trace_verified else "")
+        ),
     )
 
 
@@ -281,27 +295,63 @@ def trace_quality_deviation(
                 f"{stage.stage_id}: declared sample_count {stage.sample_count} "
                 f"!= measured vector length {len(vals)}; statistics use the vector length."
             )
-        if not vals:
-            evidence_warnings.append(f"{stage.stage_id}: measured vector is empty")
+        finite_vals: list[float] = []
+        nonfinite_count = 0
+        for value in vals:
+            if isinstance(value, bool):
+                nonfinite_count += 1
+                continue
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                nonfinite_count += 1
+                continue
+            if not math.isfinite(number):
+                nonfinite_count += 1
+                continue
+            finite_vals.append(number)
+        if nonfinite_count:
+            evidence_warnings.append(
+                f"{stage.stage_id}: {nonfinite_count} nonfinite measurement(s) excluded from pass rate and variance."
+            )
+        if not finite_vals:
+            evidence_warnings.append(f"{stage.stage_id}: measured vector has no finite values")
             continue
-        n = len(vals)
-        mean_val = sum(vals) / n
-        var = sum((x - mean_val) ** 2 for x in vals) / (n - 1) if n > 1 else 0.0
+        n = len(finite_vals)
+        mean_val = sum(finite_vals) / n
+        var = sum((x - mean_val) ** 2 for x in finite_vals) / (n - 1) if n > 1 else 0.0
 
-        # Dimension tolerance check
+        # Dimension tolerance check uses finite measurements only.
         upper = stage.nominal_dimension + stage.tolerance_upper
         lower = stage.nominal_dimension + stage.tolerance_lower
-        conforming = sum(1 for x in vals if lower <= x <= upper)
+        if math.isfinite(upper) and math.isfinite(lower):
+            conforming = sum(1 for x in finite_vals if lower <= x <= upper)
+        else:
+            conforming = 0
+            evidence_warnings.append(f"{stage.stage_id}: tolerance bounds are nonfinite; no measurement is counted conforming.")
         total_samples += n
         total_conforming += conforming
 
-        # Weight variance by process duration mismatch if present
-        duration_ratio = (
-            abs(stage.process_duration_minutes - stage.standard_duration_minutes)
-            / stage.standard_duration_minutes
-            if stage.standard_duration_minutes > 0
-            else 0.0
+        # Weight variance by process duration mismatch if both durations are finite.
+        process_duration = stage.process_duration_minutes
+        standard_duration = stage.standard_duration_minutes
+        durations_finite = (
+            isinstance(process_duration, (int, float))
+            and isinstance(standard_duration, (int, float))
+            and not isinstance(process_duration, bool)
+            and not isinstance(standard_duration, bool)
+            and math.isfinite(float(process_duration))
+            and math.isfinite(float(standard_duration))
         )
+        if not durations_finite:
+            evidence_warnings.append(f"{stage.stage_id}: process duration is nonfinite and is not used as a variance weight.")
+            duration_ratio = 0.0
+        else:
+            duration_ratio = (
+                abs(float(process_duration) - float(standard_duration)) / float(standard_duration)
+                if float(standard_duration) > 0
+                else 0.0
+            )
         # Severity weighted variance
         stage_variances[stage.stage_id] = var * (1.0 + 5.5 * duration_ratio)
 
@@ -317,8 +367,21 @@ def trace_quality_deviation(
 
     # The text follows the observed stage and durations. It does not assign a fixed metallurgical cause or count.
     key_stage_data = next(s for s in stages if s.stage_id == key_stage_id)
-    actual_dur = int(key_stage_data.process_duration_minutes)
-    std_dur = int(key_stage_data.standard_duration_minutes)
+    process_duration = key_stage_data.process_duration_minutes
+    standard_duration = key_stage_data.standard_duration_minutes
+    if (
+        isinstance(process_duration, (int, float))
+        and isinstance(standard_duration, (int, float))
+        and not isinstance(process_duration, bool)
+        and not isinstance(standard_duration, bool)
+        and math.isfinite(float(process_duration))
+        and math.isfinite(float(standard_duration))
+    ):
+        actual_dur: int | str = int(process_duration)
+        std_dur: int | str = int(standard_duration)
+    else:
+        actual_dur = "非有限"
+        std_dur = "非有限"
 
     root_cause = (
         f"合成统计启发式：阶段 {key_stage_data.stage_name} ({key_stage_id}) 的测量向量离散度最高。"

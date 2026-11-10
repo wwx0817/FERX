@@ -108,7 +108,21 @@ def generate_c_web_payload(
         job_completion_map[op.job_id] = max(job_completion_map.get(op.job_id, 0), op.end_minute)
 
     for o in instance.orders:
-        comp_time = job_completion_map.get(o.id, 0)
+        if o.id not in job_completion_map:
+            order_cards.append(
+                {
+                    "order_id": o.id,
+                    "weight": o.weight,
+                    "release_minute": o.release_minute,
+                    "due_minute": o.due_minute,
+                    "completion_minute": None,
+                    "is_on_time": False,
+                    "tardiness_minutes": None,
+                    "status_badge": "NOT_SCHEDULED",
+                }
+            )
+            continue
+        comp_time = job_completion_map[o.id]
         tardiness = max(0, comp_time - o.due_minute)
         order_cards.append(
             {
@@ -270,7 +284,7 @@ def generate_telemetry_diagnosis_payload(
         "root_causes": diagnosis_report["root_cause_ranking"],
         "safety_warning": diagnosis_report["safety_warning"],
         "suggested_task": diagnosis_report["suggested_task"],
-        "zero_side_effect_verified": bool(diagnosis_report.get("zero_side_effect_verified", False)),
+        "zero_side_effect_verified": diagnosis_report.get("zero_side_effect_verified", False) is True,
         "software_boundary_statement": diagnosis_report.get(
             "software_boundary_statement",
             "Missing verification evidence. A software boundary is not a device zero-write proof.",
