@@ -1,0 +1,122 @@
+{
+  "scenario_id": "W1-SETUP-SWITCHING-01",
+  "task_id": "TASK-SETUP-01",
+  "candidate_hash": "4f1c6d9bbdc78d17dd7c53bb899e7deb19befd389296f5459382fd3d3e4dc03d",
+  "is_feasible": true,
+  "optimality": "PROVEN_OPTIMAL",
+  "explanation": "Achieved 0.0 Total Weighted Tardiness (All orders completed on or before due dates). Makespan: 40 min. [Verified by Exact Oracle: Proven global optimum in 79 states].",
+  "metrics": {
+    "total_weighted_tardiness": 0.0,
+    "makespan": 40,
+    "total_completion_time": 80,
+    "tardy_jobs_count": 0,
+    "setup_count": 0,
+    "setup_duration_minutes": 0,
+    "solve_time_ms": 3.7
+  },
+  "machine_tracks": [
+    {
+      "machine_id": "M1",
+      "working_windows": [
+        [
+          0,
+          250
+        ]
+      ],
+      "downtimes": [],
+      "operations": [
+        {
+          "job_id": "J1",
+          "operation_id": "J1-O1",
+          "start_minute": 0,
+          "end_minute": 20,
+          "duration_minutes": 20,
+          "setup_family": "FAMILY_X",
+          "start_utc": "2026-11-08T00:00:00Z",
+          "end_utc": "2026-11-08T00:20:00Z",
+          "block_color": "#3b82f6"
+        },
+        {
+          "job_id": "J3",
+          "operation_id": "J3-O1",
+          "start_minute": 20,
+          "end_minute": 40,
+          "duration_minutes": 20,
+          "setup_family": "FAMILY_X",
+          "start_utc": "2026-11-08T00:20:00Z",
+          "end_utc": "2026-11-08T00:40:00Z",
+          "block_color": "#10b981"
+        }
+      ]
+    },
+    {
+      "machine_id": "M2",
+      "working_windows": [
+        [
+          0,
+          250
+        ]
+      ],
+      "downtimes": [],
+      "operations": [
+        {
+          "job_id": "J2",
+          "operation_id": "J2-O1",
+          "start_minute": 0,
+          "end_minute": 20,
+          "duration_minutes": 20,
+          "setup_family": "FAMILY_Y",
+          "start_utc": "2026-11-08T00:00:00Z",
+          "end_utc": "2026-11-08T00:20:00Z",
+          "block_color": "#10b981"
+        }
+      ]
+    }
+  ],
+  "order_cards": [
+    {
+      "order_id": "J1",
+      "weight": 1.0,
+      "release_minute": 0,
+      "due_minute": 120,
+      "completion_minute": 20,
+      "is_on_time": true,
+      "tardiness_minutes": 0,
+      "status_badge": "ON_TIME"
+    },
+    {
+      "order_id": "J2",
+      "weight": 1.0,
+      "release_minute": 0,
+      "due_minute": 120,
+      "completion_minute": 20,
+      "is_on_time": true,
+      "tardiness_minutes": 0,
+      "status_badge": "ON_TIME"
+    },
+    {
+      "order_id": "J3",
+      "weight": 1.0,
+      "release_minute": 0,
+      "due_minute": 120,
+      "completion_minute": 40,
+      "is_on_time": true,
+      "tardiness_minutes": 0,
+      "status_badge": "ON_TIME"
+    }
+  ],
+  "diff_items": [
+    {
+      "label": "总加权逾期 (TWT)",
+      "baseline_val": "0.0 min",
+      "recommended_val": "0.0 min",
+      "is_critical": true
+    },
+    {
+      "label": "最大完工时间 (Makespan)",
+      "baseline_val": "40 min",
+      "recommended_val": "40 min",
+      "is_critical": false
+    }
+  ]
+}

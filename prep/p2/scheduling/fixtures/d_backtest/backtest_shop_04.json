@@ -1,0 +1,279 @@
+{
+ "schema_version": "FERX-P23-W2-BACKTEST-0.1",
+ "tenant_id": "FERX-P23-W2",
+ "scenario_id": "BT-SHOP-04",
+ "task_id": "BT-SHOP-04-BACKTEST",
+ "source_ref": "D-LINE synthetic backtest sample generator (deterministic, seed fixed per instance); NO real business data",
+ "trace_id": "trace-bt-shop-04-w2",
+ "source_kind": "SYNTHETIC",
+ "data_class": "GENERATED_BACKTEST_SAMPLE",
+ "desensitization": "SYNTHETIC_NO_REAL_DATA: generated from parameters, contains no real orders, customers or workers; see backtest_field_coverage.md for the desensitization rules that will apply to future real samples",
+ "time_model": {
+  "unit": "minute",
+  "origin": "relative t0",
+  "interval": "[start,end)",
+  "horizon_minutes": 800
+ },
+ "title": "班次日历（资源非全天可用）",
+ "note": "",
+ "resources": [
+  {
+   "resource_id": "M1",
+   "calendar": {
+    "windows": [
+     [
+      0,
+      240
+     ],
+     [
+      300,
+      540
+     ]
+    ],
+    "downtimes": []
+   }
+  },
+  {
+   "resource_id": "M2",
+   "calendar": {
+    "windows": [
+     [
+      60,
+      420
+     ]
+    ],
+    "downtimes": []
+   }
+  },
+  {
+   "resource_id": "M3",
+   "calendar": {
+    "windows": [
+     [
+      0,
+      240
+     ],
+     [
+      300,
+      540
+     ]
+    ],
+    "downtimes": [
+     [
+      400,
+      430
+     ]
+    ]
+   }
+  },
+  {
+   "resource_id": "M4",
+   "calendar": {
+    "windows": [
+     [
+      120,
+      600
+     ]
+    ],
+    "downtimes": []
+   }
+  }
+ ],
+ "work_orders": [
+  {
+   "order_id": "C1",
+   "release": 0,
+   "due": 400,
+   "operations": [
+    {
+     "op_id": "C1-O1",
+     "durations": {
+      "M1": 50,
+      "M4": 70
+     },
+     "predecessors": []
+    },
+    {
+     "op_id": "C1-O2",
+     "durations": {
+      "M2": 40
+     },
+     "predecessors": [
+      "C1-O1"
+     ]
+    }
+   ]
+  },
+  {
+   "order_id": "C2",
+   "release": 0,
+   "due": 430,
+   "operations": [
+    {
+     "op_id": "C2-O1",
+     "durations": {
+      "M3": 60
+     },
+     "predecessors": []
+    },
+    {
+     "op_id": "C2-O2",
+     "durations": {
+      "M1": 30,
+      "M2": 35
+     },
+     "predecessors": [
+      "C2-O1"
+     ]
+    }
+   ]
+  },
+  {
+   "order_id": "C3",
+   "release": 90,
+   "due": 520,
+   "operations": [
+    {
+     "op_id": "C3-O1",
+     "durations": {
+      "M4": 45
+     },
+     "predecessors": []
+    },
+    {
+     "op_id": "C3-O2",
+     "durations": {
+      "M3": 35
+     },
+     "predecessors": [
+      "C3-O1"
+     ]
+    }
+   ]
+  },
+  {
+   "order_id": "C4",
+   "release": 150,
+   "due": 560,
+   "operations": [
+    {
+     "op_id": "C4-O1",
+     "durations": {
+      "M2": 55,
+      "M4": 50
+     },
+     "predecessors": []
+    }
+   ]
+  }
+ ],
+ "historical_result": {
+  "planned_schedule": {
+   "C1-O1": {
+    "resource_id": "M1",
+    "start": 0,
+    "end": 50
+   },
+   "C1-O2": {
+    "resource_id": "M2",
+    "start": 60,
+    "end": 100
+   },
+   "C2-O1": {
+    "resource_id": "M3",
+    "start": 0,
+    "end": 60
+   },
+   "C2-O2": {
+    "resource_id": "M1",
+    "start": 60,
+    "end": 90
+   },
+   "C3-O1": {
+    "resource_id": "M4",
+    "start": 120,
+    "end": 165
+   },
+   "C3-O2": {
+    "resource_id": "M3",
+    "start": 165,
+    "end": 200
+   },
+   "C4-O1": {
+    "resource_id": "M2",
+    "start": 150,
+    "end": 205
+   }
+  },
+  "actual_schedule": {
+   "C1-O1": {
+    "resource_id": "M1",
+    "start": 0,
+    "end": 52
+   },
+   "C1-O2": {
+    "resource_id": "M2",
+    "start": 60,
+    "end": 104
+   },
+   "C2-O1": {
+    "resource_id": "M3",
+    "start": 0,
+    "end": 60
+   },
+   "C2-O2": {
+    "resource_id": "M1",
+    "start": 60,
+    "end": 96
+   },
+   "C3-O1": {
+    "resource_id": "M4",
+    "start": 120,
+    "end": 172
+   },
+   "C3-O2": {
+    "resource_id": "M3",
+    "start": 172,
+    "end": 207
+   },
+   "C4-O1": {
+    "resource_id": "M2",
+    "start": 150,
+    "end": 202
+   }
+  },
+  "actual_extra_downtime": [],
+  "order_completion": {
+   "C1": {
+    "due": 400,
+    "actual_finish": 104,
+    "late_by": 0,
+    "on_time": true
+   },
+   "C2": {
+    "due": 430,
+    "actual_finish": 96,
+    "late_by": 0,
+    "on_time": true
+   },
+   "C3": {
+    "due": 520,
+    "actual_finish": 207,
+    "late_by": 0,
+    "on_time": true
+   },
+   "C4": {
+    "due": 560,
+    "actual_finish": 202,
+    "late_by": 0,
+    "on_time": true
+   }
+  },
+  "summary": {
+   "orders": 4,
+   "on_time": 4,
+   "late": 0,
+   "makespan_actual": 207
+  }
+ }
+}

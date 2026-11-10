@@ -1,0 +1,147 @@
+{
+ "schema_version": "FERX-P23-W2-BACKTEST-0.1",
+ "tenant_id": "FERX-P23-W2",
+ "scenario_id": "BT-SHOP-01",
+ "task_id": "BT-SHOP-01-BACKTEST",
+ "source_ref": "D-LINE synthetic backtest sample generator (deterministic, seed fixed per instance); NO real business data",
+ "trace_id": "trace-bt-shop-01-w2",
+ "source_kind": "SYNTHETIC",
+ "data_class": "GENERATED_BACKTEST_SAMPLE",
+ "desensitization": "SYNTHETIC_NO_REAL_DATA: generated from parameters, contains no real orders, customers or workers; see backtest_field_coverage.md for the desensitization rules that will apply to future real samples",
+ "time_model": {
+  "unit": "minute",
+  "origin": "relative t0",
+  "interval": "[start,end)",
+  "horizon_minutes": 335
+ },
+ "title": "W1-SHOP-01 的回测扩展版（同一场景 + 历史结果）",
+ "note": "与四线合流已通过的 W1-SHOP-01 同一场景，补齐历史结果层，供 Ant 按同一基线做回测对照。",
+ "resources": [
+  {
+   "resource_id": "M1",
+   "calendar": {
+    "windows": [
+     [
+      0,
+      180
+     ]
+    ],
+    "downtimes": [
+     [
+      30,
+      90
+     ]
+    ]
+   }
+  },
+  {
+   "resource_id": "M2",
+   "calendar": {
+    "windows": [
+     [
+      0,
+      180
+     ]
+    ],
+    "downtimes": []
+   }
+  }
+ ],
+ "work_orders": [
+  {
+   "order_id": "J1",
+   "release": 0,
+   "due": 90,
+   "operations": [
+    {
+     "op_id": "J1-O1",
+     "durations": {
+      "M1": 20,
+      "M2": 20
+     },
+     "predecessors": []
+    },
+    {
+     "op_id": "J1-O2",
+     "durations": {
+      "M2": 25
+     },
+     "predecessors": [
+      "J1-O1"
+     ]
+    }
+   ]
+  },
+  {
+   "order_id": "J2",
+   "release": 35,
+   "due": 95,
+   "operations": [
+    {
+     "op_id": "J2-O1",
+     "durations": {
+      "M2": 30
+     },
+     "predecessors": []
+    }
+   ]
+  }
+ ],
+ "historical_result": {
+  "planned_schedule": {
+   "J1-O1": {
+    "resource_id": "M1",
+    "start": 0,
+    "end": 20
+   },
+   "J1-O2": {
+    "resource_id": "M2",
+    "start": 20,
+    "end": 45
+   },
+   "J2-O1": {
+    "resource_id": "M2",
+    "start": 45,
+    "end": 75
+   }
+  },
+  "actual_schedule": {
+   "J1-O1": {
+    "resource_id": "M1",
+    "start": 0,
+    "end": 20
+   },
+   "J1-O2": {
+    "resource_id": "M2",
+    "start": 20,
+    "end": 50
+   },
+   "J2-O1": {
+    "resource_id": "M2",
+    "start": 50,
+    "end": 83
+   }
+  },
+  "actual_extra_downtime": [],
+  "order_completion": {
+   "J1": {
+    "due": 90,
+    "actual_finish": 50,
+    "late_by": 0,
+    "on_time": true
+   },
+   "J2": {
+    "due": 95,
+    "actual_finish": 83,
+    "late_by": 0,
+    "on_time": true
+   }
+  },
+  "summary": {
+   "orders": 2,
+   "on_time": 2,
+   "late": 0,
+   "makespan_actual": 83
+  }
+ }
+}

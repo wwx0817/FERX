@@ -1,0 +1,95 @@
+{
+  "schema_version": "W1.0-DRAFT",
+  "tenant_id": "DEMO-T1",
+  "scenario_id": "W1-MULTI-DOWNTIME-01",
+  "task_id": "TASK-MULTI-DT-01",
+  "source_ref": "FERX-P23-W1/common-fixture",
+  "trace_id": "TRACE-MULTI-DT-01",
+  "algorithm_id": "FERX-HEURISTIC-ILS-V1",
+  "algorithm_params": {
+    "seed": 42,
+    "time_limit_seconds": 3.0,
+    "max_iterations": 200
+  },
+  "feasibility_report": {
+    "is_feasible": true,
+    "verdict": "FEASIBLE",
+    "checked_rules": [
+      "V01_MACHINE_ELIGIBILITY",
+      "V02_PRECEDENCE_ORDER",
+      "V03_RELEASE_TIME",
+      "V04_MACHINE_NO_OVERLAP",
+      "V05_CALENDAR_AND_DOWNTIME",
+      "V06_SETUP_TIME",
+      "V07_OPERATION_INTEGRITY"
+    ],
+    "violations": []
+  },
+  "metrics": {
+    "total_weighted_tardiness": 0.0,
+    "makespan": 125,
+    "total_completion_time": 175,
+    "tardy_jobs_count": 0,
+    "setup_count": 2,
+    "setup_duration_minutes": 10,
+    "solve_time_ms": 4.66
+  },
+  "schedule": [
+    {
+      "job_id": "J1",
+      "operation_id": "J1-O1",
+      "machine_id": "M1",
+      "start_minute": 0,
+      "end_minute": 25,
+      "setup_start_minute": null,
+      "setup_family": "F1",
+      "start_utc": "2026-11-08T00:00:00Z",
+      "end_utc": "2026-11-08T00:25:00Z"
+    },
+    {
+      "job_id": "J1",
+      "operation_id": "J1-O2",
+      "machine_id": "M2",
+      "start_minute": 25,
+      "end_minute": 50,
+      "setup_start_minute": null,
+      "setup_family": "F1",
+      "start_utc": "2026-11-08T00:25:00Z",
+      "end_utc": "2026-11-08T00:50:00Z"
+    },
+    {
+      "job_id": "J2",
+      "operation_id": "J2-O1",
+      "machine_id": "M1",
+      "start_minute": 60,
+      "end_minute": 80,
+      "setup_start_minute": null,
+      "setup_family": "F2",
+      "start_utc": "2026-11-08T01:00:00Z",
+      "end_utc": "2026-11-08T01:20:00Z"
+    },
+    {
+      "job_id": "J2",
+      "operation_id": "J2-O2",
+      "machine_id": "M2",
+      "start_minute": 95,
+      "end_minute": 125,
+      "setup_start_minute": null,
+      "setup_family": "F2",
+      "start_utc": "2026-11-08T01:35:00Z",
+      "end_utc": "2026-11-08T02:05:00Z"
+    }
+  ],
+  "optimality": "PROVEN_OPTIMAL",
+  "explanation": "Achieved 0.0 Total Weighted Tardiness (All orders completed on or before due dates). Makespan: 125 min. [Verified by Exact Oracle: Proven global optimum in 77 states].",
+  "diff_from_baseline": {
+    "baseline_twt": 0.0,
+    "improved_twt": 0.0,
+    "twt_reduction": 0.0,
+    "baseline_makespan": 125,
+    "improved_makespan": 125,
+    "makespan_diff": 0,
+    "iterations_executed": 200,
+    "timed_out": false
+  }
+}

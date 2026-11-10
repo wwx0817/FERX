@@ -1,0 +1,28 @@
+{
+  "approval_id": "APPR-RESCHED-W1-RESCHEDULE-01",
+  "task_id": "W1-RESCHEDULE-01",
+  "scenario_id": "W1-SHOP-01",
+  "tenant_id": "DEMO-T1",
+  "initiator": "李强 (调度员)",
+  "action": "DISPATCH_RESCHEDULE",
+  "risk_level": "LEVEL_2_MEDIUM_RISK",
+  "requires_dual_sign": false,
+  "required_roles": [
+    "PRODUCTION_DISPATCHER"
+  ],
+  "candidate_hash": "d3c2fae1d0011dd3af6dc198e99d99bfab3409b2220e0a5dd87b0a2de121c820",
+  "schedule_summary": {
+    "total_operations": 3,
+    "makespan_minutes": 75,
+    "total_weighted_tardiness": 0.0,
+    "is_feasible": true
+  },
+  "trigger_event": {
+    "event_id": "W1-E1",
+    "event_type": "DEVICE_DOWNTIME",
+    "machine_id": "M1",
+    "start_minute": 30,
+    "end_minute": 90
+  },
+  "approval_status": "PENDING_APPROVAL"
+}
