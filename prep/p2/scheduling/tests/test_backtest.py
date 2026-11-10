@@ -1,5 +1,6 @@
 """Unit tests for the Historical Dataset Backtest & Delay Attribution Engine."""
 
+import shutil
 from pathlib import Path
 
 from prep.p2.scheduling.backtest import (
@@ -89,3 +90,24 @@ def test_backtest_shop_01_02_04_efficiency():
         assert rep.b_solver_twt == 0.0
         # B solver makespan should be better than or equal to historical actual
         assert rep.b_solver_makespan <= rep.actual_makespan
+
+
+def test_missing_backtest_sample_does_not_claim_five_of_five(tmp_path: Path):
+    """A skipped fixture must not remain inside a fixed 5/5 FEASIBLE summary."""
+    source = Path(__file__).parents[1] / "fixtures" / "d_backtest"
+    copied = tmp_path / "d_backtest"
+    shutil.copytree(source, copied)
+    (copied / "backtest_shop_02.json").unlink()
+
+    report = run_all_d_backtest_scenarios(copied)
+    findings = "\n".join(report.summary_findings)
+
+    assert report.total_scenarios == 4
+    assert report.expected_scenario_files == 5
+    assert report.loaded_scenario_files == 4
+    assert report.missing_scenario_files == ["backtest_shop_02.json"]
+    assert report.real_backtest_status == "PENDING_INPUT_NOT_RUN"
+    assert "5/5" not in findings
+    assert "5/5 FEASIBLE" not in findings
+    assert "backtest_shop_02.json" in findings
+    assert "SYNTHETIC" in findings

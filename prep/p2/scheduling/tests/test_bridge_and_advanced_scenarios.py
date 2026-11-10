@@ -117,3 +117,25 @@ def test_handle_downtime_event_one_stop():
 
     assert result["candidate"]["feasibility_report"]["is_feasible"] is True
     assert result["approval_ticket"]["approval_status"] == "PENDING_APPROVAL"
+
+
+def test_b_payloads_carry_six_public_correlation_fields_from_b():
+    """B can map its own six correlation fields. This does not invent an A/I contract."""
+    instance = get_w1_shop_01_instance()
+    candidate = run_rescheduling_pipeline(instance, seed=42)
+    web = generate_c_web_payload(candidate, instance)
+    approval = generate_a_workflow_approval_payload(candidate, instance)
+    expected = {
+        "schema_version": instance.schema_version,
+        "tenant_id": instance.tenant_id,
+        "scenario_id": instance.scenario_id,
+        "task_id": instance.task_id,
+        "source_ref": instance.source_ref,
+        "trace_id": instance.trace_id,
+    }
+    for payload in (web, approval):
+        for key, value in expected.items():
+            assert payload[key] == value
+        assert payload["public_correlation"]["field_source"] == "B_SCHEDULING_INSTANCE"
+        assert payload["public_correlation"]["external_contract_status"] == "PENDING_A_I_CONFIRMATION"
+        assert payload["public_correlation"]["fields"] == expected

@@ -18,6 +18,36 @@ from prep.p2.scheduling.models import (
 )
 from prep.p2.scheduling.pipeline import run_rescheduling_pipeline
 
+_PUBLIC_CORRELATION_FIELDS = (
+    "schema_version",
+    "tenant_id",
+    "scenario_id",
+    "task_id",
+    "source_ref",
+    "trace_id",
+)
+
+
+def b_public_correlation(
+    instance: SchedulingInstance,
+    candidate: ScheduleCandidate | None = None,
+) -> dict[str, Any]:
+    """Maps the six correlation fields already stored on the B instance.
+
+    This is a B-owned copy, not an A or I contract. Consumption of these fields
+    by another line stays pending until that line supplies its own mapping.
+    """
+    fields = {name: getattr(instance, name) for name in _PUBLIC_CORRELATION_FIELDS}
+    mismatches: list[str] = []
+    if candidate is not None:
+        mismatches = [name for name, value in fields.items() if getattr(candidate, name) != value]
+    return {
+        "fields": fields,
+        "field_source": "B_SCHEDULING_INSTANCE",
+        "external_contract_status": "PENDING_A_I_CONFIRMATION",
+        "candidate_field_mismatches": mismatches,
+    }
+
 
 def generate_candidate_hash(candidate: ScheduleCandidate) -> str:
     """Computes SHA256 hash of schedule candidate for tamper-evident approval."""
@@ -95,7 +125,10 @@ def generate_c_web_payload(
 
     # 3. Parameter Diffs for Approval Drawer
     diff_items = []
-    if candidate.diff_from_baseline:
+    comparison_valid = True
+    if candidate.diff_from_baseline is not None:
+        comparison_valid = bool(candidate.diff_from_baseline.get("comparison_valid", True))
+    if candidate.diff_from_baseline and comparison_valid:
         diff_items.append(
             {
                 "label": "总加权逾期 (TWT)",
@@ -114,10 +147,11 @@ def generate_c_web_payload(
         )
 
     cand_hash = generate_candidate_hash(candidate)
+    correlation = b_public_correlation(instance, candidate)
 
     return {
-        "scenario_id": instance.scenario_id,
-        "task_id": instance.task_id,
+        **correlation["fields"],
+        "public_correlation": correlation,
         "candidate_hash": cand_hash,
         "is_feasible": candidate.feasibility_report.is_feasible,
         "optimality": candidate.optimality.value,
@@ -141,12 +175,12 @@ def generate_a_workflow_approval_payload(
     """
     cand_hash = generate_candidate_hash(candidate)
     ticket_id = f"APPR-RESCHED-{instance.task_id}"
+    correlation = b_public_correlation(instance, candidate)
 
     return {
+        **correlation["fields"],
+        "public_correlation": correlation,
         "approval_id": ticket_id,
-        "task_id": instance.task_id,
-        "scenario_id": instance.scenario_id,
-        "tenant_id": instance.tenant_id,
         "initiator": initiator,
         "action": "DISPATCH_RESCHEDULE",
         "risk_level": "LEVEL_2_MEDIUM_RISK" if not requires_dual_sign else "LEVEL_3_HIGH_RISK",
@@ -236,7 +270,12 @@ def generate_telemetry_diagnosis_payload(
         "root_causes": diagnosis_report["root_cause_ranking"],
         "safety_warning": diagnosis_report["safety_warning"],
         "suggested_task": diagnosis_report["suggested_task"],
-        "zero_side_effect_verified": diagnosis_report.get("zero_side_effect_verified", True),
+        "zero_side_effect_verified": bool(diagnosis_report.get("zero_side_effect_verified", False)),
+        "software_boundary_statement": diagnosis_report.get(
+            "software_boundary_statement",
+            "Missing verification evidence. A software boundary is not a device zero-write proof.",
+        ),
+        "probability_calibration_status": diagnosis_report.get("probability_calibration_status", "NOT_CALIBRATED"),
     }
 
 

@@ -1,5 +1,7 @@
 """Tests for material supply chain, stockout risk evaluation, and rescheduling mitigation."""
 
+import json
+
 import pytest
 
 from prep.p2.scheduling.bridge import generate_stockout_approval_payload
@@ -135,3 +137,26 @@ def test_stockout_negative_inputs():
             delayed_eta="2026-11-10T08:00:00Z",
         )
         evaluate_stockout_risk(mat, po)
+
+
+def test_order_release_heuristic_scope_and_recomputed_gain():
+    """Scope stays an order-release heuristic, and any TWT delta is recomputed on this instance."""
+    base = get_w1_shop_01_instance()
+    candidate, strategy = solve_material_mitigated_schedule(base, ["J1"], 45, seed=42)
+    dumped = strategy.model_dump()
+    assert dumped.get("model_scope") == "ORDER_LEVEL_RELEASE_DELAY_HEURISTIC"
+    assert dumped.get("material_timing_feasibility") == "NOT_MODELED"
+    assert dumped.get("schedule_feasibility_is_material_feasibility") is False
+    assert dumped.get("baseline_twt") is not None
+    assert dumped.get("adjusted_candidate_twt") == candidate.metrics.total_weighted_tardiness
+    assert dumped.get("twt_delta") == round(dumped["baseline_twt"] - dumped["adjusted_candidate_twt"], 4)
+    assert dumped.get("gain_evidence") == "RECOMPUTED_ON_SYNTHETIC_INSTANCE"
+    rendered = json.dumps(dumped, ensure_ascii=False)
+    assert "35" not in rendered or dumped["twt_delta"] == 35
+    assert "工单级释放顺延" in candidate.explanation or dumped["model_scope"] == "ORDER_LEVEL_RELEASE_DELAY_HEURISTIC"
+
+
+def test_postpone_past_due_does_not_return_a_material_feasible_schedule():
+    base = get_w1_shop_01_instance()
+    with pytest.raises(ValueError):
+        adjust_instance_for_stockout(base, ["J1"], postpone_minutes=100)

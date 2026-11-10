@@ -281,14 +281,29 @@ class ImprovedLocalSearchSolver:
             )
             final_metrics = compute_metrics(instance, [], elapsed_ms)
 
-        # Diff from baseline
+        # An empty or infeasible schedule must not publish TWT 0 as an improvement.
+        comparison_valid = feasibility_report.is_feasible and best_schedule is not None
+        if comparison_valid:
+            improved_twt: float | None = final_metrics.total_weighted_tardiness
+            twt_reduction: float | None = round(
+                base_metrics.total_weighted_tardiness - final_metrics.total_weighted_tardiness, 4
+            )
+            improved_makespan: int | None = final_metrics.makespan
+            makespan_diff: int | None = final_metrics.makespan - base_metrics.makespan
+        else:
+            improved_twt = None
+            twt_reduction = None
+            improved_makespan = None
+            makespan_diff = None
+
         diff_summary: dict[str, Any] = {
             "baseline_twt": base_metrics.total_weighted_tardiness,
-            "improved_twt": final_metrics.total_weighted_tardiness,
-            "twt_reduction": round(base_metrics.total_weighted_tardiness - final_metrics.total_weighted_tardiness, 4),
+            "improved_twt": improved_twt,
+            "twt_reduction": twt_reduction,
             "baseline_makespan": base_metrics.makespan,
-            "improved_makespan": final_metrics.makespan,
-            "makespan_diff": final_metrics.makespan - base_metrics.makespan,
+            "improved_makespan": improved_makespan,
+            "makespan_diff": makespan_diff,
+            "comparison_valid": comparison_valid,
             "iterations_executed": iteration,
             "timed_out": timed_out,
         }

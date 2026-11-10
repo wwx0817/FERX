@@ -29,6 +29,8 @@ class DocumentRecord(BaseModel):
     doc_hash: str = ""
     tags: list[str] = Field(default_factory=list)
     allowed_purposes: list[str] = Field(default_factory=lambda: ["EVAL", "INTERNAL_REVIEW"])
+    provenance_status: str = "SYNTHETIC_BUILTIN_SOURCE_UNVERIFIED"
+    license_status: str = "PENDING_EXTERNAL_LICENSE"
 
     def model_post_init(self, context: Any, /) -> None:
         if not self.doc_hash:
@@ -44,7 +46,8 @@ class TerminologyMapping(BaseModel):
     category: str  # e.g., GEOMETRIC_TOLERANCE, HYDRAULIC_DIAGNOSTICS, HEAT_TREATMENT
     definition: str
     allowed_aliases: list[str] = Field(default_factory=list)
-    is_human_confirmed: bool = True
+    is_human_confirmed: bool = False
+    confirmation_basis: str = "UNCONFIRMED"
     version: str = "2026.1"
 
 
@@ -68,6 +71,8 @@ class RetrievalResult(BaseModel):
     need_human_takeover: bool
     takeover_reason: str | None = None
     latency_ms: float = 0.0
+    corpus_scope: str = "BUILTIN_SYNTHETIC"
+    license_status: str = "PENDING_EXTERNAL_LICENSE"
     queried_at: str = Field(
         default_factory=lambda: datetime.now(UTC).isoformat()
     )
@@ -157,6 +162,8 @@ class TerminologyCatalog:
             ),
         ]
         for t in default_terms:
+            t.is_human_confirmed = False
+            t.confirmation_basis = "BUILTIN_SYNTHETIC_NOT_INDEPENDENTLY_REVIEWED"
             self.register(t)
 
     def register(self, term: TerminologyMapping) -> None:
@@ -375,14 +382,12 @@ class DeterministicBM25Retriever:
 def compute_retrieval_metrics(
     eval_suite: list[tuple[str, str]],
     retriever: DeterministicBM25Retriever,
-) -> dict[str, float]:
-    """Computes Top-1 accuracy, MRR, and human takeover calibration rate.
+) -> dict[str, float | str]:
+    """Computes Top-1 accuracy and MRR on the built-in synthetic corpus.
 
-    Note (B-06 Evaluation Context):
-    These retrieval benchmark metrics (e.g., Top-1 Precision, MRR) are evaluated against
-    the built-in standard corpus and terminology catalog for deterministic algorithm verification.
-    Real-world production performance remains subject to subsequent end-to-end integration
-    against Line D real-world corpora and domain knowledge bases.
+    These figures belong with the retrieval evidence labels. They do not close the
+    separate question of Git provenance or an A/I field contract, and they are not
+    a licensed-corpus evaluation.
     """
     top1_correct = 0
     mrr_sum = 0.0
@@ -401,4 +406,6 @@ def compute_retrieval_metrics(
         "precision_at_1": round(top1_correct / n, 4),
         "mean_reciprocal_rank": round(mrr_sum / n, 4),
         "total_queries_evaluated": float(len(eval_suite)),
+        "metric_scope": "BUILTIN_SYNTHETIC_CORPUS",
+        "real_corpus_status": "PENDING_INPUT_NOT_RUN",
     }

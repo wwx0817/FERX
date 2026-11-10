@@ -2,7 +2,9 @@
 
 from prep.p2.scheduling.knowledge_retrieval import (
     DeterministicBM25Retriever,
+    DocumentRecord,
     TerminologyCatalog,
+    TerminologyMapping,
     compute_retrieval_metrics,
 )
 
@@ -68,3 +70,30 @@ def test_retrieval_metrics_benchmark():
     assert metrics["precision_at_1"] == 1.0
     assert metrics["mean_reciprocal_rank"] == 1.0
     assert metrics["total_queries_evaluated"] == 4.0
+    assert metrics.get("metric_scope") == "BUILTIN_SYNTHETIC_CORPUS"
+    assert metrics.get("real_corpus_status") == "PENDING_INPUT_NOT_RUN"
+
+
+def test_human_confirmation_and_builtin_sources_are_not_independent_credentials():
+    """Defaults and urn:ferx builtin rows must not impersonate an independent review or license."""
+    unconfirmed = TerminologyMapping(
+        term_key="SYNTHETIC_TERM",
+        standard_code="SYN",
+        chinese_name="合成术语",
+        english_name="Synthetic Term",
+        category="TEST",
+        definition="synthetic",
+    )
+    assert unconfirmed.is_human_confirmed is False
+
+    catalog = TerminologyCatalog()
+    for term in catalog.terms.values():
+        assert term.is_human_confirmed is False
+        assert term.model_dump().get("confirmation_basis") != "INDEPENDENT_REVIEW"
+
+    retriever = DeterministicBM25Retriever()
+    for document in retriever.corpus:
+        assert isinstance(document, DocumentRecord)
+        assert document.source_uri.startswith("urn:ferx:")
+        assert document.model_dump().get("license_status") == "PENDING_EXTERNAL_LICENSE"
+        assert "LICENSED" not in document.model_dump().get("provenance_status", "SYNTHETIC_BUILTIN_NOT_A_LICENSED_SOURCE")

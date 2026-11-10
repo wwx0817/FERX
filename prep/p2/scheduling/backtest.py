@@ -78,6 +78,12 @@ class MultiScenarioBacktestBatchReport(BaseModel):
     b_solver_total_late_orders: int
     root_cause_distribution: dict[str, int]
     summary_findings: list[str]
+    expected_scenario_files: int = 0
+    loaded_scenario_files: int = 0
+    missing_scenario_files: list[str] = Field(default_factory=list)
+    feasible_scenario_count: int = 0
+    data_origin: str = "SYNTHETIC"
+    real_backtest_status: str = "PENDING_INPUT_NOT_RUN"
 
 
 def parse_d_backtest_instance(raw_data: dict[str, Any]) -> tuple[SchedulingInstance, dict[str, Any]]:
@@ -446,6 +452,7 @@ def run_all_d_backtest_scenarios(
     total_orders = 0
     actual_late = 0
     solver_late = 0
+    missing_files = [fname for fname in target_files if not (fdir / fname).exists()]
 
     for fname in target_files:
         fpath = fdir / fname
@@ -461,23 +468,54 @@ def run_all_d_backtest_scenarios(
             c_name = attr.primary_cause.value
             cause_counts[c_name] = cause_counts.get(c_name, 0) + 1
 
+    loaded_count = len(scenarios)
+    feasible_count = sum(1 for s in scenarios if s.b_solver_feasibility == FeasibilityVerdict.FEASIBLE)
+    loaded_ids = ", ".join(s.scenario_id for s in scenarios) if scenarios else "无"
+    missing_text = ", ".join(missing_files) if missing_files else "无"
     findings = [
-        f"成功运行 D 线交付的 5 大合成回测场景（{', '.join([s.scenario_id for s in scenarios])}），共覆盖 {total_orders} 份工单。",
-        "独立约束校验器 100% 裁定可行（5/5 FEASIBLE），零硬约束违规。",
         (
-            "BT-SHOP-03-r1 延期归因成功归因于突发停机（M2 突发停机 [150, 210) 导致工单 B3 完工推迟至 260m，实际延期 10m）；"
-            f"B 线自适应局部搜索在扰动下重排产实现更优紧凑收敛（TWT 降至 {next((s.reactive_twt for s in scenarios if s.scenario_id == 'BT-SHOP-03'), 5.0)}m，完工提前至 255m）。"
+            f"合成回测样本：期望 {len(target_files)} 个文件，实际加载并完成校验 {loaded_count} 个"
+            f"（{loaded_ids}）。缺失文件：{missing_text}。"
+            "数据属性为 SYNTHETIC，不是真实生产回测。真实 D 回测保持 PENDING_INPUT/NOT_RUN。"
         ),
-        "BT-SHOP-05 成功检出交期物理不可达（工单 D1 最小工时 80m > 交期窗口 50m，结构性缺口 30m，排程无论如何优化均无法消除物理瓶颈）。",
-        "其余正常场景（BT-SHOP-01, BT-SHOP-02, BT-SHOP-04）实现 100% 准时排产（TWT=0.0），B 求解器 Makespan 相比实际执行具有稳定压缩优势。",
+        (
+            f"已加载样本的独立约束校验可行 {feasible_count}/{loaded_count}。"
+            "未加载或未完成的样本不计入可行数。"
+        ),
     ]
+    shop03 = next((s for s in scenarios if s.scenario_id == "BT-SHOP-03"), None)
+    if shop03 is None:
+        findings.append("BT-SHOP-03 未加载，不报告停机归因或重排结果。")
+    else:
+        findings.append(
+            "BT-SHOP-03 已加载。"
+            f" reactive_twt={shop03.reactive_twt}, reactive_makespan={shop03.reactive_makespan}。"
+            "延期归因以该样本的 delay_attributions 为准。"
+        )
+    shop05 = next((s for s in scenarios if s.scenario_id == "BT-SHOP-05"), None)
+    if shop05 is None:
+        findings.append("BT-SHOP-05 未加载，不报告结构性缺口。")
+    else:
+        findings.append("BT-SHOP-05 已加载。结构性交期缺口以该样本的 delay_attributions 为准。")
+    normal = [s for s in scenarios if s.scenario_id in {"BT-SHOP-01", "BT-SHOP-02", "BT-SHOP-04"}]
+    normal_on_time = bool(normal) and all(s.b_solver_twt == 0.0 and s.b_solver_late_orders == 0 for s in normal)
+    if normal_on_time and not missing_files:
+        findings.append("已加载的 BT-SHOP-01、BT-SHOP-02、BT-SHOP-04 在本次运行中 b_solver_twt=0.0。")
+    elif missing_files:
+        findings.append("存在缺失样本，不对未加载场景宣称满额可行或全部准时。")
 
     return MultiScenarioBacktestBatchReport(
         scenarios=scenarios,
-        total_scenarios=len(scenarios),
+        total_scenarios=loaded_count,
         total_orders_evaluated=total_orders,
         actual_total_late_orders=actual_late,
         b_solver_total_late_orders=solver_late,
         root_cause_distribution=cause_counts,
         summary_findings=findings,
+        expected_scenario_files=len(target_files),
+        loaded_scenario_files=loaded_count,
+        missing_scenario_files=missing_files,
+        feasible_scenario_count=feasible_count,
+        data_origin="SYNTHETIC",
+        real_backtest_status="PENDING_INPUT_NOT_RUN",
     )

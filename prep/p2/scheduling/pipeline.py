@@ -48,9 +48,15 @@ def run_rescheduling_pipeline(
         exact_sched, exact_verdict, exact_metrics, states, search_status = ExactExhaustiveOracle.solve_exact(
             instance, time_limit_seconds=2.0
         )
+        candidate_can_be_proven = candidate.feasibility_report.is_feasible and bool(candidate.schedule)
         if exact_verdict == FeasibilityVerdict.FEASIBLE and exact_sched is not None:
-            # Check if our candidate matches or is equal to global optimum
-            if candidate.metrics.total_weighted_tardiness <= exact_metrics.total_weighted_tardiness:
+            if not candidate_can_be_proven:
+                candidate.optimality = OptimalityStatus.NOT_APPLICABLE
+                candidate.explanation += (
+                    " [Exact Oracle found a feasible schedule, but this candidate is empty or infeasible."
+                    " A default objective of 0 does not win an optimality proof.]"
+                )
+            elif candidate.metrics.total_weighted_tardiness <= exact_metrics.total_weighted_tardiness:
                 if search_status == SearchTerminationStatus.EXHAUSTED:
                     candidate.optimality = OptimalityStatus.PROVEN_OPTIMAL
                     candidate.explanation += f" [Verified by Exact Oracle: Proven global optimum in {states} states]."
@@ -62,7 +68,7 @@ def run_rescheduling_pipeline(
             else:
                 candidate.explanation += (
                     f" [Exact Oracle found lower TWT: {exact_metrics.total_weighted_tardiness} "
-                    f"vs heuristic {candidate.metrics.total_weighted_tardiness}]."
+                    f"vs heuristic {candidate.metrics.total_weighted_tardiness}.]"
                 )
 
     return candidate

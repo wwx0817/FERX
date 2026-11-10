@@ -79,8 +79,8 @@ class IndependentVerifier:
                     )
                 )
 
-            # Check setup_family cross-validation against authoritative instance definition
-            if s_op.setup_family != "DEFAULT" and s_op.setup_family != op_def.setup_family:
+            # Reported DEFAULT is not an exemption. Any label other than the instance family is a mismatch.
+            if s_op.setup_family != op_def.setup_family:
                 violations.append(
                     ConstraintViolation(
                         rule_id=ConstraintRuleId.V06_SETUP_TIME,
@@ -234,9 +234,9 @@ class IndependentVerifier:
                         )
                     )
                 else:
-                    # Check setup time using authoritative instance definition
-                    cur_family = instance_ops[cur_op.operation_id][1].setup_family if cur_op.operation_id in instance_ops else cur_op.setup_family
-                    next_family = instance_ops[next_op.operation_id][1].setup_family if next_op.operation_id in instance_ops else next_op.setup_family
+                    # Check setup time using the same authoritative family source as the metrics.
+                    cur_family = _authoritative_setup_family(instance, cur_op)
+                    next_family = _authoritative_setup_family(instance, next_op)
 
                     if cur_family != next_family:
                         required_setup = instance.setup.different_family_minutes
@@ -265,6 +265,14 @@ class IndependentVerifier:
             checked_rules=checked_rules,
             violations=violations,
         )
+
+
+def _authoritative_setup_family(instance: SchedulingInstance, s_op: ScheduledOperation) -> str:
+    """Returns the instance family when the operation is known, otherwise the reported label."""
+    found = instance.get_order_for_op(s_op.operation_id)
+    if found is None:
+        return s_op.setup_family
+    return found[1].setup_family
 
 
 def compute_metrics(
@@ -316,7 +324,9 @@ def compute_metrics(
     for ops in machine_ops.values():
         sorted_m_ops = sorted(ops, key=lambda x: x.start_minute)
         for i in range(len(sorted_m_ops) - 1):
-            if sorted_m_ops[i].setup_family != sorted_m_ops[i + 1].setup_family:
+            current_family = _authoritative_setup_family(instance, sorted_m_ops[i])
+            next_family = _authoritative_setup_family(instance, sorted_m_ops[i + 1])
+            if current_family != next_family:
                 setup_count += 1
                 setup_duration += instance.setup.different_family_minutes
 

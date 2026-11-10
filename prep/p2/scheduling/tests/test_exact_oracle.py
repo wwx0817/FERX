@@ -7,10 +7,15 @@ from prep.p2.scheduling.fixtures.benchmark_cases import (
 from prep.p2.scheduling.fixtures.w1_shop_01 import get_w1_shop_01_instance
 from prep.p2.scheduling.models import (
     FeasibilityVerdict,
+    Machine,
+    Operation,
     OptimalityStatus,
+    Order,
+    SchedulingInstance,
     SearchTerminationStatus,
 )
 from prep.p2.scheduling.pipeline import run_rescheduling_pipeline
+from prep.p2.scheduling.solver import ImprovedLocalSearchSolver
 from prep.p2.scheduling.verifier import IndependentVerifier
 
 
@@ -72,3 +77,55 @@ def test_exact_oracle_truncated_not_proven_optimal(monkeypatch):
     cand_truncated = run_rescheduling_pipeline(instance, time_limit_seconds=1.0)
     assert cand_truncated.optimality == OptimalityStatus.HEURISTIC_INCUMBENT
     assert "truncated" in cand_truncated.explanation.lower()
+
+
+def test_empty_infeasible_candidate_is_not_proven_optimal(monkeypatch):
+    """An empty infeasible candidate with default TWT 0 must not beat a feasible oracle."""
+    instance = get_small_exact_benchmark_instance()
+    real_solve = ImprovedLocalSearchSolver.solve
+
+    def fake_solve(self, instance, baseline_schedule=None):
+        candidate = real_solve(self, instance, baseline_schedule)
+        candidate.schedule = []
+        candidate.metrics.total_weighted_tardiness = 0.0
+        candidate.feasibility_report.is_feasible = False
+        candidate.feasibility_report.verdict = FeasibilityVerdict.INFEASIBLE
+        candidate.optimality = OptimalityStatus.NOT_APPLICABLE
+        return candidate
+
+    monkeypatch.setattr(ImprovedLocalSearchSolver, "solve", fake_solve)
+    candidate = run_rescheduling_pipeline(instance, time_limit_seconds=1.0)
+    assert candidate.feasibility_report.is_feasible is False
+    assert candidate.schedule == []
+    assert candidate.optimality == OptimalityStatus.NOT_APPLICABLE
+    assert OptimalityStatus.PROVEN_OPTIMAL.value not in candidate.explanation
+
+
+def test_nonzero_twt_optimal_label_requires_feasible_exhausted_search():
+    """A positive-TWT instance is proven only when the candidate itself is feasible and search is exhausted."""
+    instance = SchedulingInstance(
+        scenario_id="SYN-NONZERO-TWT",
+        task_id="SYN-NONZERO-TWT",
+        trace_id="SYN-NONZERO-TWT",
+        machines=[Machine(id="M1", working_windows=[(0, 100)])],
+        orders=[
+            Order(
+                id="J1",
+                weight=1.0,
+                release_minute=0,
+                due_minute=10,
+                operations=[Operation(id="J1-O1", eligible_minutes={"M1": 20}, setup_family="A")],
+            )
+        ],
+    )
+    sched, verdict, metrics, _states, search_status = ExactExhaustiveOracle.solve_exact(instance)
+    assert verdict == FeasibilityVerdict.FEASIBLE
+    assert search_status == SearchTerminationStatus.EXHAUSTED
+    assert metrics.total_weighted_tardiness == 10.0
+    assert sched is not None
+
+    candidate = run_rescheduling_pipeline(instance, time_limit_seconds=1.0)
+    assert candidate.optimality == OptimalityStatus.PROVEN_OPTIMAL
+    assert candidate.feasibility_report.is_feasible is True
+    assert candidate.schedule
+    assert candidate.metrics.total_weighted_tardiness == 10.0

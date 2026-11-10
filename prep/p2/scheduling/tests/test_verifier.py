@@ -14,7 +14,12 @@ from prep.p2.scheduling.fixtures.w1_shop_01 import get_w1_shop_01_instance
 from prep.p2.scheduling.models import (
     ConstraintRuleId,
     FeasibilityVerdict,
+    Machine,
+    Operation,
+    Order,
     ScheduledOperation,
+    SchedulingInstance,
+    SetupRule,
 )
 from prep.p2.scheduling.verifier import IndependentVerifier, compute_metrics
 
@@ -26,9 +31,9 @@ def test_verifier_valid_schedule():
     # J1-O2 on M2 [20, 45)
     # J2-O1 on M2 [45, 75) (J2 release is 35)
     valid_schedule = [
-        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20),
-        ScheduledOperation(job_id="J1", operation_id="J1-O2", machine_id="M2", start_minute=20, end_minute=45),
-        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M2", start_minute=45, end_minute=75),
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="F1"),
+        ScheduledOperation(job_id="J1", operation_id="J1-O2", machine_id="M2", start_minute=20, end_minute=45, setup_family="F1"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M2", start_minute=45, end_minute=75, setup_family="F1"),
     ]
 
     report = IndependentVerifier.verify(instance, valid_schedule)
@@ -169,4 +174,100 @@ def test_verifier_v06_setup_time_and_adversarial_family_tampering():
     assert len(v06_violations) >= 1
     # Check that either falsified family or gap violation is caught
     assert any("does not match authoritative" in v.message or "setup time violation" in v.message for v in v06_violations)
+
+
+def test_default_family_label_cannot_hide_authoritative_changeover():
+    """Reported DEFAULT must not skip a family mismatch or erase the changeover metric."""
+    from prep.p2.scheduling.fixtures.benchmark_cases import get_setup_switching_instance
+
+    instance = get_setup_switching_instance()
+    schedule = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="DEFAULT"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M1", start_minute=20, end_minute=45, setup_family="DEFAULT"),
+        ScheduledOperation(job_id="J3", operation_id="J3-O1", machine_id="M2", start_minute=0, end_minute=20, setup_family="DEFAULT"),
+    ]
+    report = IndependentVerifier.verify(instance, schedule)
+    assert report.is_feasible is False
+    assert any("does not match authoritative" in v.message for v in report.violations)
+    metrics = compute_metrics(instance, schedule)
+    assert metrics.setup_count == 1
+    assert metrics.setup_duration_minutes == instance.setup.different_family_minutes
+
+
+def test_metrics_use_authoritative_family_when_labels_are_forged():
+    """Same authoritative family must not be counted as a changeover because the labels differ."""
+    from prep.p2.scheduling.fixtures.benchmark_cases import get_setup_switching_instance
+
+    instance = get_setup_switching_instance()
+    schedule = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="FAMILY_X"),
+        ScheduledOperation(job_id="J3", operation_id="J3-O1", machine_id="M1", start_minute=20, end_minute=40, setup_family="FAMILY_Z"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M2", start_minute=0, end_minute=25, setup_family="FAMILY_Y"),
+    ]
+    metrics = compute_metrics(instance, schedule)
+    assert metrics.setup_count == 0
+    report = IndependentVerifier.verify(instance, schedule)
+    assert report.is_feasible is False
+    assert any("does not match authoritative" in v.message for v in report.violations)
+
+
+def test_same_family_boundary_and_changeover_across_downtime():
+    """Same-family gap can be zero. A cross-family gap must still cover setup time when downtime sits in the gap."""
+    machine = Machine(id="M1", working_windows=[(0, 200)], downtime=[(20, 30)])
+    first = Order(
+        id="J1",
+        due_minute=80,
+        operations=[Operation(id="J1-O1", eligible_minutes={"M1": 20}, setup_family="FA")],
+    )
+    second = Order(
+        id="J2",
+        due_minute=120,
+        operations=[Operation(id="J2-O1", eligible_minutes={"M1": 20}, setup_family="FA")],
+    )
+    same_family = SchedulingInstance(
+        scenario_id="SYN-SAME-FAMILY",
+        task_id="SYN-SAME-FAMILY",
+        trace_id="SYN-SAME-FAMILY",
+        machines=[machine],
+        orders=[first, second],
+        setup=SetupRule(same_family_minutes=0, different_family_minutes=15),
+    )
+    adjacent = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=40, end_minute=60, setup_family="FA"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M1", start_minute=60, end_minute=80, setup_family="FA"),
+    ]
+    same_report = IndependentVerifier.verify(same_family, adjacent)
+    assert same_report.is_feasible is True
+    assert compute_metrics(same_family, adjacent).setup_count == 0
+
+    cross = SchedulingInstance(
+        scenario_id="SYN-CROSS-FAMILY",
+        task_id="SYN-CROSS-FAMILY",
+        trace_id="SYN-CROSS-FAMILY",
+        machines=[machine],
+        orders=[
+            first,
+            Order(
+                id="J2",
+                due_minute=120,
+                operations=[Operation(id="J2-O1", eligible_minutes={"M1": 20}, setup_family="FB")],
+            ),
+        ],
+        setup=SetupRule(same_family_minutes=0, different_family_minutes=15),
+    )
+    short_gap = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="FA"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M1", start_minute=30, end_minute=50, setup_family="FB"),
+    ]
+    short_report = IndependentVerifier.verify(cross, short_gap)
+    assert short_report.is_feasible is False
+    assert any(v.rule_id == ConstraintRuleId.V06_SETUP_TIME for v in short_report.violations)
+
+    enough_gap = [
+        ScheduledOperation(job_id="J1", operation_id="J1-O1", machine_id="M1", start_minute=0, end_minute=20, setup_family="FA"),
+        ScheduledOperation(job_id="J2", operation_id="J2-O1", machine_id="M1", start_minute=40, end_minute=60, setup_family="FB"),
+    ]
+    enough_report = IndependentVerifier.verify(cross, enough_gap)
+    assert enough_report.is_feasible is True
+    assert compute_metrics(cross, enough_gap).setup_count == 1
 

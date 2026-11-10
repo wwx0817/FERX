@@ -14,7 +14,9 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from prep.p2.scheduling.baseline import EarliestDueDateBaseline
 from prep.p2.scheduling.models import (
+    FeasibilityVerdict,
     Order,
     ScheduleCandidate,
     SchedulingInstance,
@@ -69,6 +71,13 @@ class ScheduleAdjustmentMitigationStrategy(BaseModel):
     action: str
     postponed_orders: list[str] = Field(default_factory=list)
     revised_release_times: dict[str, int] = Field(default_factory=dict)
+    model_scope: str = "ORDER_LEVEL_RELEASE_DELAY_HEURISTIC"
+    material_timing_feasibility: str = "NOT_MODELED"
+    schedule_feasibility_is_material_feasibility: bool = False
+    baseline_twt: float | None = None
+    adjusted_candidate_twt: float | None = None
+    twt_delta: float | None = None
+    gain_evidence: str = "UNCOMPUTED"
 
 
 class StockoutEvaluationReport(BaseModel):
@@ -220,6 +229,26 @@ def solve_material_mitigated_schedule(
     adjusted_instance, strat = adjust_instance_for_stockout(
         base_instance, delayed_orders, postpone_minutes
     )
+    _base_schedule, base_verdict, base_metrics = EarliestDueDateBaseline.solve(base_instance)
     solver = ImprovedLocalSearchSolver(seed=seed, time_limit_seconds=3.0)
     candidate = solver.solve(adjusted_instance)
+    comparable = (
+        base_verdict == FeasibilityVerdict.FEASIBLE and candidate.feasibility_report.is_feasible
+    )
+    strat.model_scope = "ORDER_LEVEL_RELEASE_DELAY_HEURISTIC"
+    strat.material_timing_feasibility = "NOT_MODELED"
+    strat.schedule_feasibility_is_material_feasibility = False
+    if comparable:
+        strat.baseline_twt = base_metrics.total_weighted_tardiness
+        strat.adjusted_candidate_twt = candidate.metrics.total_weighted_tardiness
+        strat.twt_delta = round(strat.baseline_twt - strat.adjusted_candidate_twt, 4)
+        strat.gain_evidence = "RECOMPUTED_ON_SYNTHETIC_INSTANCE"
+    else:
+        strat.gain_evidence = "NOT_COMPARABLE"
+    candidate.explanation += (
+        " 工单级释放顺延启发式：只顺延工单 release_minute，不是逐工序物料时序可行性模型。"
+        " 排程可行不等于供料可行。真实供料可行性 PENDING_INPUT/NOT_RUN。"
+        f" 同实例复算 baseline_twt={strat.baseline_twt}, adjusted_candidate_twt={strat.adjusted_candidate_twt},"
+        f" twt_delta(baseline-adjusted)={strat.twt_delta}."
+    )
     return candidate, strat
