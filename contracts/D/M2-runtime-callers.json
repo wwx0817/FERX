@@ -1,0 +1,63 @@
+{
+  "schema": "FERX-D-M2-RUNTIME-CALLERS-v1",
+  "status": "CANDIDATE_INTERFACE_NOT_PRODUCT_APPROVAL",
+  "task_id": "P1-D-M2-01",
+  "author_id": "codex-dev",
+  "owner_epoch": 3,
+  "base_commit": "7c2fe2332f23ac5d985896dfd4ae3f5907cfad93",
+  "task_branch": "codex/p1-m2-20261013/d",
+  "t01_sha256": "556990edbea81ccd375d3138432583dae849cb418d5dd2eb0d9b03aabb7e81af",
+  "public_interface": "DevRuntimeAdmission / ConsumerPorts / BoundConsumer signatures unchanged",
+  "M1_callers": "Original exact M1 bindings remain compatible; they do not grant M2",
+  "M2_profiles": {
+    "P1-D-M2-01": "D",
+    "P1-B-M2-01": "B",
+    "P1-C-M2-01": "C",
+    "P1-G-M2-01": "G",
+    "P1-E-M2-01": "E",
+    "P1-F-M2-01": "F",
+    "P1-L-M2-01": "L",
+    "P1-COMMON-M2-01": "COMMON"
+  },
+  "profiles_are_permissions": false,
+  "M2_current_record": "BASELINE.per_task_records exact current task; historical task_records cannot grant access",
+  "runtime_identity_fields": [
+    "task_id",
+    "author_id",
+    "role_id",
+    "owner_seat",
+    "owner_epoch",
+    "base_commit",
+    "task_branch",
+    "execution_task_document_sha256",
+    "runtime_source_commit"
+  ],
+  "runtime_gate": [
+    "current role/epoch/source environment matches",
+    "state READY / m2_gate_ready true",
+    "requires_database true",
+    "exact module scope / original frozen T01",
+    "coordinator m2_admission SHA and baseline/support T04s",
+    "new exact database admission and four real proof/raw log bindings",
+    "restricted PostgreSQL17 connection and forced D RLS"
+  ],
+  "runtime_head": "0004_l_publish_commit",
+  "actual_current_D_permission": "OFFLINE_IMPLEMENTATION_ONLY",
+  "actual_D_runtime_database_granted": false,
+  "mandatory_live_and_final_PG": "NOT_RUN_WAIT_EXACT_GPT_ADMISSION",
+  "does_not_change": [
+    "C/G/E/F/L code",
+    "COMMON",
+    "migration bytes",
+    "ACL/owner",
+    "timers"
+  ],
+  "same_transaction_authority_callbacks": {
+    "authorize_management_in_transaction": "(transaction, context, command, target, digest) -> ManagementPermit",
+    "authorize_evidence_in_transaction": "(transaction, context, operation, entity_id, digest) -> EvidencePermit",
+    "transaction_types": "D SecurityTransaction (repository.session) or owning psycopg Cursor for consumer evidence",
+    "state_effect": "READ_ONLY_CURRENT_PERMISSION_RECHECK; no C approval consumption, entity creation or commit",
+    "missing_capability": "M2 live affected management/evidence path returns DEPENDENCY_UNAVAILABLE; offline fixtures and M1 remain compatible",
+    "identity_reverification": "Use owning Session/Cursor; do not check out a second D connection while caller owns the pool slot"
+  }
+}

@@ -1,1 +1,102 @@
-"""A: data. CONTRACT_ONLY until approved implementation."""
+"""Module A (data): Source registration, asset metadata, lineage, read query, and backup manifest.
+
+Phase P1 / Milestone M1 slice S1: non-persistent independent slice.
+"""
+
+from ferx.modules.data.models import (
+    DataAssetRecord,
+    DataSourceRecord,
+    IdempotencyRecord,
+)
+from ferx.modules.data.repository import (
+    DataRepositoryPort,
+    SQLAlchemyDataRepository,
+    TransactionPort,
+)
+from ferx.modules.data.service import (
+    DataModuleService,
+    KnownAssetRecord,
+    KnownSourceRecord,
+)
+from ferx.modules.data.types import (
+    AssetClass,
+    AssetMetadataInput,
+    BackupEntry,
+    BackupScope,
+    BackupSnapshot,
+    ChecksumAlgorithm,
+    ChecksumState,
+    ClassificationType,
+    ErrorCode,
+    ErrorEnvelope,
+    FetchDataInput,
+    FetchDataOutput,
+    FetchStatus,
+    ImportAssetInput,
+    ImportAssetOutput,
+    PrepareBackupManifestInput,
+    PrepareBackupManifestOutput,
+    RegisterSourceInput,
+    RegisterSourceOutput,
+    ResultKind,
+    ScopeKind,
+    SearchKnowledgeInput,
+    SearchKnowledgeOutput,
+    SearchStatus,
+    TrustedContext,
+    make_error_envelope,
+)
+from ferx.modules.data.validation import (
+    is_valid_uuidv4,
+    parse_rfc3339_utc,
+    validate_checksum,
+    validate_classification,
+    validate_payload_size,
+    validate_raw_asset_metadata,
+    validate_source_name,
+)
+
+__all__ = [
+    "AssetClass",
+    "AssetMetadataInput",
+    "BackupEntry",
+    "BackupScope",
+    "BackupSnapshot",
+    "ChecksumAlgorithm",
+    "ChecksumState",
+    "ClassificationType",
+    "DataAssetRecord",
+    "DataModuleService",
+    "DataRepositoryPort",
+    "DataSourceRecord",
+    "ErrorCode",
+    "ErrorEnvelope",
+    "FetchDataInput",
+    "FetchDataOutput",
+    "FetchStatus",
+    "IdempotencyRecord",
+    "ImportAssetInput",
+    "ImportAssetOutput",
+    "KnownAssetRecord",
+    "KnownSourceRecord",
+    "PrepareBackupManifestInput",
+    "PrepareBackupManifestOutput",
+    "RegisterSourceInput",
+    "RegisterSourceOutput",
+    "ResultKind",
+    "SQLAlchemyDataRepository",
+    "ScopeKind",
+    "SearchKnowledgeInput",
+    "SearchKnowledgeOutput",
+    "SearchStatus",
+    "TransactionPort",
+    "TrustedContext",
+    "is_valid_uuidv4",
+    "make_error_envelope",
+    "parse_rfc3339_utc",
+    "validate_checksum",
+    "validate_classification",
+    "validate_payload_size",
+    "validate_raw_asset_metadata",
+    "validate_source_name",
+]

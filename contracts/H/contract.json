@@ -1,9 +1,10 @@
 {
   "module_id": "H",
-  "contract_version": "0.1.0-proposed",
+  "contract_version": "0.2.0-m1",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-H-M0-01",
+  "milestone": "M1",
+  "task_id": "P1-H-M1-01",
   "owner_epoch": 1,
   "repair_round": 2,
   "requirements": [56, 58, 60, 66],

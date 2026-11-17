@@ -1,0 +1,1059 @@
+{
+  "status": "PROPOSED_INTERNAL_WIP",
+  "runtime_authorization": false,
+  "schemas": {
+    "AuthenticatedAuthorization": {
+      "$defs": {
+        "AuthorizationRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "principal_ref": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "resource_ref": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "requested_fields": {
+              "$ref": "#/$defs/Fields"
+            },
+            "expected_identity_revision": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Revision"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "expected_policy_revision": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Revision"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "expected_resource_revision": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Revision"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "principal_ref",
+            "resource_ref",
+            "action",
+            "requested_fields"
+          ],
+          "title": "AuthorizationRequest",
+          "type": "object"
+        },
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "authorization": {
+          "$ref": "#/$defs/AuthorizationRequest"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "authorization"
+      ],
+      "title": "AuthenticatedAuthorization",
+      "type": "object"
+    },
+    "ManagementRequest": {
+      "$defs": {
+        "ExactGrant": {
+          "additionalProperties": false,
+          "properties": {
+            "principal_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "vocabulary_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "tenant_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "department_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resource_ref": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "fields": {
+              "$ref": "#/$defs/Fields"
+            },
+            "identity_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "policy_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "resource_revision": {
+              "$ref": "#/$defs/Revision"
+            }
+          },
+          "required": [
+            "principal_id",
+            "vocabulary_revision",
+            "tenant_id",
+            "department_id",
+            "resource_ref",
+            "action",
+            "fields",
+            "identity_revision",
+            "policy_revision",
+            "resource_revision"
+          ],
+          "title": "ExactGrant",
+          "type": "object"
+        },
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "Grants": {
+          "items": {
+            "$ref": "#/$defs/ExactGrant"
+          },
+          "type": "array"
+        },
+        "Ids": {
+          "items": {
+            "$ref": "#/$defs/InternalId"
+          },
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "MutationPrecondition": {
+          "additionalProperties": false,
+          "properties": {
+            "mutation": {
+              "enum": [
+                "CREATE",
+                "PATCH",
+                "REVOKE"
+              ],
+              "title": "Mutation",
+              "type": "string"
+            },
+            "idempotency_key": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "create_ref": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Create Ref"
+            },
+            "target_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "expected_revision": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Revision"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "mutation",
+            "idempotency_key"
+          ],
+          "title": "MutationPrecondition",
+          "type": "object"
+        },
+        "PrincipalPatch": {
+          "additionalProperties": false,
+          "properties": {
+            "principal_kind": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "USER",
+                    "SERVICE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Principal Kind"
+            },
+            "issuer": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Issuer"
+            },
+            "subject": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Subject"
+            },
+            "department_scope": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ids"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "role_ids": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ids"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "PrincipalPatch",
+          "type": "object"
+        },
+        "Reference": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "enum": [
+            "revise_security_principal",
+            "revise_role_grants"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "intent": {
+          "$ref": "#/$defs/MutationPrecondition"
+        },
+        "change_ref": {
+          "$ref": "#/$defs/Reference"
+        },
+        "patch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrincipalPatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "grants": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grants"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "intent",
+        "change_ref",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "ManagementRequest",
+      "type": "object"
+    },
+    "AuditAppendRequest": {
+      "$defs": {
+        "AuditEvent": {
+          "additionalProperties": false,
+          "properties": {
+            "event_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "event_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "tenant_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "entity_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "occurred_at": {
+              "$ref": "#/$defs/UtcTime"
+            },
+            "schema_version": {
+              "const": "d.audit.v1-proposed",
+              "title": "Schema Version",
+              "type": "string"
+            },
+            "trace_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "correlation_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "actor_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "result": {
+              "enum": [
+                "CREATED",
+                "UPDATED",
+                "REVOKED",
+                "RECORDED",
+                "DENIED",
+                "UNKNOWN"
+              ],
+              "title": "Result",
+              "type": "string"
+            },
+            "payload": {
+              "$ref": "#/$defs/AuditPayload"
+            }
+          },
+          "required": [
+            "event_id",
+            "event_type",
+            "tenant_id",
+            "entity_id",
+            "occurred_at",
+            "schema_version",
+            "trace_id",
+            "correlation_id",
+            "actor_id",
+            "action",
+            "result",
+            "payload"
+          ],
+          "title": "AuditEvent",
+          "type": "object"
+        },
+        "AuditPayload": {
+          "additionalProperties": false,
+          "properties": {
+            "parameter_digest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Digest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "before_digest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Digest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "after_digest": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Digest"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reason_ref": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Reference"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "change_ref": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Reference"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "attempt_ref": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "AuditPayload",
+          "type": "object"
+        },
+        "Digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Reference": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        },
+        "UtcTime": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "event_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "event": {
+          "$ref": "#/$defs/AuditEvent"
+        },
+        "payload": {
+          "$ref": "#/$defs/AuditPayload"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "event_id",
+        "event",
+        "payload"
+      ],
+      "title": "AuditAppendRequest",
+      "type": "object"
+    },
+    "AuditQuery": {
+      "$defs": {
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Symbol"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "after_event_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limit": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "AuditQuery",
+      "type": "object"
+    },
+    "ChangeRequest": {
+      "$defs": {
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Reference": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "change_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "change_scope": {
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Change Scope",
+          "type": "string"
+        },
+        "reason_ref": {
+          "$ref": "#/$defs/Reference"
+        },
+        "requirements": {
+          "items": {
+            "maximum": 77,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "base_commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Base Commit",
+          "type": "string"
+        },
+        "source_commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Source Commit",
+          "type": "string"
+        },
+        "approval_ref": {
+          "$ref": "#/$defs/Reference"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "change_id",
+        "change_scope",
+        "reason_ref",
+        "requirements",
+        "base_commit",
+        "source_commit",
+        "approval_ref"
+      ],
+      "title": "ChangeRequest",
+      "type": "object"
+    },
+    "ApprovalRequest": {
+      "$defs": {
+        "BindingTarget": {
+          "additionalProperties": false,
+          "properties": {
+            "resource_ref": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "system_ref": {
+              "$ref": "#/$defs/Reference"
+            },
+            "account_ref": {
+              "$ref": "#/$defs/Reference"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "requested_fields": {
+              "$ref": "#/$defs/Fields"
+            },
+            "payload_digest": {
+              "$ref": "#/$defs/Digest"
+            },
+            "resource_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "precondition_digest": {
+              "$ref": "#/$defs/Digest"
+            }
+          },
+          "required": [
+            "resource_ref",
+            "system_ref",
+            "account_ref",
+            "action",
+            "requested_fields",
+            "payload_digest",
+            "resource_revision",
+            "precondition_digest"
+          ],
+          "title": "BindingTarget",
+          "type": "object"
+        },
+        "Digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Reference": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "approval_ref": {
+          "$ref": "#/$defs/Reference"
+        },
+        "canonical_action": {
+          "$ref": "#/$defs/BindingTarget"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "approval_ref",
+        "canonical_action"
+      ],
+      "title": "ApprovalRequest",
+      "type": "object"
+    },
+    "SecretRequest": {
+      "$defs": {
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "SecretReference": {
+          "type": "string"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        },
+        "secret_ref": {
+          "$ref": "#/$defs/SecretReference"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "expected_secret_revision": {
+          "$ref": "#/$defs/Revision"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "secret_ref",
+        "purpose",
+        "expected_secret_revision"
+      ],
+      "title": "SecretRequest",
+      "type": "object"
+    },
+    "ReleaseRequest": {
+      "$defs": {
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Reference": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "source_ref": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "destination_ref": {
+          "$ref": "#/$defs/Reference"
+        },
+        "purpose": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "read_action": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "requested_fields": {
+          "$ref": "#/$defs/Fields"
+        },
+        "policy_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "authentication_material": {
+          "format": "password",
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Issuer Audience Policy Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_ref",
+        "destination_ref",
+        "purpose",
+        "read_action",
+        "requested_fields",
+        "policy_revision",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "ReleaseRequest",
+      "type": "object"
+    }
+  }
+}

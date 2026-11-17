@@ -1,11 +1,32 @@
 {
   "module_id": "I",
-  "contract_version": "0.1.0-proposed",
+  "contract_version": "0.3.0-m2",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-I-M0-01",
-  "owner_epoch": 1,
-  "repair_round": 1,
+  "milestone": "M1",
+  "task_id": "P1-I-M1-01",
+  "owner_epoch": 2,
+  "repair_round": 2,
+  "base_envelope": {
+    "milestone": "M1",
+    "task_id": "P1-I-M1-01",
+    "contract_version": "0.2.0-m1",
+    "provenance": "Preserved base M1 contract registration envelope for installed checker compatibility"
+  },
+  "m2_extension": {
+    "milestone": "M2",
+    "task_id": "P1-I-M2-01",
+    "owner_epoch": 2,
+    "status": "PROPOSED",
+    "contract_version": "0.3.0-m2",
+    "capabilities_added": [
+      "AMBIGUOUS status handling",
+      "5 ambiguity fields (is_ambiguous, candidates, pending_manual_review)",
+      "Unrequested external version missing/null/empty rejection to NO_RECORD",
+      "Single-candidate ambiguity defense (I-M2-FAULT-OBS-01)"
+    ],
+    "compatibility_note": "Declared explicitly and separately from base-envelope identity per 01-Ant-I narrow T02"
+  },
   "requirements": [3, 4],
   "scope": {
     "description": "模块I (semantics)：电子制造数据翻译体系骨架与行业规范输出的M0候选契约",
@@ -48,6 +69,7 @@
     ],
     "outcome_matrix": [
       {"operation": "translate_term", "situation": "命中公共或本企业术语映射", "carrier": "status", "value": "FOUND", "is_success": "是（translation包含明确映射目标，is_example=true）"},
+      {"operation": "translate_term", "situation": "检测到歧义候选（内置或外部多候选）", "carrier": "status", "value": "AMBIGUOUS", "is_success": "是（明确保留歧义候选列表，pending_manual_review=true，绝不盲目外推或静默猜测）"},
       {"operation": "translate_term", "situation": "公共术语未命中", "carrier": "status", "value": "NO_RECORD", "is_success": "否（明确空结果translation=null，标明未知，绝不猜测或假冒权威）"},
       {"operation": "translate_term", "situation": "跨企业或未授权访问私有术语", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE", "is_success": "否（隐蔽原则，杜绝跨租户嗅探）"},
       {"operation": "get_standard_mapping", "situation": "命中标准规范定义", "carrier": "status", "value": "FOUND", "is_success": "是（standard非空对象，is_draft=true）"},
@@ -77,19 +99,33 @@
         "target_standard": {"type": "string", "required": true, "nullable": false, "rule": "目标标准标识（如IPC-CFX-EXAMPLE、SEMI-E10-EXAMPLE），长度1-64字符；未收录标准在公共查询中返回NO_RECORD或报VALIDATION_FAILED(STANDARD_NOT_SUPPORTED)"}
       },
       "output": {
-        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD", "AMBIGUOUS"]},
         "translation": {
           "type": "object|null",
           "nullable": true,
-          "rule": "仅status=FOUND时非空；未知术语时为null",
+          "rule": "status=FOUND或status=AMBIGUOUS时非空；未知术语(status=NO_RECORD)时为null",
           "properties": {
             "source_term": {"type": "string", "nullable": false},
             "target_term": {"type": "string", "nullable": false},
             "target_standard": {"type": "string", "nullable": false},
             "standard_version": {"type": "string", "nullable": false},
-            "confidence_tag": {"type": "string", "enum": ["EXAMPLE_RULE", "SYNTHETIC"], "nullable": false},
-            "is_example": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true，明确声明为示例映射"}
+            "confidence_tag": {"type": "string", "enum": ["EXAMPLE_RULE", "SYNTHETIC", "HIGH", "LOW"], "nullable": false},
+            "is_example": {"type": "boolean", "nullable": false, "rule": "P1阶段固定为true，明确声明为示例映射"},
+            "is_ambiguous": {"type": "boolean", "nullable": false, "rule": "存在多个可能映射候选时为true，明确保留歧义不乱猜"},
+            "candidates": {"type": "array", "items": {"type": "string"}, "nullable": false, "rule": "歧义候选术语清单；非歧义时为空数组"},
+            "pending_manual_review": {"type": "boolean", "nullable": false, "rule": "存在歧义或需要人工裁决时为true"}
           }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {"type": "string"},
+          "nullable": false,
+          "rule": "顶层歧义候选列表；非歧义时为空数组"
+        },
+        "pending_manual_review": {
+          "type": "boolean",
+          "nullable": false,
+          "rule": "顶层人工复核标记；存在歧义时为true"
         }
       },
       "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],

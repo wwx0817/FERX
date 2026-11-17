@@ -2,6 +2,7 @@
 """Trusted coordinator gate for registered P1 M0/M1 deliveries; never self-approve."""
 
 import argparse
+import ast
 import fcntl
 import hashlib
 import json
@@ -31,12 +32,15 @@ if not __package__:
 if __package__:
     from .check_contracts import validate_module_binding
     from .ferx_sandbox import (
+        M3_SEATS,
         MODULE_DIRECTORIES,
+        SUPPORTED_SEATS,
+        public_runtime_immutable_files,
         read_bound_evidence,
         registered_task,
-        scope_contains,
         task_registry,
         task_revision,
+        task_scope_contains,
         validate_database_admission,
         validate_prerequisites,
         verify_raw_logs,
@@ -44,18 +48,25 @@ if __package__:
 else:
     from check_contracts import validate_module_binding
     from ferx_sandbox import (
+        M3_SEATS,
         MODULE_DIRECTORIES,
+        SUPPORTED_SEATS,
+        public_runtime_immutable_files,
         read_bound_evidence,
         registered_task,
-        scope_contains,
         task_registry,
         task_revision,
+        task_scope_contains,
         validate_database_admission,
         validate_prerequisites,
         verify_raw_logs,
     )
 
 CONTROL = ROOT / ".control"
+
+
+FINAL_DELIVERY_KINDS = frozenset({"FINAL", "MILESTONE_FINAL", "FINAL_MILESTONE"})
+M3_SUPPORT_CASE_KINDS = frozenset({"ACCEPTANCE", "DENIAL"})
 
 
 def require(condition, message):
@@ -99,7 +110,11 @@ def verify_review(record, evidence, review, seat, current):
         evidence["target_base_commit"] == current,
         "Main changed; prepare a new candidate",
     )
-    require(evidence["linux_candidate_check"]["exit_code"] == 0, "Candidate failed")
+    require(
+        type(evidence["linux_candidate_check"]["exit_code"]) is int
+        and evidence["linux_candidate_check"]["exit_code"] == 0,
+        "Candidate failed",
+    )
     require(
         record["decision"] == "APPROVED" and record["commander"] == "codex",
         "Missing commander decision",
@@ -142,13 +157,25 @@ def verify_review(record, evidence, review, seat, current):
             review.get("integrated_module_behavior_evidence") == reference,
             "Independent integrated behavior evidence mismatch",
         )
+        if evidence.get("persistence_evidence"):
+            persistence = record.get("integrated_persistence_evidence")
+            require(
+                isinstance(persistence, dict)
+                and persistence.get("path")
+                and persistence.get("sha256"),
+                "Missing bound integrated persistence evidence",
+            )
+            require(
+                review.get("integrated_persistence_evidence") == persistence,
+                "Independent integrated persistence evidence mismatch",
+            )
     require(
         review["decision"] == "APPROVED" and bool(review["evidence"]),
         "Independent review incomplete",
     )
 
 
-def git(where, *args):
+def git_raw(where, *args):
     return subprocess.run(
         [
             "git",
@@ -161,9 +188,13 @@ def git(where, *args):
             *args,
         ],
         check=True,
-        text=True,
         capture_output=True,
-    ).stdout.strip()
+    ).stdout
+
+
+def git(where, *args):
+    """Command metadata is text; exact blobs use git_raw()."""
+    return git_raw(where, *args).decode("utf-8").strip()
 
 
 def check(where):
@@ -224,7 +255,10 @@ def verify_scope(paths, spec):
     require(bool(paths), "Empty delivery")
     allowed = spec["allowed_paths"]
     require(
-        all(any(scope_contains(path, item) for item in allowed) for path in paths),
+        all(
+            any(task_scope_contains(path, item, spec) for item in allowed)
+            for path in paths
+        ),
         "Cross-scope change",
     )
     if spec["milestone"] == "M0" and spec["module"] != "COMMON":
@@ -238,6 +272,126 @@ def verify_scope(paths, spec):
             },
             "M0 accepts only the three contract documents; no M1 code",
         )
+
+
+def inspect_public_migration_chain(files, spec):
+    """Static fixed-source check, without importing migrations or executing DDL."""
+    if spec.get("module") != "COMMON" or spec.get("milestone") != "M1":
+        return {"result": "NOT_APPLICABLE"}
+    pins = public_runtime_immutable_files(spec)
+    for path, digest in pins.items():
+        require(
+            path in files
+            and hashlib.sha256(files[path].encode()).hexdigest() == digest,
+            "Applied public migration bytes changed",
+        )
+    revisions = {}
+    for path, data in files.items():
+        tree = ast.parse(data, filename=path)
+        values = {}
+        for node in tree.body:
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name) and target.id in {
+                    "revision",
+                    "down_revision",
+                    "branch_labels",
+                    "depends_on",
+                }:
+                    require(target.id not in values, "Duplicate migration metadata")
+                    values[target.id] = ast.literal_eval(node.value)
+        require(
+            "revision" in values
+            and "down_revision" in values
+            and isinstance(values["revision"], str)
+            and values["revision"] not in revisions
+            and (
+                values["down_revision"] is None
+                or isinstance(values["down_revision"], str)
+            )
+            and values.get("branch_labels") is None
+            and values.get("depends_on") is None,
+            "Migration chain metadata is dynamic/duplicate/branched",
+        )
+        for key in ["revision", "down_revision"]:
+            require(
+                sum(
+                    isinstance(n, ast.Name)
+                    and isinstance(n.ctx, ast.Store)
+                    and n.id == key
+                    for n in ast.walk(tree)
+                )
+                == 1,
+                "Migration metadata is reassigned",
+            )
+        revisions[values["revision"]] = (values["down_revision"], path)
+    if spec.get("migration_chain") is not None:
+        expected = {
+            item["revision"]: (
+                item["down_revision"],
+                f"migrations/versions/{item['revision']}.py",
+            )
+            for item in spec["migration_chain"]
+        }
+        require(revisions == expected, "Public migration chain differs from exact seal")
+    head = spec["approved_migration_head"]
+    require(head in revisions, "Approved public migration is missing")
+    require(
+        revisions[head]
+        == (spec["migration_down_revision"], f"migrations/versions/{head}.py"),
+        "Public migration predecessor/file differs from its seal",
+    )
+    predecessors = {r[0] for r in revisions.values() if r[0] is not None}
+    require(predecessors <= revisions.keys(), "Missing migration predecessor")
+    require(
+        set(revisions) - predecessors == {head},
+        "Public migration has multiple/wrong heads",
+    )
+    seen = set()
+    current = head
+    while current is not None:
+        require(current not in seen, "Cyclic public migration chain")
+        seen.add(current)
+        current = revisions[current][0]
+    require(seen == set(revisions), "Public migration chain has disconnected revisions")
+    return {
+        "result": "PASS",
+        "evidence_kind": "STATIC_FIXED_SOURCE_NOT_DB_EXECUTION",
+        "head": head,
+        "down_revision": spec["migration_down_revision"],
+        "runtime_head": spec.get("runtime_migration_head", spec.get("actual_dev_head")),
+        "candidate_migration_state": spec.get("candidate_migration_state", "LEGACY"),
+        "applied_file_sha256": pins,
+        "files": {p: hashlib.sha256(d.encode()).hexdigest() for p, d in files.items()},
+    }
+
+
+def verify_public_migration_chain(candidate, source, spec):
+    if spec.get("module") != "COMMON" or spec.get("milestone") != "M1":
+        return {"result": "NOT_APPLICABLE"}
+    paths = [
+        p
+        for p in git(
+            candidate,
+            "ls-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            source,
+            "--",
+            "migrations/versions",
+        ).split("\0")
+        if p.endswith(".py")
+    ]
+    return inspect_public_migration_chain(
+        {
+            p: git_raw(candidate, "show", source + ":" + p).decode("utf-8")
+            for p in paths
+        },
+        spec,
+    )
 
 
 def verify_contract(candidate, source, spec):
@@ -270,15 +424,188 @@ def verify_contract(candidate, source, spec):
     validate_module_binding(manifest, contract)
 
 
+def verify_final_persistence(record, spec, control):
+    """Final merge approval cannot inherit an offline coding DB exemption."""
+    module = spec.get(
+        "module", record.get("module", record.get("task_id", "").split("-")[1])
+    )
+    if spec.get("milestone") == "M3":
+        # Missing or unknown final delivery kinds fail closed by default.
+        require(
+            record.get("delivery_kind") in FINAL_DELIVERY_KINDS,
+            "Missing/unknown final delivery kind: " + repr(record.get("delivery_kind")),
+        )
+        persistent = spec.get("task_kind") != "TOOL_BOOTSTRAP" and (
+            module in {"D", "G", "L", "COMMON"}
+            or spec.get("final_database_required_by_original_plan") is True
+            or spec.get("original_full_target_database_applicability") is True
+        )
+        if spec.get("requires_database") is not True:
+            # The offline exemption covers the BOOT task and tasks whose original
+            # acceptance needs no persistence - never a persistent final delivery
+            # that merely declares NONE.
+            require(
+                not persistent,
+                "Final persistence requires real DB admission; offline false is not N/A",
+            )
+            require(
+                spec.get("database_scope") == "NONE"
+                and record.get("database_scope") == "NONE",
+                "Offline M3 must declare database_scope NONE in spec and delivery",
+            )
+            return
+    if spec.get("milestone") not in {"M1", "M3"}:
+        return
+    if record.get("delivery_kind") in {
+        "CHECKPOINT_NOT_MILESTONE_COMPLETE",
+        "WIP",
+        "WIP_ONLY",
+    }:
+        raise ValueError("Checkpoint/WIP is not a final milestone merge request")
+    required = (
+        module in {"D", "G", "L", "COMMON"}
+        or spec.get("final_database_required_by_original_plan") is True
+        or spec.get("original_full_target_database_applicability") is True
+    )
+    if not required:
+        return
+    require(
+        spec.get("requires_database") is True,
+        "Final persistence requires real DB admission; offline false is not N/A",
+    )
+    require(
+        spec.get("database_scope") not in {None, "NONE", ""},
+        "Final database scope missing",
+    )
+    validate_database_admission(spec, control)
+    admission = read_bound_evidence(control, spec["database_admission"])
+    if spec.get("candidate_migration_state") is not None:
+        require(
+            spec.get("candidate_migration_state") == "APPLIED"
+            and spec.get("runtime_migration_head") == spec["approved_migration_head"]
+            and admission.get("current_database_head")
+            == spec["approved_migration_head"],
+            "Final public persistence cannot approve an unapplied successor candidate",
+        )
+    proof = read_bound_evidence(control, record.get("persistence_evidence", {}))
+    for key in ["task_id", "owner_epoch", "source_commit"]:
+        require(
+            proof.get(key) == record[key], "Final persistence version mismatch: " + key
+        )
+    require(
+        proof.get("base_commit") == spec["base_commit"],
+        "Final persistence base mismatch",
+    )
+    require(
+        proof.get("environment") == "DEV"
+        and proof.get("engine") == "PostgreSQL17"
+        and proof.get("platform") == "Linux"
+        and proof.get("architecture") == "x86_64"
+        and type(proof.get("exit_code")) is int
+        and proof.get("exit_code") == 0
+        and proof.get("result") == "PASS"
+        and proof.get("data_kind") == "SYNTHETIC_DEV_PG"
+        and proof.get("database") == admission["database"]
+        and proof.get("runtime_role") == admission["runtime_role"],
+        "Final persistence needs actual restricted DEV PG evidence",
+    )
+    cases = {"restart_preserves_state", "pool_tenant_switch", "force_rls_denial"}
+    if module == "D":
+        cases |= {
+            "audit_same_transaction",
+            "audit_failure_rollback",
+            "append_only_denial",
+        }
+    require(
+        all(proof.get("checks", {}).get(key) == "PASS" for key in cases),
+        "Missing actual persistence/transaction/RLS check",
+    )
+    require(
+        isinstance(spec.get("approved_migration_head"), str)
+        and bool(spec["approved_migration_head"])
+        and proof.get("alembic_heads") == [spec["approved_migration_head"]],
+        "Final persistence needs one approved migration head",
+    )
+    verify_raw_logs(control, proof.get("raw_logs", []))
+
+
+def verify_m3_support_evidence(record, spec, control):
+    """M3 support must carry real evidence; N/A is never an approval."""
+    reference = record.get("support_evidence")
+    require(
+        isinstance(reference, dict) and reference,
+        "M3 support evidence is required; N/A is not an approval",
+    )
+    proof = read_bound_evidence(control, reference)
+    for key in ["task_id", "owner_epoch", "source_commit"]:
+        require(
+            proof.get(key) == record[key],
+            "M3 support evidence version mismatch: " + key,
+        )
+    require(
+        proof.get("base_commit") == spec["base_commit"],
+        "M3 support evidence base mismatch",
+    )
+    require(
+        proof.get("environment") == "DEV"
+        and proof.get("platform") == "Linux"
+        and proof.get("architecture") == "x86_64"
+        and type(proof.get("exit_code")) is int
+        and proof.get("exit_code") == 0,
+        "M3 support evidence needs a passing Linux amd64 run",
+    )
+    cases = proof.get("cases", [])
+    require(
+        bool(cases) and len({case.get("case_id") for case in cases}) == len(cases),
+        "Missing/duplicate M3 support cases",
+    )
+    require(
+        all(case.get("kind") in M3_SUPPORT_CASE_KINDS for case in cases),
+        "Missing/unknown M3 support case kind; ACCEPTANCE/DENIAL only",
+    )
+    required = set(spec["required_behavior_cases"])
+    require(
+        required
+        <= {case.get("case_id") for case in cases if case.get("result") == "PASS"},
+        "Missing M3 support cases",
+    )
+    require(
+        any(
+            case.get("result") == "PASS" and case.get("kind") == "DENIAL"
+            for case in cases
+        ),
+        "M3 support needs a real denial case",
+    )
+    require(
+        any(
+            case.get("result") == "PASS" and case.get("kind") == "ACCEPTANCE"
+            for case in cases
+        ),
+        "M3 support needs a real acceptance case, not denial-only evidence",
+    )
+    verify_raw_logs(control, proof.get("raw_logs", []))
+    return proof
+
+
 def verify_module_behavior(record, spec, control):
+    if spec["milestone"] == "M3":
+        proof = verify_m3_support_evidence(record, spec, control)
+        # Support evidence is a prerequisite, not the final gate: an offline M3
+        # delivery still has to survive the WIP/database/persistence checks.
+        verify_final_persistence(record, spec, control)
+        return proof
     if spec["milestone"] != "M1":
         return {"result": "NOT_APPLICABLE", "reason": "M0 is not business behavior"}
+    verify_final_persistence(record, spec, control)
     proof = read_bound_evidence(control, record.get("module_behavior_evidence", {}))
     for key in ["task_id", "owner_epoch", "source_commit"]:
         require(
             proof.get(key) == record[key], "Module behavior evidence version mismatch"
         )
-    require(proof.get("exit_code") == 0, "Module behavior checks failed/not run")
+    require(
+        type(proof.get("exit_code")) is int and proof.get("exit_code") == 0,
+        "Module behavior checks failed/not run",
+    )
     require(
         proof.get("environment") == "DEV"
         and proof.get("platform") == "Linux"
@@ -431,22 +758,40 @@ def main():
     path = Path(args.record).resolve()
     record = json.loads(path.read_text())
     require(
-        record["seat"] in {"codex", "antigravity", "grok-build", "claude"},
+        record["seat"] in SUPPORTED_SEATS,
         "Unknown seat",
     )
     # Both locks apply to prepare and apply. Task-level freeze is an admission
     # state under the seat's writer lock; never bypass an active sibling command.
     with (
-        open(CONTROL / "locks/merge", "a") as lock,
-        open(CONTROL / "locks" / record["seat"], "a") as writerlock,
+        open(
+            (CONTROL / "m3" if record["seat"] in M3_SEATS else CONTROL) / "locks/merge",
+            "a",
+        ) as lock,
+        open(
+            (CONTROL / "m3" if record["seat"] in M3_SEATS else CONTROL)
+            / "locks"
+            / record["seat"],
+            "a",
+        ) as writerlock,
     ):
         fcntl.flock(writerlock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         record = json.loads(path.read_text())
         seat = record["seat"]
-        task = json.loads((CONTROL / "tasks" / f"{seat}.json").read_text())
-        policy = json.loads((CONTROL / "policies" / f"{seat}.json").read_text())
+        control = CONTROL / "m3" if seat in M3_SEATS else CONTROL
+        task = json.loads((control / "tasks" / f"{seat}.json").read_text())
+        policy = json.loads((control / "policies" / f"{seat}.json").read_text())
+        output_root = (
+            control / "output" / seat
+            if seat in M3_SEATS
+            else control / "seats" / seat / "output"
+        )
         spec = delivery_task(record, task, policy)
+        if spec.get("milestone") == "M3":
+            # The final WIP/database/persistence gate runs on the main chain for
+            # both actions, not only inside the behavior verifier.
+            verify_final_persistence(record, spec, control)
         require(
             platform.system() == "Linux" and platform.machine() == "x86_64",
             "Gate needs actual Linux amd64",
@@ -460,7 +805,7 @@ def main():
         )
         current = git(ROOT, "rev-parse", "HEAD")
         if args.action == "prepare":
-            controlled_path(path, CONTROL / "seats" / seat / "output")
+            controlled_path(path, output_root)
             author_base = record["base_commit"]
             require(
                 record.get("author_base_commit", author_base) == author_base,
@@ -479,9 +824,7 @@ def main():
                     "Forward integration needs explicit --target-base; preserve original T03",
                 )
             git(ROOT, "merge-base", "--is-ancestor", author_base, current)
-            bundle = controlled_path(
-                record["bundle"], CONTROL / "seats" / seat / "output"
-            )
+            bundle = controlled_path(record["bundle"], output_root)
             digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
             require(record.get("bundle_sha256") == digest, "Bundle checksum mismatch")
             git(ROOT, "bundle", "verify", str(bundle))
@@ -530,6 +873,7 @@ def main():
                 "No symlink or submodule delivery",
             )
             verify_contract(candidate, source, spec)
+            verify_public_migration_chain(candidate, source, spec)
             behavior = verify_module_behavior(record, spec, CONTROL)
             migration = verify_migrations(record, spec, CONTROL)
             git(
@@ -557,6 +901,7 @@ def main():
             if integrated_paths:
                 verify_scope(integrated_paths, spec)
             verify_contract(candidate, sha, spec)
+            public_chain = verify_public_migration_chain(candidate, sha, spec)
             integrated_behavior_required = spec["milestone"] == "M1" and git(
                 candidate, "rev-parse", source + "^{tree}"
             ) != git(candidate, "rev-parse", sha + "^{tree}")
@@ -605,6 +950,7 @@ def main():
                 "task_snapshot": spec,
                 "module_behavior_check": behavior,
                 "migration_check": migration,
+                "public_migration_chain_check": public_chain,
                 "linux_candidate_check": result,
                 "decision": "WAITING_DEPENDENCY"
                 if result["exit_code"] == 0
@@ -702,6 +1048,7 @@ def main():
                 "Preserved author blob map mismatch",
             )
         verify_contract(candidate, integrated_source, spec)
+        verify_public_migration_chain(candidate, integrated_source, spec)
         needs_integrated = spec["milestone"] == "M1" and git(
             candidate, "rev-parse", author_source + "^{tree}"
         ) != git(candidate, "rev-parse", integrated_source + "^{tree}")
@@ -716,6 +1063,9 @@ def main():
                 "source_commit": integrated_source,
                 "module_behavior_evidence": record.get(
                     "integrated_module_behavior_evidence", {}
+                ),
+                "persistence_evidence": record.get(
+                    "integrated_persistence_evidence", {}
                 ),
             }
             integrated_behavior = verify_module_behavior(proof_record, spec, CONTROL)

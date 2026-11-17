@@ -1,9 +1,9 @@
 {
   "module_id": "D",
-  "contract_version": "0.1.0-proposed",
+  "contract_version": "0.2.0-m1-draft",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-D-M0-01",
+  "task_id": "P1-D-M1-01",
   "owner_epoch": 2,
   "requirements": [
     33,
@@ -911,6 +911,20 @@
       "name": "official_gui_or_industry_validation",
       "state": "UNAVAILABLE",
       "result": "NOT_RUN"
+    },
+    {
+      "name": "postgres_security_repository",
+      "state": "IMPLEMENTED_REAL",
+      "result": "PASS",
+      "open_questions": [],
+      "scope": "Restricted PostgreSQL DEV component. Synthetic data; actual request/audit rollback and new process readback. No C/L assembly approval."
+    },
+    {
+      "name": "rs256_signature_verifier_adapter",
+      "state": "IMPLEMENTED_REAL",
+      "result": "PASS",
+      "open_questions": [],
+      "scope": "Actual admitted PyJWT2.15.1/cryptography50.0.2 RS256 tests; synthetic DEV issuer keys kept in memory. PROD identity remains unavailable."
     }
   ],
   "acceptance_cases": [
@@ -1248,5 +1262,20 @@
     "candidate_linux_merge": "NOT_RUN",
     "actual_main_recheck": "NOT_RUN",
     "T04": "NOT_RUN"
+  },
+  "milestone": "M1",
+  "author_id": "codex",
+  "runtime_readiness": {
+    "full_milestone_complete": false,
+    "default_enabled": false,
+    "database_admission": "P1-D-M1-01-DEV-20261008",
+    "real_cases": 21,
+    "pending": [
+      "public exact support/install/0003",
+      "trusted L realm/current revocations/vocabulary and owning resource port",
+      "C/change approval public port",
+      "public audited bootstrap/maintained root dependency installation"
+    ],
+    "old_M0_bytes": "contracts/D/M0.contract.json; approved originals also remain in Git base/history"
   }
 }

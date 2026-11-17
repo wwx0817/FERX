@@ -3,8 +3,212 @@
   "contract_version": "0.1.0-proposed",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-E-M0-01",
-  "owner_epoch": 1,
+  "milestone": "M1",
+  "task_id": "P1-E-M1-01",
+  "author_id": "grok-bot",
+  "owner_epoch": 6,
+  "base_commit": "84164dcaa4a8c89e6137fa7ef7b14c038b009e8c",
+  "base_envelope": {
+    "milestone": "M1",
+    "task_id": "P1-E-M1-01",
+    "author_id": "antigravity-efl",
+    "owner_epoch": 4,
+    "base_commit": "9fff210d3d6403f05c34dfa02aad2ac7fc0acf12",
+    "contract_version": "0.1.0-proposed",
+    "provenance": "原 M1 契约登记信封，原样保留作历史出处。顶层 milestone/task_id 仍取 M1，只因已安装的共享检查器 scripts/check_contracts.py 只接受 milestone M0/M1 且 task_id 前缀须与之匹配；当前作者归属与 M2 任务见 m2_extension。"
+  },
+  "m2_extension": {
+    "milestone": "M2",
+    "task_id": "P1-E-M2-01",
+    "author_id": "grok-bot",
+    "owner_epoch": 6,
+    "base_commit": "84164dcaa4a8c89e6137fa7ef7b14c038b009e8c",
+    "branch": "codex/p1-m2-20261018/grok-bot-e",
+    "t01_sha256": "56075e3182569b4e45e85c642fed72c139867bd8bbd17e0260ef771b650c5654",
+    "status": "PROPOSED",
+    "public_contract_version_unchanged": "0.1.0-proposed",
+    "scope": "只覆盖内部离线层 ferx.modules.integration.m2（注入 D/G/C/审计端口，只认 ExplicitSyntheticAdapter）。8 个公开操作、能力状态和 manifest 不变，公开操作仍关闭。",
+    "compatibility_note": "与 I 相同处置：顶层信封保持检查器兼容，当前归属在顶层 author_id/owner_epoch/base_commit 与本节同时声明。",
+    "late_authority_detail_suffix": "NOT_SENT_AFTER_ATTEMPT_AUDIT",
+    "late_authority_rule": "持久尝试审计之后、发送之前重查 G/D/C 失败时，code 取所查到的拒绝码，detail 为“<原 detail 或 code>;NOT_SENT_AFTER_ATTEMPT_AUDIT”，零发送，另记 NOT_SENT_AUTHORITY_CHANGED 结果审计。",
+    "result_codes": [
+      {
+        "code": "UNAUTHENTICATED",
+        "when": "没有可信上下文，或企业/调用者标识不是 UUID。不回显 operation_id/key。",
+        "details": []
+      },
+      {
+        "code": "TENANT_FORBIDDEN",
+        "when": "tenant_claim 与可信企业不同。不回显 operation_id/key。",
+        "details": []
+      },
+      {
+        "code": "INPUT_REJECTED",
+        "when": "connector/operation/key 不是 UUID，object_ref 为空，或载荷不是 (str, str) 元组。",
+        "details": []
+      },
+      {
+        "code": "CREDENTIAL_REF_INVALID",
+        "when": "凭证引用不属于本企业的 D 引用。",
+        "details": []
+      },
+      {
+        "code": "PROJECTION_REFUSED",
+        "when": "载荷字段名会暴露秘密。",
+        "details": []
+      },
+      {
+        "code": "CAPABILITY_UNAVAILABLE",
+        "when": "能力不可用，零探测、零发送。",
+        "details": [
+          "CONNECTOR_NOT_WIRED",
+          "CONNECTOR_UNKNOWN",
+          "ADAPTER_NOT_EXPLICIT_SYNTHETIC"
+        ]
+      },
+      {
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "when": "G/D/C 端口未注入、出错或回答未知；从不当作 ENABLED/ALLOW。零发送。",
+        "details": [
+          "G_SWITCH_NOT_WIRED",
+          "G_SWITCH_ERROR",
+          "G_SWITCH_UNKNOWN",
+          "G_CONFIG_NOT_WIRED",
+          "G_CONFIG_ERROR",
+          "D_PERMISSION_NOT_WIRED",
+          "D_PERMISSION_ERROR",
+          "C_VIEW_NOT_WIRED",
+          "C_VIEW_ERROR"
+        ]
+      },
+      {
+        "code": "MODULE_DISABLED",
+        "when": "G 开关为 DISABLED。零发送。",
+        "details": []
+      },
+      {
+        "code": "CONFIG_MISSING",
+        "when": "G 配置不是明确的 true。零发送。",
+        "details": []
+      },
+      {
+        "code": "OBJECT_FORBIDDEN",
+        "when": "D 拒绝（无精确授权）。零发送。",
+        "details": [
+          "D_NO_EXACT_GRANT"
+        ]
+      },
+      {
+        "code": "APPROVAL_REQUIRED",
+        "when": "D 身份无效、C 领取证明缺失，或 C 栅栏不符。零发送。",
+        "details": [
+          "D_IDENTITY_INVALID",
+          "C_PROOF_MISSING",
+          "C_OPERATION_MISSING",
+          "C_NOT_CLAIMED",
+          "C_INTENT_NOT_DURABLE",
+          "C_APPROVAL_INVALID",
+          "C_APPROVAL_EXPIRED",
+          "C_PROOF_MISMATCH",
+          "C_LEASE_EXPIRED",
+          "C_TARGET_MISMATCH",
+          "C_DIGEST_MISMATCH",
+          "C_KEY_MISMATCH",
+          "C_ALREADY_SENT"
+        ]
+      },
+      {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "when": "同一 operation 的首条尝试是另一个键或另一个载荷摘要。零发送。",
+        "details": [
+          "CONCURRENT_ATTEMPT_NOT_SENT"
+        ]
+      },
+      {
+        "code": "RESULT_UNKNOWN",
+        "when": "可能已经发出、结果未知，或首条尝试仲裁无法确认。保留原 operation_id/key，不再发送，先对账。",
+        "details": [
+          "PRIOR_ATTEMPT_RECONCILE_FIRST",
+          "CONCURRENT_ATTEMPT_RECONCILE_FIRST",
+          "ATTEMPT_NOT_READ_BACK",
+          "ATTEMPT_TRAIL_UNREADABLE",
+          "RESULT_LOST_AFTER_SEND",
+          "SEND_ERROR_AFTER_SEND_POINT",
+          "LATE_ANSWER_DISCARDED",
+          "NO_READBACK",
+          "READBACK_ERROR",
+          "OUTCOME_AUDIT_UNAVAILABLE",
+          "NO_RECORDED_DIGEST",
+          "UNEXPECTED_ERROR_AFTER_SEND_POINT"
+        ]
+      },
+      {
+        "code": "CONNECTOR_NOT_CONNECTED",
+        "when": "合成连接器声明未连接。零发送。",
+        "details": []
+      },
+      {
+        "code": "DEPENDENCY_ISOLATED",
+        "when": "连接器隔离、发送点前查 revision 失败，或批量里单项在发送点前意外失败。只停这一项，零发送。发送点后的意外错误一律是 RESULT_UNKNOWN。",
+        "details": [
+          "REVISION_LOOKUP_FAILED",
+          "ITEM_FAILED_ISOLATED"
+        ]
+      },
+      {
+        "code": "TIMEOUT",
+        "when": "发送点前超时。零发送。发送点后超时一律是 RESULT_UNKNOWN。",
+        "details": [
+          "BEFORE_SEND_POINT"
+        ]
+      },
+      {
+        "code": "REVISION_CONFLICT",
+        "when": "expected_revision 缺失、为空或与当前不同。零发送。",
+        "details": []
+      },
+      {
+        "code": "AUDIT_UNAVAILABLE",
+        "when": "D 审计端口未接、轨迹不可读，或持久尝试审计追加失败。零发送，零 C 迁移。",
+        "details": [
+          "AUDIT_NOT_WIRED",
+          "TRAIL_UNREADABLE",
+          "ATTEMPT_NOT_SENT"
+        ]
+      },
+      {
+        "code": "BUSINESS_RESULT_MISMATCH",
+        "when": "有回读但目标、状态、摘要/字段或基准 revision 任一不符；HTTP 200 不算业务成功。",
+        "details": [
+          "TARGET_MISMATCH",
+          "STATUS_NOT_200",
+          "DIGEST_OR_FIELDS_MISMATCH",
+          "REVISION_MISMATCH"
+        ]
+      },
+      {
+        "code": "SIMULATED_READBACK",
+        "when": "合成回读与请求全部一致。data_origin=SIMULATED，confirmed_succeeded=false，永不 SUCCEEDED。",
+        "details": [
+          "ALL_BOUND_FIELDS_MATCH"
+        ]
+      },
+      {
+        "code": "OPERATION_NOT_FOUND",
+        "when": "本企业轨迹中没有这个 operation（含他企业操作）。不回显 operation_id/key。",
+        "details": []
+      },
+      {
+        "code": "DRY_RUN_GATES_PASS",
+        "when": "本地干跑门禁全过；无审计、无发送、无 C 迁移。不是公开 C 预览（E-Q-C-DRY-RUN 仍 OPEN）。",
+        "details": [
+          "LOCAL_ONLY_NOT_PUBLIC_PREVIEW"
+        ]
+      }
+    ],
+    "details_ref": "contracts/E/M2-offline.md",
+    "c_transition_rule": "发送点之后：C 端口方法体在调用中失败（端口已拿到），c_transition 记 C_TRANSITION_FAILED，主结果码不变（C4 正例保留）。C 端口方法绑定本身就读不出来（getattr 抛错），则在任何发送后步骤中都由发送后保护层统一给出 RESULT_UNKNOWN/UNEXPECTED_ERROR_AFTER_SEND_POINT；保护层自己的 C unknown 补记从不抛出（失败也只记 C_TRANSITION_FAILED，authorization_consumed=false）。两种情况都保留原 operation_id/key，synthetic_adapter_called=true，不重发，单条不逃逸异常，批量绝不标成发送前的 DEPENDENCY_ISOLATED。"
+  },
   "requirements": [
     42,
     43,
@@ -247,6 +451,15 @@
         {
           "code": "MAPPING_UNCONFIRMED",
           "when": "载荷依赖尚未确认的行业映射。不得当成映射已通过。"
+        },
+        {
+          "code": "AUDIT_UNAVAILABLE",
+          "when": "D 审计不可用：未接（AUDIT_NOT_WIRED）、轨迹不可读（TRAIL_UNREADABLE），或写入时持久尝试审计追加失败（ATTEMPT_NOT_SENT）。不发出外部请求，不迁移 C。当前只在 M2 内部离线层出现；公开操作仍关闭。",
+          "reasons": [
+            "AUDIT_NOT_WIRED",
+            "TRAIL_UNREADABLE",
+            "ATTEMPT_NOT_SENT"
+          ]
         }
       ],
       "permissions": {
@@ -367,6 +580,14 @@
         {
           "code": "OBJECT_FORBIDDEN",
           "when": "调用者不能读取该操作。不返回载荷。"
+        },
+        {
+          "code": "AUDIT_UNAVAILABLE",
+          "when": "D 审计不可用：未接（AUDIT_NOT_WIRED）、轨迹不可读（TRAIL_UNREADABLE），或写入时持久尝试审计追加失败（ATTEMPT_NOT_SENT）。不发出外部请求，不迁移 C。当前只在 M2 内部离线层出现；公开操作仍关闭。",
+          "reasons": [
+            "AUDIT_NOT_WIRED",
+            "TRAIL_UNREADABLE"
+          ]
         }
       ],
       "permissions": {

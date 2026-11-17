@@ -1,0 +1,10 @@
+# D M1/CX-02 身份内部端口候选
+
+原十操作与M0版本保留。IdentityApplication.verify_identity(AuthenticationRequest)建立当前合成上下文；新内部模型见identity.py，禁止在生产装配消费。默认无依赖UNAVAILABLE。for_dev_tests仅DEV/UNIT_TESTS且test_issuer=true；VERIFIED仅SYNTHETIC，runtime_authorization=false。客户端字段仅authentication_material/issuer_audience_policy_ref，无自报tenant/role/context。实际身份成功需维护库签验+真实D/L绑定且另准入，当前NOT_RUN。
+
+可信TokenVerifier返回VerifiedClaims：issuer/audience/subject/token_ref/issued_at/not_before/expires_at/identity_revision/signature_verified/test_issuer/可选claimed_tenant_id。绑定目录按issuer+subject解析当前PrincipalBinding和token撤销；tenant来自目录，claimed_tenant只用于不一致拒绝。每次重读身份/策略revision；旧identity_revision token拒绝。严格bool、UTC、有界秘密材料，错误不含秘密。后续provider协议/库/初始身份/跨模块会签仍OPEN-D-01/06，未自批。
+
+JWTVerifierAdapter只编制维护库调用参数；decoder从公共受控装配注入。此单测使用decoder spy不证明真实signature。T13提案见docs/modules/D/T13-认证依赖与真实身份准入.md。生产环境拒DEV发行器与Synthetic应用，未增加HTTP/worker或token自创算法。
+
+
+2026-10-09受限DEV覆盖：已有准确DEV准入下可调用for_admitted_dev，精确维护库RS256、公钥、当前PG目录及准入/实际角色/FORCE RLS检查；仍须注入真实实例/撤销端口，缺项拒绝。只有SYNTHETIC_DEV，不向PROD授予身份；原for_dev_tests、原十操作/M0协议保持，当前冻结source与旧测试报告不回填。D/G/COMMON提供方消费分别使用调用方已有准确准入，不新开任务/路径。

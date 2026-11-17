@@ -1,1 +1,1 @@
-"""L: instances. CONTRACT_ONLY until approved implementation."""
+"""L: instances. Offline profile service is present. Manifest stays CONTRACT_ONLY.\n"""

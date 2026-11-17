@@ -1,11 +1,11 @@
 {
   "module_id": "G",
   "module_name": "configuration",
-  "contract_version": "0.1.0-proposed",
+  "contract_version": "0.2.0-m1-draft",
   "status": "DRAFT",
   "phase": "P1",
-  "milestone": "M0",
-  "task_id": "P1-G-M0-01",
+  "milestone": "M1",
+  "task_id": "P1-G-M1-01",
   "owner_epoch": 2,
   "base_commit": "25999b40ed577e3c28ea8dd833314f3c3447dddc",
   "requirements": [
@@ -1104,6 +1104,13 @@
       "open_questions": [
         "OPEN-G-09"
       ]
+    },
+    {
+      "name": "postgres_configuration_repository",
+      "state": "IMPLEMENTED_REAL",
+      "result": "PASS",
+      "open_questions": [],
+      "scope": "Restricted PostgreSQL DEV component; synthetic fixture data. Nine real tests. Full D/C/L application approval remains unavailable."
     }
   ],
   "acceptance_cases": [
@@ -1471,5 +1478,20 @@
     "Q14": "Linux静态检查待T03实际记录",
     "Q16": "NOT_RUN，等待Grok独立和统领T04"
   },
-  "approval_status": "DRAFT，作者不能自签APPROVED；M1必须本G-M0及公共G0真实验收/TASK READY"
+  "approval_status": "DRAFT，作者不能自签APPROVED；M1必须本G-M0及公共G0真实验收/TASK READY",
+  "author_id": "codex",
+  "runtime_readiness": {
+    "full_milestone_complete": false,
+    "default_enabled": false,
+    "database_admission": "P1-G-M1-01-DEV-20261008",
+    "real_cases": 9,
+    "pending": [
+      "public exact support/install/0003",
+      "D current permission/audit public participant",
+      "C applicable claim",
+      "L immutable values/catalog",
+      "actual A/E OFF consumer"
+    ],
+    "old_M0_bytes": "contracts/G/M0.contract.json; approved originals also remain in Git base/history"
+  }
 }

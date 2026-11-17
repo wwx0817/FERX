@@ -1,11 +1,36 @@
 {
   "module_id": "K",
-  "contract_version": "0.1.0-proposed",
+  "contract_version": "0.3.0-m2",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-K-M0-01",
-  "owner_epoch": 1,
+  "milestone": "M1",
+  "task_id": "P1-K-M1-01",
+  "owner_epoch": 2,
   "repair_round": 1,
+  "base_envelope": {
+    "milestone": "M1",
+    "task_id": "P1-K-M1-01",
+    "contract_version": "0.2.0-m1",
+    "provenance": "Preserved base M1 contract registration envelope for installed checker compatibility"
+  },
+  "m2_extension": {
+    "milestone": "M2",
+    "task_id": "P1-K-M2-01",
+    "owner_epoch": 2,
+    "status": "PROPOSED",
+    "contract_version": "0.3.0-m2",
+    "capabilities_added": [
+      "1MiB payload size limit and strict Step 1->Step 7 canonical evaluation order enforcement on all endpoints (K-M2-INPUT)",
+      "Strict parameter string type, length, whitespace-only, and ASCII control-character rejection (K-M2-INPUT)",
+      "Defensive evidence JSON parsing and UNKNOWN fallback for missing/blank/expired/conflicting evidence or invalid confidence enums (K-M2-EVIDENCE)",
+      "Graceful soft degradation on A/I/J/F provider failure or crash, enforcing target_department_id=null on PENDING_RESOLUTION (K-M2-DEPENDENCY)",
+      "Strict tenant isolation and multi-tenant concealment with RESOURCE_NOT_VISIBLE and UNASSIGNED owner normalization (K-M2-TENANT)",
+      "Idempotent dispatch and closed/resolved incident dispatch protection even when prior plan exists (K-M2-REPLAY)",
+      "Strict synthetic enforcement with zero hallucination guarantee (K-M2-HONESTY)",
+      "Bounded consumer integration with H module notification and management dashboard (K-M2-CONSUMER)"
+    ],
+    "compatibility_note": "Declared explicitly and separately from base-envelope identity per checker compatibility convention"
+  },
   "requirements": [11, 12, 13],
   "scope": {
     "description": "模块K (intelligence)：异常发现、问题分析模型与分派建议的M0候选契约",

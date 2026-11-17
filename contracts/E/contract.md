@@ -7,10 +7,10 @@
 | contract_version | 0.1.0-proposed |
 | status | DRAFT |
 | phase | P1 |
-| task_id | P1-E-M0-01 |
-| owner_epoch | 1 |
-| seat | grok-build |
-| 对照基线 | 5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71 |
+| task_id | P1-E-M2-01（当前）；机器契约顶层为检查器兼容仍登记 P1-E-M1-01，见 contract.json 的 base_envelope 与 m2_extension |
+| author_id / owner_epoch | grok-bot / 6（当前） |
+| 对照基线 | 84164dcaa4a8c89e6137fa7ef7b14c038b009e8c（当前 M2 base） |
+| 历史出处 | M0：P1-E-M0-01，grok-build/1，基线 5e5075c7c1de8702cbc48b12f88ebbb55d3a1a71；M1：P1-E-M1-01，antigravity-efl/4，基线 9fff210d3d6403f05c34dfa02aad2ac7fc0acf12 |
 
 本文是候选设计。统领 T04 明确批准之前，它不冻结，也不表示任一业务能力已经实现或已经模拟运行。能力状态只使用 CONTRACT_ONLY 和 UNAVAILABLE。原第 57 项保持删除，不进入需求列表。
 

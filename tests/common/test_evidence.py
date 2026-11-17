@@ -48,11 +48,20 @@ def database(tmp_path):
         "engine": "PostgreSQL17",
         "database": "ferx_dev_fixture",
         "runtime_role": "runtime_fixture",
+        "owner_role": "owner_fixture",
+        "can_set_owner": False,
+        "createdb": False,
+        "createrole": False,
         "superuser": False,
         "bypassrls": False,
         "owns_business_tables": False,
     }
-    for kind in ["tenant_switch_rls", "foreign_database_denial", "ddl_denial"]:
+    for kind in [
+        "tenant_switch_rls",
+        "foreign_database_denial",
+        "ddl_denial",
+        "owner_role_denial",
+    ]:
         proof = {
             **spec,
             "database": admission["database"],
@@ -64,6 +73,8 @@ def database(tmp_path):
             "exit_code": 0,
             "raw_logs": logs,
         }
+        if kind == "owner_role_denial":
+            proof.update(owner_role=admission["owner_role"], can_set_owner=False)
         admission[kind] = save(tmp_path, "evidence", kind + ".json", proof)
     spec["database_admission"] = save(tmp_path, "evidence", "admission.json", admission)
     return tmp_path, spec, admission, logs
@@ -206,7 +217,7 @@ def test_m1_prerequisite_cannot_be_claimed_without_bound_t04(tmp_path):
     "fault", ["missing_case", "not_run", "stale_source", "raw_changed"]
 )
 def test_business_evidence_must_cover_registered_cases(tmp_path, fault):
-    record = {"task_id": "P1-G-M1-01", "owner_epoch": 2, "source_commit": "c" * 40}
+    record = {"task_id": "P1-H-M1-01", "owner_epoch": 2, "source_commit": "c" * 40}
     spec = {
         "milestone": "M1",
         "required_behavior_cases": ["success", "denial"],

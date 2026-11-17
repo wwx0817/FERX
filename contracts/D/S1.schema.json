@@ -1,0 +1,981 @@
+{
+  "schema_version": "D-S1-PROPOSAL-v1",
+  "task_id": "P1-D-M1-01",
+  "work_slice": "S1_NON_PERSISTENT_INDEPENDENT",
+  "status": "WIP_ONLY_NOT_M1_APPROVED",
+  "public_contract_version": "0.1.0-proposed",
+  "data_kind": "SYNTHETIC",
+  "runtime_enabled": false,
+  "schemas": {
+    "AuthorizationRequest": {
+      "$defs": {
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "principal_ref": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "resource_ref": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "action": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "requested_fields": {
+          "$ref": "#/$defs/Fields"
+        },
+        "expected_identity_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expected_policy_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expected_resource_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "principal_ref",
+        "resource_ref",
+        "action",
+        "requested_fields"
+      ],
+      "title": "AuthorizationRequest",
+      "type": "object"
+    },
+    "IdentityContext": {
+      "$defs": {
+        "Ids": {
+          "items": {
+            "$ref": "#/$defs/InternalId"
+          },
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "UtcTime": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "trace_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "principal_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "principal_kind": {
+          "enum": [
+            "USER",
+            "SERVICE"
+          ],
+          "title": "Principal Kind",
+          "type": "string"
+        },
+        "department_scope": {
+          "$ref": "#/$defs/Ids"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/UtcTime"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/UtcTime"
+        },
+        "identity_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "policy_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "revoked": {
+          "title": "Revoked",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "trace_id",
+        "tenant_id",
+        "principal_id",
+        "principal_kind",
+        "department_scope",
+        "verified_at",
+        "expires_at",
+        "identity_revision",
+        "policy_revision",
+        "revoked"
+      ],
+      "title": "IdentityContext",
+      "type": "object"
+    },
+    "ResolvedResource": {
+      "$defs": {
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "resource_ref": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "owner_tenant_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "owner_department_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "visible": {
+          "title": "Visible",
+          "type": "boolean"
+        },
+        "visible_fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "title": "Visible Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "resource_ref",
+        "owner_tenant_id",
+        "owner_department_id",
+        "resource_revision",
+        "visible",
+        "visible_fields"
+      ],
+      "title": "ResolvedResource",
+      "type": "object"
+    },
+    "ActionDefinition": {
+      "$defs": {
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "object_type": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "action": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "effect": {
+          "enum": [
+            "READ",
+            "MUTATE"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "fields": {
+          "$ref": "#/$defs/Fields"
+        }
+      },
+      "required": [
+        "object_type",
+        "action",
+        "effect",
+        "fields"
+      ],
+      "title": "ActionDefinition",
+      "type": "object"
+    },
+    "ExactGrant": {
+      "$defs": {
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "principal_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "vocabulary_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "department_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_ref": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "action": {
+          "$ref": "#/$defs/Symbol"
+        },
+        "fields": {
+          "$ref": "#/$defs/Fields"
+        },
+        "identity_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "policy_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "resource_revision": {
+          "$ref": "#/$defs/Revision"
+        }
+      },
+      "required": [
+        "principal_id",
+        "vocabulary_revision",
+        "tenant_id",
+        "department_id",
+        "resource_ref",
+        "action",
+        "fields",
+        "identity_revision",
+        "policy_revision",
+        "resource_revision"
+      ],
+      "title": "ExactGrant",
+      "type": "object"
+    },
+    "SyntheticSnapshot": {
+      "$defs": {
+        "ActionDefinition": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "effect": {
+              "enum": [
+                "READ",
+                "MUTATE"
+              ],
+              "title": "Effect",
+              "type": "string"
+            },
+            "fields": {
+              "$ref": "#/$defs/Fields"
+            }
+          },
+          "required": [
+            "object_type",
+            "action",
+            "effect",
+            "fields"
+          ],
+          "title": "ActionDefinition",
+          "type": "object"
+        },
+        "ExactGrant": {
+          "additionalProperties": false,
+          "properties": {
+            "principal_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "vocabulary_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "tenant_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "department_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resource_ref": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "action": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "fields": {
+              "$ref": "#/$defs/Fields"
+            },
+            "identity_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "policy_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "resource_revision": {
+              "$ref": "#/$defs/Revision"
+            }
+          },
+          "required": [
+            "principal_id",
+            "vocabulary_revision",
+            "tenant_id",
+            "department_id",
+            "resource_ref",
+            "action",
+            "fields",
+            "identity_revision",
+            "policy_revision",
+            "resource_revision"
+          ],
+          "title": "ExactGrant",
+          "type": "object"
+        },
+        "Fields": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "array"
+        },
+        "IdentityContext": {
+          "additionalProperties": false,
+          "properties": {
+            "trace_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "tenant_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "principal_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "principal_kind": {
+              "enum": [
+                "USER",
+                "SERVICE"
+              ],
+              "title": "Principal Kind",
+              "type": "string"
+            },
+            "department_scope": {
+              "$ref": "#/$defs/Ids"
+            },
+            "verified_at": {
+              "$ref": "#/$defs/UtcTime"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/UtcTime"
+            },
+            "identity_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "policy_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "revoked": {
+              "title": "Revoked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "trace_id",
+            "tenant_id",
+            "principal_id",
+            "principal_kind",
+            "department_scope",
+            "verified_at",
+            "expires_at",
+            "identity_revision",
+            "policy_revision",
+            "revoked"
+          ],
+          "title": "IdentityContext",
+          "type": "object"
+        },
+        "Ids": {
+          "items": {
+            "$ref": "#/$defs/InternalId"
+          },
+          "type": "array"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "ResolvedResource": {
+          "additionalProperties": false,
+          "properties": {
+            "resource_ref": {
+              "$ref": "#/$defs/ResourceRef"
+            },
+            "owner_tenant_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "owner_department_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/InternalId"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resource_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "visible": {
+              "title": "Visible",
+              "type": "boolean"
+            },
+            "visible_fields": {
+              "items": {
+                "$ref": "#/$defs/Symbol"
+              },
+              "title": "Visible Fields",
+              "type": "array"
+            }
+          },
+          "required": [
+            "resource_ref",
+            "owner_tenant_id",
+            "owner_department_id",
+            "resource_revision",
+            "visible",
+            "visible_fields"
+          ],
+          "title": "ResolvedResource",
+          "type": "object"
+        },
+        "ResourceRef": {
+          "additionalProperties": false,
+          "properties": {
+            "object_type": {
+              "$ref": "#/$defs/Symbol"
+            },
+            "object_id": {
+              "$ref": "#/$defs/InternalId"
+            }
+          },
+          "required": [
+            "object_type",
+            "object_id"
+          ],
+          "title": "ResourceRef",
+          "type": "object"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        },
+        "UtcTime": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data_kind": {
+          "const": "SYNTHETIC",
+          "title": "Data Kind",
+          "type": "string"
+        },
+        "fixture_id": {
+          "maxLength": 128,
+          "minLength": 11,
+          "pattern": "^SYNTHETIC_[A-Za-z0-9_]+$",
+          "title": "Fixture Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityContext"
+        },
+        "current_identity_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "current_policy_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResolvedResource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vocabulary_revision": {
+          "$ref": "#/$defs/Revision"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ActionDefinition"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "grants": {
+          "items": {
+            "$ref": "#/$defs/ExactGrant"
+          },
+          "title": "Grants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "data_kind",
+        "fixture_id",
+        "identity",
+        "current_identity_revision",
+        "current_policy_revision",
+        "resource",
+        "vocabulary_revision",
+        "actions",
+        "grants"
+      ],
+      "title": "SyntheticSnapshot",
+      "type": "object"
+    },
+    "SecurityFailure": {
+      "$defs": {
+        "ErrorCode": {
+          "enum": [
+            "UNAUTHENTICATED",
+            "IDENTITY_INVALID",
+            "PERMISSION_DENIED",
+            "RESOURCE_NOT_VISIBLE",
+            "IDEMPOTENCY_CONFLICT",
+            "REVISION_CONFLICT",
+            "VALIDATION_FAILED",
+            "CAPABILITY_UNAVAILABLE",
+            "PRECONDITION_REQUIRED",
+            "RESOURCE_LIMIT_EXCEEDED",
+            "DEPENDENCY_UNAVAILABLE",
+            "AUDIT_UNAVAILABLE"
+          ],
+          "type": "string"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "retryable": {
+          "const": false,
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "trace_id"
+      ],
+      "title": "SecurityFailure",
+      "type": "object"
+    },
+    "AuthorizationDecision": {
+      "$defs": {
+        "ErrorCode": {
+          "enum": [
+            "UNAUTHENTICATED",
+            "IDENTITY_INVALID",
+            "PERMISSION_DENIED",
+            "RESOURCE_NOT_VISIBLE",
+            "IDEMPOTENCY_CONFLICT",
+            "REVISION_CONFLICT",
+            "VALIDATION_FAILED",
+            "CAPABILITY_UNAVAILABLE",
+            "PRECONDITION_REQUIRED",
+            "RESOURCE_LIMIT_EXCEEDED",
+            "DEPENDENCY_UNAVAILABLE",
+            "AUDIT_UNAVAILABLE"
+          ],
+          "type": "string"
+        },
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "SecurityFailure": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            "trace_id": {
+              "$ref": "#/$defs/InternalId"
+            },
+            "retryable": {
+              "const": false,
+              "default": false,
+              "title": "Retryable",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "code",
+            "trace_id"
+          ],
+          "title": "SecurityFailure",
+          "type": "object"
+        },
+        "Symbol": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "ALLOW",
+            "DENY",
+            "UNAVAILABLE"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "data_kind": {
+          "enum": [
+            "SYNTHETIC",
+            "NONE"
+          ],
+          "title": "Data Kind",
+          "type": "string"
+        },
+        "runtime_authorization": {
+          "const": false,
+          "default": false,
+          "title": "Runtime Authorization",
+          "type": "boolean"
+        },
+        "trace_id": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SecurityFailure"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "allowed_fields": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          },
+          "title": "Allowed Fields",
+          "type": "array"
+        },
+        "identity_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "policy_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resource_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "vocabulary_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "decision",
+        "data_kind",
+        "trace_id"
+      ],
+      "title": "AuthorizationDecision",
+      "type": "object"
+    },
+    "MutationPrecondition": {
+      "$defs": {
+        "InternalId": {
+          "format": "uuid4",
+          "type": "string"
+        },
+        "Revision": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "mutation": {
+          "enum": [
+            "CREATE",
+            "PATCH",
+            "REVOKE"
+          ],
+          "title": "Mutation",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/InternalId"
+        },
+        "create_ref": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Create Ref"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expected_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "mutation",
+        "idempotency_key"
+      ],
+      "title": "MutationPrecondition",
+      "type": "object"
+    }
+  }
+}

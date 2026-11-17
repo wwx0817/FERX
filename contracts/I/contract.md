@@ -1,9 +1,9 @@
-# 模块 I (语义体系与行业规范) - P1-M0 契约文档
+# 模块 I (语义体系与行业规范) - P1-M2 契约文档
 
 ## 1. 概览与设计定位
-模块 I (semantics) 负责电子制造数据翻译骨架 (`translate_term`)、行业规范标准映射定义只读查询 (`get_standard_mapping`)、字段命名语义合规校验 (`validate_semantic_compliance`) 以及受支持标准清单查询 (`list_supported_standards`) 的 M0 候选契约。
+模块 I (semantics) 负责电子制造数据翻译骨架 (`translate_term`)、行业规范标准映射定义只读查询 (`get_standard_mapping`)、字段命名语义合规校验 (`validate_semantic_compliance`) 以及受支持标准清单查询 (`list_supported_standards`) 的 M2 契约。
 
-- **阶段与状态**：本规范处于 P1 阶段、`0.1.0-proposed` 版本、`DRAFT` 状态。
+- **阶段与状态**：契约外壳保持基线 `milestone: "M1"`, `status: "DRAFT"`, `task_id: "P1-I-M1-01"` 以兼容既有全局注册检查器（`check_contracts.py`）；契约版本为 `0.3.0-m2` 并与模块 manifest 严格绑定。在 `m2_extension` 元数据中显式声明当前的 M2 扩展：`milestone: "M2"`, `task_id: "P1-I-M2-01"`, `owner_epoch: 2`，完整承载 M2 阶段引入的歧义治理与故障防御规约。
 - **责任边界**：
   - 需求 3 (电子制造数据翻译体系)：P1 仅提供字段语义与术语映射查询骨架，支持返回示例映射标记 (`is_example: true`) 与草案版本；未知术语返回明确空状态 (`NO_RECORD`)，绝不猜测或假冒权威；真实标准研究、模型训练及翻译引擎延期至 P2/P3。
   - 需求 4 (行业规范输出)：P1 仅提供行业标准映射定义与语义合规校验只读接口，明确标注为固定示例与草案版本，无专业准确性与法律认证声明；真实输出机制与行业验证延期至 P2/P3。
@@ -31,6 +31,7 @@
 6. **对象归属与权限检查**：私有术语属他企业返回 `RESOURCE_NOT_VISIBLE`；D 判 DENY 返回 `PERMISSION_DENIED`；D 判 UNAVAILABLE 返回 `DEPENDENCY_UNAVAILABLE(dependency="D")`。
 7. **业务执行与状态判别**：
    - `translate_term` 公共或本企业命中：`status="FOUND"`，`translation` 包含映射目标，且 `is_example=true`。
+   - `translate_term` 检测到歧义候选：`status="AMBIGUOUS"`，`translation` 包含 `is_ambiguous=true`、`candidates` 与 `pending_manual_review=true`，保留歧义不静默猜测。
    - `translate_term` 公共未命中：`status="NO_RECORD"`，`translation=null`（明确空状态，绝不伪造翻译）。
    - `translate_term` 跨企业访问私有术语：返回 `RESOURCE_NOT_VISIBLE`（隐蔽原则）。
    - `get_standard_mapping` 命中：`status="FOUND"`，`standard` 包含规范条目，且 `is_draft=true`。
@@ -48,7 +49,7 @@
 ### 3.1 术语语义翻译查询 (`translate_term`)
 - **用途**：查询电子制造领域字段与术语的语义映射目标（示例骨架，未知术语返回明确空状态）。
 - **输入**：`enterprise_id` (string)、`source_term` (string, 1-256字符)、`domain` (string, 枚举: `SMT` | `PCB` | `SEMICONDUCTOR` | `GENERAL_MANUFACTURING`)、`target_standard` (string, 1-64字符，未收录标准在公共查询返回 `NO_RECORD` 或报 `VALIDATION_FAILED`)。
-- **输出**：`status` (`FOUND` | `NO_RECORD`)、`translation` (`source_term`, `target_term`, `target_standard`, `standard_version`, `confidence_tag`, `is_example`: true；仅 `FOUND` 时非空，未命中时为 `null`)。
+- **输出**：`status` (`FOUND` | `NO_RECORD` | `AMBIGUOUS`)、`translation` (`source_term`, `target_term`, `target_standard`, `standard_version`, `confidence_tag`, `is_example`: true, `is_ambiguous`: boolean, `candidates`: list[string], `pending_manual_review`: boolean；`FOUND` 或 `AMBIGUOUS` 时非空，未命中时为 `null`)、顶层 `candidates` 列表、顶层 `pending_manual_review` 标记。
 - **权限**：动作 `i.term.translate`，由 D 登记并判定（`OPEN-I-02`）。
 
 ### 3.2 行业标准映射定义查询 (`get_standard_mapping`)

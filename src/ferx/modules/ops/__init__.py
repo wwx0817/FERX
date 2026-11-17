@@ -1,1 +1,1 @@
-"""F: ops. CONTRACT_ONLY until approved implementation."""
+"""F: ops. Offline signal service is present. Manifest stays CONTRACT_ONLY.\n"""

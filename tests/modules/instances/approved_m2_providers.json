@@ -1,0 +1,72 @@
+{
+ "COMMON_0004": {
+  "files": {
+   "migrations/versions/0004_l_publish_commit.py": "8a79313d457f71618e961ee6c3c27250a41183e3151405be3f392847194684d1"
+  },
+  "source": "3a6334f4e5fe9ab09ed94c246b670f8c395d22a7"
+ },
+ "COMMON_P1": {
+  "alternatives": {
+   "src/ferx/bootstrap/p1_runtime.py": [
+    "326e79d89d336b8b09000a74dc09148a76942322326885c9b98e96ba00756a34",
+    "e95353e1e20afa77cd609af86b6f3ae4aeda4389d2aafb9f39cef3111676b7fd"
+   ]
+  },
+  "alternatives_basis": "COMMON P1-COMMON-M2-03 (codex-dev/e4) source 85dfe055c69e386e9809f49e5a7c92587656c802: only FIXED_READONLY_FILES[L][service.py] and PROVIDER_SOURCES[L] changed to L f6cb621; COMMON P1-COMMON-M2-03 (dp1017-dev/e7) source 6fd4bd3010433fca4b7acbdd521b2e65d40fb3bb (p1_runtime.py e95353e1...76b7fd): additionally only M2_PROVIDER_SOURCES[G] and M2_FIXED_PROVIDER_FILES[G][configuration/dev.py] changed to G02 4ca5400c (dev.py dd3a13c6), L/D/C/F pins unchanged; maintenance joint candidate inputs (joint 12727492), not T04-approved; installed approved COMMON01 remains d064e30f (files above)",
+  "files": {
+   "src/ferx/bootstrap/p1_runtime.py": "2542cf6a55d4efaca88b603158934dfbd77632f55124afb406298b2aeb772682"
+  },
+  "source": "d064e30f77f7c3fd989f385ab922b58c0d0ce35e"
+ },
+ "D": {
+  "files": {
+   "src/ferx/modules/security/README.md": "745412a538ba5a1c30e2a02f08ebe6e7552350605d4bfc183a4b75cab5563400",
+   "src/ferx/modules/security/__init__.py": "c0d3fdc9b323e629f592cb899b06a8d5b38dd2f94c7d7882bf07ab05221fa6ad",
+   "src/ferx/modules/security/application.py": "0ed3be828d1da861ac8a655ed1a51d1d33391d656ac376d44823088d901ffc18",
+   "src/ferx/modules/security/consumer_ports.py": "c1e6de555c21f8e52fab0bb03fcde03ce0dce18b27fa82d1815e1769d218a7a1",
+   "src/ferx/modules/security/dev.py": "b01d9e47c3b08bda74bd299a4b1f10fc73219e870e965f1ac59a8260ee88b688",
+   "src/ferx/modules/security/identity.py": "aa1671d89910d827c6d277e50cc2fb9c248afc68b0cc29701b29a6a431f97f42",
+   "src/ferx/modules/security/identity_directory.py": "f7b0983fb35af6d786e55f345a00e48a31c16aabe21ac6a525b2df2ccfe047cc",
+   "src/ferx/modules/security/management.py": "253371806354be08f15ddfe10f999002bf7d4a41e14249d03ae6e712af894be4",
+   "src/ferx/modules/security/manifest.json": "dc87d9bd868f8d454d7352cc5dc35904c5d8605c9b7971909ce935abf873f124",
+   "src/ferx/modules/security/models.py": "a90fecdf745929ba8d4533fca98bf6527d9a3b06d411776d0d827e6d4a933a85",
+   "src/ferx/modules/security/policy.py": "14dc3e07788d4907389f474119b41b847ff1a038e882e5ced8ddaf39ebf6145e",
+   "src/ferx/modules/security/policy_source.py": "4420b3d42df9f5f1d25cb19c603f599bf80ef588666a8bdb4fa3f7d99e79c64b",
+   "src/ferx/modules/security/ports.py": "eb3171b83b0f3facd282a6ca7a16348a30a35971fef0db0ebf3b05daea342576",
+   "src/ferx/modules/security/postgres.py": "75274f9334b377c0b5f63edc4fdcf1b70c62925d5a5bfead7946cdc43f4eded3",
+   "src/ferx/modules/security/references.py": "6a7398661675bc6f451594b49b127124ffba74e771a101ca97876bcc497f835b",
+   "src/ferx/modules/security/repository.py": "f8f44cd20baca2a02c5c3ffe2b8b00110a9aed326fe16343b302dd80737f1d1d",
+   "src/ferx/modules/security/service.py": "5179b556219372b5d2654ed53ff00db948a3bf772c19fc5889c251cb99264055",
+   "src/ferx/modules/security/types.py": "1152383ae4f9ce120cd90dedae7c0623c523d6cc129fbc212ac198e61fd459cf"
+  },
+  "source": "95023c99b94441ef9853deb1d31663ef188ce423"
+ },
+ "G": {
+  "alternatives": {
+   "src/ferx/modules/configuration/dev.py": [
+    "dd3a13c6c33ca3fa523b9a67d39f8fbd66924286426a1e894eec9a70f98154bc"
+   ]
+  },
+  "alternatives_basis": "G P1-G-M2-02 (codex-dev/e4) source 4ca5400c9c724b9849a04c0d1019525644558a65: only configuration/dev.py changed (CALLER_PROFILES adds P1-L-M2-01 grok-bot/e6 with role/source binding); other 15 G product files byte-equal 31ae05a5; joint candidate input, not yet T04-approved",
+  "files": {
+   "src/ferx/modules/configuration/README.md": "94c441f60943a71837f5105de991de9d90b4d81987cfdffae731d172de46a592",
+   "src/ferx/modules/configuration/__init__.py": "5c4915f72ceb16e7dc83cd6e5d7c2650c229bcae811c7c41094087c7f2c14176",
+   "src/ferx/modules/configuration/application.py": "004e212260ab309c73e992902ae67a6582884cb3774936ea571bd0af832f520b",
+   "src/ferx/modules/configuration/consumer_catalog.py": "8c4b11d79e45bb5c73fe0443b57f0f6f4d4d97393b051d4dde4ff82786f42721",
+   "src/ferx/modules/configuration/consumer_ports.py": "710374aa35d2cf72f143ca1c19a55b2d0cf14e84a0c0cd20821e179f694f5621",
+   "src/ferx/modules/configuration/dev.py": "f5953a1e64445bb247a5ea6c9d2e930cdfd74131163e38c8330bab779bd0d3dd",
+   "src/ferx/modules/configuration/identity_adapter.py": "c68b7e4d6718250bc14b87a05437e472e76ba0d13453112636e47212996a117e",
+   "src/ferx/modules/configuration/manifest.json": "220a68c37abfc5464401a72c426d2b4a5bafa6af80c591ae8a50d4ec0bf02f62",
+   "src/ferx/modules/configuration/models.py": "eca1cb8c2dedbfb7280d51913cda8ea40dd8255c3718245c4a800bb324687d2e",
+   "src/ferx/modules/configuration/permission_adapter.py": "5d397bb75ef6077b99108beff19a8614bc7e237e1f4a64bb6914e1b26b3c0162",
+   "src/ferx/modules/configuration/ports.py": "f9ea19936ed09b52e4f1b067a525d281388319ff264361a18ddaee8d7ed32d20",
+   "src/ferx/modules/configuration/postgres.py": "c42a8e3ae8c26ce54ad0bdc23776d7bb701fb9d51ab1cbc046033082aa51a0aa",
+   "src/ferx/modules/configuration/requests.py": "898274faa257796cc13441cf31166d4016b25c37b878da76c9f759684dfe9836",
+   "src/ferx/modules/configuration/types.py": "efaa1bbf390f04d2731b2f0f5e6b65544771bde2322ce9d3fdc2b3ae5cbc6fa1",
+   "src/ferx/modules/configuration/validation.py": "f431bcff828ea9839590c12238652add4dd6e8d398d34050637227235524197c",
+   "src/ferx/modules/configuration/values_adapter.py": "0a6af3b1585933dd5695c57439fa5b9b4032e062577c8b85546032b7b7e93ec4"
+  },
+  "source": "31ae05a570a3abd826f5115f33ee56c8f42eb205"
+ },
+ "basis": "Approved current M2 provider bytes installed in base 3a6334f4: D source 95023c99 (GT-derived bindings from T04 actual main 50cd5c9f), G source 31ae05a5 (T04 full_module_git_bindings), COMMON source d064e30f (T04 full_module_git_bindings). 0004 migration: byte as installed in base 3a6334f4 (approved migration, unchanged)."
+}

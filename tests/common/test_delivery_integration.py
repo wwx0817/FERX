@@ -75,7 +75,9 @@ def make_delivery(tmp_path, monkeypatch, variant):
     if milestone == "M1":
         spec.update(
             m1_gate_ready=True,
-            requires_database=False,
+            requires_database=True,
+            database_scope="SYNTHETIC_METADATA_ONLY",
+            approved_migration_head="fixture_r1",
             required_behavior_cases=["success", "deny"],
             allowed_paths=spec["allowed_paths"]
             + ["src/ferx/modules/configuration", "tests/modules/configuration"],
@@ -185,6 +187,63 @@ def make_delivery(tmp_path, monkeypatch, variant):
         record["module_behavior_evidence"] = bound(
             control, "evidence", "module.json", proof
         )
+        # Synthetic metadata covers gate plumbing ONLY, never actual PG PASS.
+        admission = {
+            "task_id": task_id,
+            "owner_epoch": 2,
+            "base_commit": base,
+            "database": "ferx_business_fixture",
+            "runtime_role": "restricted_fixture",
+            "owner_role": "owner_fixture",
+            "superuser": False,
+            "bypassrls": False,
+            "owns_business_tables": False,
+            "can_set_owner": False,
+            "createdb": False,
+            "createrole": False,
+            "environment": "DEV",
+            "engine": "PostgreSQL17",
+        }
+        for kind in [
+            "tenant_switch_rls",
+            "foreign_database_denial",
+            "ddl_denial",
+            "owner_role_denial",
+        ]:
+            admission[kind] = bound(
+                control,
+                "evidence",
+                kind + ".json",
+                {
+                    **admission,
+                    "platform": "Linux",
+                    "exit_code": 0,
+                    "result": "PASS",
+                    "raw_logs": proof["raw_logs"],
+                },
+            )
+        spec["database_admission"] = bound(
+            control, "evidence", "database.json", admission
+        )
+        (control / "tasks/codex.json").write_text(json.dumps(task))
+        persistence = {
+            **proof,
+            "base_commit": base,
+            "database": admission["database"],
+            "runtime_role": admission["runtime_role"],
+            "engine": "PostgreSQL17",
+            "result": "PASS",
+            "data_kind": "SYNTHETIC_DEV_PG",
+            "alembic_heads": ["fixture_r1"],
+            "checks": dict.fromkeys(
+                ["restart_preserves_state", "pool_tenant_switch", "force_rls_denial"],
+                "PASS",
+            ),
+        }
+        record["persistence_evidence"] = bound(
+            control, "evidence", "persistence.json", persistence
+        )
+
     path = control / "seats/codex/output/T03.json"
     path.write_text(json.dumps(record))
     monkeypatch.setattr(gate, "ROOT", root)
@@ -538,6 +597,14 @@ def test_changed_m1_composite_tree_requires_integrated_behavior(tmp_path, monkey
         gate.main()
     assert git(root, "rev-parse", "HEAD") == target
     independent["integrated_module_behavior_evidence"] = reference
+    persistence = gate.read_bound_evidence(control, original["persistence_evidence"])
+    persistence["source_commit"] = evidence["integrated_source_commit"]
+    persistence_ref = bound(
+        control, "evidence", "integrated-persistence.json", persistence
+    )
+    reviewed["integrated_persistence_evidence"] = persistence_ref
+    accepted_t04.write_text(json.dumps(reviewed))
+    independent["integrated_persistence_evidence"] = persistence_ref
     independent_path.write_text(json.dumps(independent))
     gate.main()
     assert git(root, "rev-parse", "HEAD") == evidence["candidate_commit"]

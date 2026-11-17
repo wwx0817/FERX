@@ -1,0 +1,81 @@
+{
+  "archives": [
+    {
+      "file": "01-FERX-P1-main-20261117.zip",
+      "sha256": "e39c7b07fbccf659b719b95248560ef2381545e2bd5a4c17f10bbfc07948fcb1",
+      "size": 1956225,
+      "entries": 474,
+      "versions": {
+        "FERX工程": {
+          "commit": "6da8d72d41ae5f6eb632dfe6efe7a04b59f3e94e",
+          "branch": "main"
+        }
+      }
+    },
+    {
+      "file": "02-FERX-P2P3-当前作者源码-20261117.zip",
+      "sha256": "30f6dec616b8db8ac7bb42b63aae8962c6e0166ffc4386b3789e3402606e42ed",
+      "size": 18086387,
+      "entries": 1072,
+      "versions": {
+        "A-DP": {
+          "commit": "94fbd3684eaace2acd7f0d8455024ebe829c8e43",
+          "branch": "codex/p23-20261108-a-adapters"
+        },
+        "A-A8": {
+          "commit": "03fcb4ee3192446a38277967aaa545227bc53633",
+          "branch": "codex/p23-a-a8"
+        },
+        "A-AUTHORITY": {
+          "commit": "dab17cc7fbd02832d35b2046b74f01825832cc0e",
+          "branch": "codex/p23-a-authority"
+        },
+        "A-EXP": {
+          "commit": "03742597c8bc310d181a8a7ef0483a80b00d6d4a",
+          "branch": "codex/p23-a-expansion"
+        },
+        "A-NEXT": {
+          "commit": "dbf3bbf29ef127e32a1315591b3ca58755b5afef",
+          "branch": "codex/p23-next-a"
+        },
+        "B-Ant": {
+          "commit": "d42ae555dec1ccbec13522ecb7f5357174652fa0",
+          "branch": "codex/p23-20261108-b-scheduling"
+        },
+        "C-Ant": {
+          "commit": "01dedee98eae12992da42700c28e998b2f1a9753",
+          "branch": "codex/p23-20261116-c-expo-demo"
+        }
+      }
+    },
+    {
+      "file": "03-FERX-整线与展会当前源码-20261117.zip",
+      "sha256": "0acd083a12f55d70c0a57889c414f7f738cc0e0f7a3ed25cda87bea969e74ba3",
+      "size": 9747270,
+      "entries": 2093,
+      "versions": {
+        "I-Integrator": {
+          "commit": "449bc89f185f914bf3d5d520363f1be749ff618d",
+          "branch": "codex/p23-20261108-i-integration"
+        }
+      }
+    },
+    {
+      "file": "04-FERX-P1独立候选参考-20261117.zip",
+      "sha256": "83bb46f5eceb8c36e8558a7564166cbd748fec7f97832f54fa141fc2238f1896",
+      "size": 9799019,
+      "entries": 561,
+      "versions": {
+        "dp1017-common02": {
+          "commit": "f7beda4e9b8d17a3902d2003dbefe7dd5175b48d",
+          "branch": "codex/p1-m3-20261027/dp1017-common02"
+        },
+        "F05-r13-source-reference": {
+          "checkpoint": "20261117-r7-f05-e7-13",
+          "kind": "source-only"
+        }
+      }
+    }
+  ],
+  "excluded": []
+}

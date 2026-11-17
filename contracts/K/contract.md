@@ -1,14 +1,14 @@
-# 模块 K (异常分析、模型分派与责任协同) - P1-M0 契约文档
+# 模块 K (异常分析、模型分派与责任协同) - P1-M2 契约文档
 
 ## 1. 概览与设计定位
-模块 K (intelligence) 负责异常发现检测服务 (`detect_incidents`)、异常原因归因分析服务 (`analyze_incident`)、问题分派建议方案生成 (`dispatch_incident`)、问题单责任归属解析权威端口 (`get_incident_owner`) 以及企业异常宏观指标汇总服务 (`get_incident_summary`) 的 M0 候选契约。
+模块 K (intelligence) 负责异常发现检测服务 (`detect_incidents`)、异常原因归因分析服务 (`analyze_incident`)、问题分派建议方案生成 (`dispatch_incident`)、问题单责任归属解析权威端口 (`get_incident_owner`) 以及企业异常宏观指标汇总服务 (`get_incident_summary`) 的 M2 契约。
 
-- **阶段与状态**：本规范处于 P1 阶段、`0.1.0-proposed` 版本、`DRAFT` 状态。
+- **阶段与状态**：契约外壳保持基线 `milestone: "M1"`, `status: "DRAFT"`, `task_id: "P1-K-M1-01"` 以兼容既有全局注册检查器（`check_contracts.py`）；契约版本为 `0.3.0-m2` 并与模块 manifest 严格绑定。在 `m2_extension` 元数据中显式声明当前的 M2 扩展：`milestone: "M2"`, `task_id: "P1-K-M2-01"`, `owner_epoch: 2`，完整承载 M2 阶段引入的零幻觉归因与边界防御规约。
 - **责任边界**：
   - 需求 11 (异常发现)：P1 提供带 SYNTHETIC 标签的固定示例异常发现只读检测服务，返回结构化事件清单及依据引用；P2 建设生成数据场景；真实行业效果延期至 P3。
   - 需求 12 (问题分析模型)：P1 提供固定示例异常原因分析与依据归因查询服务，未知原因明确返回 `UNKNOWN`，严禁编造；P2 接入真实模型分析生成场景；行业正确性延期至 P3。
   - 需求 13 (问题分派)：P1 提供固定示例问题分派建议，明确标注需人工确认 (`requires_manual_confirmation: true`)，不具备自主跨部门指挥与自动流转效力；P2 选定分析链；P3 提供人员查看页面。
-- **运行边界**：本 M0 没有任何运行时实现。不连接外部大语言模型或在线推理集群；不建立物理数据库表或迁移脚本。所有操作当前调用结果均为 `CAPABILITY_UNAVAILABLE`。所有测试用例均为 `NOT_RUN`。
+- **运行边界**：本阶段为离线实现里程碑，遵循 `database_scope: NONE`，内存与合成适配器驱动，无物理数据库表或迁移脚本。详见 `docs/modules/K/M2-K-BOUNDARIES.md`。
 
 ## 2. 共享语义与执行判别
 

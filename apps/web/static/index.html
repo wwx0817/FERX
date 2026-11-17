@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FERX Industrial Intelligence Platform (Apple HIG Standard)</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- 动态岛风格提示框 (Dynamic Island Toast) -->
+  <div id="dynamic-island-toast" class="apple-toast">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--apple-green);">
+      <path d="M20 6L9 17l-5-5"/>
+    </svg>
+    <span id="toast-message">就绪</span>
+  </div>
+
+  <!-- 左侧毛玻璃侧边栏 (Apple Glass Sidebar) -->
+  <aside class="sidebar">
+    <div class="brand-header">
+      <div class="brand-glyph">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+          <polyline points="2 17 12 22 22 17"/>
+          <polyline points="2 12 12 17 22 12"/>
+        </svg>
+      </div>
+      <div class="brand-titles">
+        <h1>FERX 智造平台</h1>
+        <span>macOS Enterprise</span>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <a class="nav-item active" data-view="workbench">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>岗位协同工作台</span>
+      </a>
+      <a class="nav-item" data-view="approvals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>待办审批中心</span>
+        <span class="nav-badge-pill" id="nav-pending-badge">2</span>
+      </a>
+      <a class="nav-item" data-view="audit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>不可变审计流水</span>
+      </a>
+      <a class="nav-item" data-view="connectors">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        <span>工业总线与遥测</span>
+      </a>
+      <a class="nav-item" data-view="states">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+        <span>状态全景演示台</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-profile">
+      <div class="avatar-circle">ZW</div>
+      <div class="profile-meta">
+        <div class="p-name">张文华 (总工程师)</div>
+        <div class="p-role">ROLE_CHIEF_ENGINEER</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主舞台视口 -->
+  <main class="main-stage">
+    
+    <!-- 顶部毛玻璃导航条 -->
+    <header class="top-nav">
+      <div class="top-nav-left">
+        <h2 class="view-title-text" id="page-title">岗位协同工作台</h2>
+        <div class="tenant-pill">
+          <span>华东精密智造装备 (租户: tenant-precision-mfg-01)</span>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-family:var(--font-mono); font-size:11.5px; color:var(--apple-label-tertiary);">2026-11-07 11:45 Asia/Shanghai</span>
+        <button class="btn-apple btn-apple-secondary" onclick="openNewTaskDialog()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          发起排产仿真
+        </button>
+      </div>
+    </header>
+
+    <!-- 可视滚动区 -->
+    <div class="content-viewport">
+
+      <!-- 视图 1：岗位工作台 -->
+      <section class="viewport-section active" id="view-workbench">
+        <!-- Apple 指标卡片行 -->
+        <div class="hig-metrics-row">
+          <div class="hig-metric-card">
+            <div class="metric-header-row">
+              <span class="metric-caption">在制工单完成率</span>
+              <span class="metric-glyph-tag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+            </div>
+            <div class="metric-hero-val">69.0%</div>
+            <div class="metric-sub-note">98 / 142 批次已入库检验</div>
+          </div>
+
+          <div class="hig-metric-card">
+            <div class="metric-header-row">
+              <span class="metric-caption">车间综合 OEE</span>
+              <span class="metric-glyph-tag" style="color:var(--apple-green);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </span>
+            </div>
+            <div class="metric-hero-val" style="color:#7ee899;">87.4%</div>
+            <div class="metric-sub-note">21 / 24 台核心机床正常开动</div>
+          </div>
+
+          <div class="hig-metric-card">
+            <div class="metric-header-row">
+              <span class="metric-caption">待双签高危审批</span>
+              <span class="metric-glyph-tag" style="color:var(--apple-orange);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              </span>
+            </div>
+            <div class="metric-hero-val" style="color:#ffbc52;" id="metric-pending-count">2</div>
+            <div class="metric-sub-note">总工与质检总监会签池</div>
+          </div>
+
+          <div class="hig-metric-card">
+            <div class="metric-header-row">
+              <span class="metric-caption">Token 成本预算</span>
+              <span class="metric-glyph-tag" style="color:var(--apple-purple);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              </span>
+            </div>
+            <div class="metric-hero-val">28.5%</div>
+            <div class="metric-sub-note">已扣 ¥142.36 / 限额 ¥500.00</div>
+          </div>
+        </div>
+
+        <!-- 任务看板列表 -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3 style="font-family:var(--font-display); font-size:15px; font-weight:700;">活跃任务流程与状态时间线</h3>
+          <span style="font-size:12px; color:var(--apple-label-tertiary);">实时对齐 C 模块状态机与 D 模块租约锁</span>
+        </div>
+        <div id="task-list-container">
+          <!-- 动态渲染任务卡片 -->
+        </div>
+      </section>
+
+      <!-- 视图 2：待办审批中心 -->
+      <section class="viewport-section" id="view-approvals">
+        <div style="margin-bottom:20px;">
+          <h3 style="font-family:var(--font-display); font-size:17px; font-weight:700;">高危操作与工艺变更待办审批</h3>
+          <p style="font-size:13px; color:var(--apple-label-secondary); margin-top:4px;">
+            系统执行 L2/L3 级参数修改前，强制冻结出站意图，通过不可变数字签名生成单次消费凭据 (Single-Use Claim Proof)。
+          </p>
+        </div>
+        <div id="approval-list-container">
+          <!-- 动态渲染审批单 -->
+        </div>
+      </section>
+
+      <!-- 视图 3：不可变审计流水 -->
+      <section class="viewport-section" id="view-audit">
+        <div style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="font-family:var(--font-display); font-size:17px; font-weight:700;">不可变操作审计账本 (Immutable Audit Ledger)</h3>
+            <p style="font-size:13px; color:var(--apple-label-secondary); margin-top:4px;">
+              所有会签操作、快照状态与出站参数均生成 SHA-256 哈希防篡改链条，受 D 模块密码学验签保护。
+            </p>
+          </div>
+          <button class="btn-apple btn-apple-secondary" onclick="verifyAllAuditLogs()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            全量哈希一致性验签
+          </button>
+        </div>
+        <div class="apple-diff-card">
+          <table class="diff-grid-table">
+            <thead>
+              <tr>
+                <th>审计编号</th>
+                <th>时间戳 (UTC)</th>
+                <th>操作员与角色</th>
+                <th>动作</th>
+                <th>目标对象</th>
+                <th>参数 SHA-256 摘要</th>
+                <th>防伪验签</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <!-- 动态渲染审计行 -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 视图 4：工业总线与遥测 -->
+      <section class="viewport-section" id="view-connectors">
+        <div style="margin-bottom:20px;">
+          <h3 style="font-family:var(--font-display); font-size:17px; font-weight:700;">工业总线与外部协议连接器</h3>
+          <p style="font-size:13px; color:var(--apple-label-secondary); margin-top:4px;">
+            由 E 模块驱动的底层工业物理连接，当前受受控只读门禁约束，写操作必须出具有效 claim_proof。
+          </p>
+        </div>
+        <div id="connectors-container">
+          <!-- 动态渲染连接器 -->
+        </div>
+      </section>
+
+      <!-- 视图 5：状态全景演示台 (Apple HIG 5-State Showcase) -->
+      <section class="viewport-section" id="view-states">
+        <div style="margin-bottom:20px;">
+          <h3 style="font-family:var(--font-display); font-size:17px; font-weight:700;">界面状态完备性演示台 (5 Core States)</h3>
+          <p style="font-size:13px; color:var(--apple-label-secondary); margin-top:4px;">
+            严格遵循“不能只做成功页面”规范，点击下方分段控制器即刻切换五大核心状态的 Apple 级交互表现：
+          </p>
+        </div>
+
+        <!-- 苹果风分段控制器 (Segmented Control) -->
+        <div class="segmented-control">
+          <button class="segmented-btn active" onclick="switchStateDemo('NORMAL', this)">正常业务态 (Success)</button>
+          <button class="segmented-btn" onclick="switchStateDemo('LOADING', this)">骨架加载态 (Loading)</button>
+          <button class="segmented-btn" onclick="switchStateDemo('EMPTY', this)">空数据态 (Empty)</button>
+          <button class="segmented-btn" onclick="switchStateDemo('FORBIDDEN', this)">403 越权态 (Forbidden)</button>
+          <button class="segmented-btn" onclick="switchStateDemo('ERROR', this)">504 超时态 (Error)</button>
+          <button class="segmented-btn" onclick="switchStateDemo('PENDING', this)">待审批挂起 (Pending)</button>
+        </div>
+
+        <!-- 演示主画板 -->
+        <div class="apple-demo-canvas" id="demo-canvas-box">
+          <!-- 默认展示正常业务态 -->
+          <div style="font-size:42px; margin-bottom:4px;">✨</div>
+          <div style="font-family:var(--font-display); font-size:19px; font-weight:700;">正常业务数据渲染状态 (Happy Path)</div>
+          <div style="font-size:13.5px; color:var(--apple-label-secondary); max-width:460px; line-height:1.5;">
+            CNC 与焊接机台运转平稳，排产优化模型在 1850ms 内给出最优解，无任何越权或超时告警。
+          </div>
+          <button class="btn-apple btn-apple-primary" onclick="triggerToast('业务指令下达成功')">执行常规工单优化</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Apple 风格参数比对审批抽屉 (Slide Sheet) -->
+  <div class="drawer-backdrop" id="drawer-backdrop">
+    <div class="drawer-sheet">
+      <div class="drawer-sheet-header">
+        <div>
+          <h3 style="font-family:var(--font-display); font-size:16.5px; font-weight:700;" id="drawer-title">高危配方参数审批</h3>
+          <span style="font-size:12px; color:var(--apple-label-secondary);">目标设备: <strong id="drawer-target-device" style="color:var(--apple-label-primary);">WELDING_ROBOT_02</strong></span>
+        </div>
+        <button class="btn-apple btn-apple-secondary" onclick="closeApprovalDrawer()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-sheet-body">
+        <div style="background:rgba(255,159,10,0.12); border:1px solid rgba(255,159,10,0.3); border-radius:var(--radius-md); padding:14px 18px; font-size:12.5px; color:#ffcc80; line-height:1.5;">
+          ⚡ <strong>工艺合规警告</strong>：检测到焊接主电流调增 22.2%，送丝速度调增 37.8%。该参数变动将直接影响熔深与母材热影响区，必须出具总工数字签名。
+        </div>
+
+        <div>
+          <h4 style="font-size:13.5px; font-weight:600; margin-bottom:12px; color:var(--apple-label-secondary);">参数差异比对视图 (Diff Inspector)</h4>
+          <div class="apple-diff-card">
+            <table class="diff-grid-table">
+              <thead>
+                <tr>
+                  <th>工艺指标</th>
+                  <th>当前基准 (V1.4)</th>
+                  <th>新配方设定 (V2.0)</th>
+                </tr>
+              </thead>
+              <tbody id="drawer-diff-table-body">
+                <!-- 动态差异行 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--apple-border); border-radius:var(--radius-md); padding:16px; font-size:12.5px;">
+          <div style="font-weight:600; margin-bottom:8px;">双签状态与审计链跟踪</div>
+          <div style="color:var(--apple-label-secondary); line-height:1.7;">
+            • 质检总监 (赵敏): <span style="color:var(--apple-green); font-weight:600;">✓ 已签署 (2026-11-07 10:15 UTC)</span><br>
+            • 总工程师 (张文华): <span style="color:var(--apple-orange); font-weight:600;">待本人会签确认 (当前会话)</span>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:flex-start; gap:10px; font-size:12.5px; margin-top:6px;">
+          <input type="checkbox" id="drawer-agree-check" onchange="toggleSignButton()" style="width:17px; height:17px; margin-top:2px; accent-color:var(--apple-blue); cursor:pointer;">
+          <label for="drawer-agree-check" style="color:var(--apple-label-secondary); cursor:pointer; line-height:1.45;">
+            本人作为总工程师，已完整核对上述焊接工艺参数改动，确认符合 Model-B 工艺规程，无设备烧毁或批量缺陷风险，承担对应合规责任。
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-sheet-footer">
+        <button class="btn-apple btn-apple-secondary" onclick="closeApprovalDrawer()">取消</button>
+        <button class="btn-apple btn-apple-primary" id="btn-execute-sign" disabled onclick="executeApprovalSign()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          数字签署同意 (生成 Claim Proof)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 原生 <dialog> 人工接管控制台 (Native Modal Dialog compliant with Modern Web Guidance) -->
+  <dialog id="modal-takeover" class="apple-modal" aria-labelledby="takeover-dialog-title">
+    <div class="modal-header-row">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="color:var(--apple-red); font-size:18px;">⚠️</span>
+        <h3 class="modal-title" id="takeover-dialog-title">现场人工干预接管控制台</h3>
+      </div>
+      <button type="button" class="btn-apple btn-apple-secondary" onclick="document.getElementById('modal-takeover').close()">✕</button>
+    </div>
+    
+    <p style="font-size:13px; color:var(--apple-label-secondary); line-height:1.5;">
+      检测到工具调用连续 3 次返回零值，系统触发保护性安全挂起。请录入现场物理排查结论与修复附注，交回控制权：
+    </p>
+
+    <textarea id="takeover-input-text" class="apple-input-area" rows="3">现场已检查注塑机 4001 供油压力传感器线路，松动接线端子已紧固，压力表读数恢复为 14.8 MPa。</textarea>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" class="btn-apple btn-apple-secondary" onclick="document.getElementById('modal-takeover').close()">暂不处置</button>
+      <button type="button" class="btn-apple btn-apple-success" onclick="submitTakeoverFix()">
+        ✓ 确认修复并交回 AI
+      </button>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 发起新任务对话框 -->
+  <dialog id="modal-new-task" class="apple-modal" aria-labelledby="newtask-dialog-title">
+    <div class="modal-header-row">
+      <h3 class="modal-title" id="newtask-dialog-title">发起车间排产仿真任务</h3>
+      <button type="button" class="btn-apple btn-apple-secondary" onclick="document.getElementById('modal-new-task').close()">✕</button>
+    </div>
+    
+    <div style="display:flex; flex-direction:column; gap:12px; margin:16px 0;">
+      <label style="font-size:12px; color:var(--apple-label-tertiary);">仿真任务目标</label>
+      <input type="text" id="new-task-title-input" class="apple-input-area" style="margin:0;" value="CNC 车间夜班高优先级工单自适应插单仿真">
+      
+      <label style="font-size:12px; color:var(--apple-label-tertiary);">优化算法策略</label>
+      <select id="new-task-strategy-select" class="apple-input-area" style="margin:0;">
+        <option value="MIN_TARDINESS">最小化交期延误 (EDD 启发式 + 局部搜索)</option>
+        <option value="MIN_CHANGEOVER">换线时间最短化 (换模矩阵就近优先)</option>
+        <option value="BALANCED_LOAD">机床负荷平准化 (避免单机瓶颈)</option>
+      </select>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" class="btn-apple btn-apple-secondary" onclick="document.getElementById('modal-new-task').close()">取消</button>
+      <button type="button" class="btn-apple btn-apple-primary" onclick="submitNewTask()">
+        ⚡ 提交并启动规划
+      </button>
+    </div>
+  </dialog>
+
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

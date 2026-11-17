@@ -3,8 +3,11 @@
   "contract_version": "0.1.0-proposed",
   "status": "DRAFT",
   "phase": "P1",
-  "task_id": "P1-L-M0-01",
-  "owner_epoch": 1,
+  "milestone": "M1",
+  "task_id": "P1-L-M1-01",
+  "author_id": "antigravity-efl",
+  "owner_epoch": 4,
+  "base_commit": "9fff210d3d6403f05c34dfa02aad2ac7fc0acf12",
   "requirements": [
     52,
     67,

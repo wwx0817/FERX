@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.pdf binary
+
+# Preserve exact bytes of versioned source snapshots.
+source-snapshots/** -text

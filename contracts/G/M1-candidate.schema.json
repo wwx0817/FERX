@@ -1,0 +1,1012 @@
+{
+  "status": "PROPOSED_INTERNAL_WIP",
+  "runtime_authorization": false,
+  "schemas": {
+    "SchemaRequest": {
+      "$defs": {
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "VersionTag": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_.:+-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "$ref": "#/$defs/Name"
+        },
+        "schema_version": {
+          "$ref": "#/$defs/VersionTag"
+        },
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "module_id",
+        "config_key",
+        "schema_version",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "SchemaRequest",
+      "type": "object"
+    },
+    "ValidateRequest": {
+      "$defs": {
+        "Digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "Json": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "JsonValue": {},
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "ValuesRef": {
+          "additionalProperties": false,
+          "properties": {
+            "values_ref": {
+              "$ref": "#/$defs/Id"
+            },
+            "values_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "payload_digest": {
+              "$ref": "#/$defs/Digest"
+            }
+          },
+          "required": [
+            "values_ref",
+            "values_revision",
+            "payload_digest"
+          ],
+          "title": "ValuesRef",
+          "type": "object"
+        },
+        "VersionTag": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_.:+-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "$ref": "#/$defs/Name"
+        },
+        "schema_version": {
+          "$ref": "#/$defs/VersionTag"
+        },
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        },
+        "candidate": {
+          "$ref": "#/$defs/Json"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValuesRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "module_id",
+        "config_key",
+        "schema_version",
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "candidate"
+      ],
+      "title": "ValidateRequest",
+      "type": "object"
+    },
+    "StageRequest": {
+      "$defs": {
+        "BoundValidation": {
+          "additionalProperties": false,
+          "properties": {
+            "validation_scope": {
+              "const": "BOUND_L_SNAPSHOT",
+              "title": "Validation Scope",
+              "type": "string"
+            },
+            "tenant_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "module_id": {
+              "$ref": "#/$defs/ModuleId"
+            },
+            "config_key": {
+              "$ref": "#/$defs/Name"
+            },
+            "schema_version": {
+              "$ref": "#/$defs/VersionTag"
+            },
+            "contract_version": {
+              "$ref": "#/$defs/VersionTag"
+            },
+            "validator_version": {
+              "const": "g.schema.subset.v1-proposed",
+              "title": "Validator Version",
+              "type": "string"
+            },
+            "reference": {
+              "$ref": "#/$defs/ValuesRef"
+            },
+            "payload_digest": {
+              "$ref": "#/$defs/Digest"
+            },
+            "data_kind": {
+              "const": "SYNTHETIC",
+              "default": "SYNTHETIC",
+              "title": "Data Kind",
+              "type": "string"
+            },
+            "runtime_authorization": {
+              "const": false,
+              "default": false,
+              "title": "Runtime Authorization",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "validation_scope",
+            "tenant_id",
+            "module_id",
+            "config_key",
+            "schema_version",
+            "contract_version",
+            "validator_version",
+            "reference",
+            "payload_digest"
+          ],
+          "title": "BoundValidation",
+          "type": "object"
+        },
+        "Digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "ValuesRef": {
+          "additionalProperties": false,
+          "properties": {
+            "values_ref": {
+              "$ref": "#/$defs/Id"
+            },
+            "values_revision": {
+              "$ref": "#/$defs/Revision"
+            },
+            "payload_digest": {
+              "$ref": "#/$defs/Digest"
+            }
+          },
+          "required": [
+            "values_ref",
+            "values_revision",
+            "payload_digest"
+          ],
+          "title": "ValuesRef",
+          "type": "object"
+        },
+        "VersionTag": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_.:+-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "$ref": "#/$defs/Name"
+        },
+        "schema_version": {
+          "$ref": "#/$defs/VersionTag"
+        },
+        "validation_receipt": {
+          "$ref": "#/$defs/BoundValidation"
+        },
+        "mode": {
+          "enum": [
+            "CREATE_CONFIG",
+            "CREATE_VERSION"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "config_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reference": {
+          "$ref": "#/$defs/ValuesRef"
+        },
+        "expected_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/Id"
+        },
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "module_id",
+        "config_key",
+        "schema_version",
+        "validation_receipt",
+        "mode",
+        "reference",
+        "idempotency_key",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "StageRequest",
+      "type": "object"
+    },
+    "TransitionRequest": {
+      "$defs": {
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "$ref": "#/$defs/Name"
+        },
+        "config_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "version_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "expected_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/Id"
+        },
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "module_id",
+        "config_key",
+        "config_id",
+        "version_id",
+        "idempotency_key",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "TransitionRequest",
+      "type": "object"
+    },
+    "ReadRequest": {
+      "$defs": {
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        },
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "config_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "view": {
+          "enum": [
+            "EFFECTIVE",
+            "VERSION",
+            "REQUEST_OUTCOME"
+          ],
+          "title": "View",
+          "type": "string"
+        },
+        "version_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "request_operation": {
+          "anyOf": [
+            {
+              "enum": [
+                "stage_configuration",
+                "activate_configuration",
+                "rollback_configuration",
+                "set_module_state"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Operation"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "module_id",
+        "view"
+      ],
+      "title": "ReadRequest",
+      "type": "object"
+    },
+    "DescribeRequest": {
+      "$defs": {
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Modules": {
+          "items": {
+            "$ref": "#/$defs/ModuleId"
+          },
+          "type": "array"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "VersionTag": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_.:+-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        },
+        "registry_version": {
+          "$ref": "#/$defs/VersionTag"
+        },
+        "module_ids": {
+          "$ref": "#/$defs/Modules",
+          "default": []
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "registry_version"
+      ],
+      "title": "DescribeRequest",
+      "type": "object"
+    },
+    "ModuleRequest": {
+      "$defs": {
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        },
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "request_operation": {
+          "anyOf": [
+            {
+              "const": "set_module_state",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Operation"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "module_id"
+      ],
+      "title": "ModuleRequest",
+      "type": "object"
+    },
+    "StateRequest": {
+      "$defs": {
+        "Id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "VersionTag": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9_.:+-]*$",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "desired_state": {
+          "enum": [
+            "ENABLED",
+            "DISABLED"
+          ],
+          "title": "Desired State",
+          "type": "string"
+        },
+        "expected_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Revision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "idempotency_key": {
+          "$ref": "#/$defs/Id"
+        },
+        "manifest_version": {
+          "$ref": "#/$defs/VersionTag"
+        },
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "module_id",
+        "desired_state",
+        "idempotency_key",
+        "manifest_version",
+        "authentication_material",
+        "issuer_audience_policy_ref"
+      ],
+      "title": "StateRequest",
+      "type": "object"
+    },
+    "RuntimeRequest": {
+      "$defs": {
+        "Json": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "JsonValue": {},
+        "ModuleId": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L"
+          ],
+          "type": "string"
+        },
+        "Name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_.:-]*$",
+          "type": "string"
+        },
+        "Names": {
+          "items": {
+            "$ref": "#/$defs/Name"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "authentication_material": {
+          "format": "password",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "Authentication Material",
+          "type": "string",
+          "writeOnly": true
+        },
+        "issuer_audience_policy_ref": {
+          "$ref": "#/$defs/Name"
+        },
+        "scope_kind": {
+          "default": "TENANT",
+          "enum": [
+            "TENANT",
+            "PLATFORM"
+          ],
+          "title": "Scope Kind",
+          "type": "string"
+        },
+        "module_id": {
+          "$ref": "#/$defs/ModuleId"
+        },
+        "config_key": {
+          "$ref": "#/$defs/Name"
+        },
+        "requested_fields": {
+          "$ref": "#/$defs/Names"
+        },
+        "expected_versions": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/Json"
+              },
+              "maxProperties": 10,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Versions"
+        }
+      },
+      "required": [
+        "authentication_material",
+        "issuer_audience_policy_ref",
+        "module_id",
+        "config_key",
+        "requested_fields"
+      ],
+      "title": "RuntimeRequest",
+      "type": "object"
+    }
+  }
+}

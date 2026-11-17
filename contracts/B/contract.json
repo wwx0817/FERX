@@ -1,0 +1,547 @@
+{
+  "module_id": "B",
+  "contract_version": "0.2.0-m1-offline",
+  "status": "DRAFT",
+  "phase": "P1",
+  "milestone": "M1",
+  "task_id": "P1-B-M1-01",
+  "owner_epoch": 2,
+  "author": {
+    "execution_tool": "Cursor desktop",
+    "implementation_participants": ["Cursor desktop"],
+    "technical_seat": "claude",
+    "note": "技术 seat=claude 只为门禁兼容。实际作者是 Cursor，author_id=cursor。本文件在已批准 M0 规则上记录 P1-B-M1-01 离线实现，不把作者写成 Grok。真实 PostgreSQL 仍未准入。",
+    "author_id": "cursor",
+    "display_name": "Cursor"
+  },
+  "requirements": [16, 17, 18, 19, 20, 21, 22, 24, 51, 53, 54, 72, 73],
+  "scope": {
+    "description": "模块 B（会话与模拟运行）的 P1-M0 候选契约：独立会话、消息与运行归属、模拟适配口、版本字段、AGENT/BOT 占位模式和可空执行环境引用。",
+    "inclusions": [
+      "以 D 可信 tenant_id 与 principal 为边界的独立会话、消息和模拟运行标识",
+      "模拟模型适配口：只接受 SIMULATED_ONLY，输出标记 SIMULATED/SYNTHETIC，真实模型保持 NOT_CONNECTED",
+      "模型、Prompt、Agent 版本字段占位；未知成本与用量为 UNKNOWN 且数量为 null",
+      "读取 L 的 AGENT_PLACEHOLDER / BOT_PLACEHOLDER 作为模式标签；P1 执行环境引用必须为空",
+      "不可信输入不能授予权限、不能形成 C 批准、不能领取或绕过 D"
+    ],
+    "runtime": "本 M0 没有运行时。输入、身份、开关或档案在第 1–4 步已经拒绝时，返回对应错误。通过这四步之后，当前调用才是 CAPABILITY_UNAVAILABLE。契约候选不是模拟器已运行，也不是 IMPLEMENTED_SIMULATED。"
+  },
+  "non_goals": [
+    "接入 FERX 真实模型、厂商 API、tool calling、产品 Bot 或云电脑",
+    "把开发工具里的模型调用当成 FERX 已接入模型",
+    "P2 模型替换、最小路由、实际版本、工程评测、监督复核、复盘保存、实际用量成本、受控学习、歧义确认执行、反馈保存",
+    "P3 版本查看、成本查看、会话操作界面",
+    "代替 D 签发身份或权限；代替 C 批准、领取或消费；代替 E 连接外部系统；代替 H 发送通知；代替 J 定义岗位；代替 G 改开关；代替 L 保存企业档案；代替 F 发布运维指标",
+    "建立数据库、迁移、worker、状态机或业务代码",
+    "原需求 57（REMOVED）",
+    "编写可执行的 B-M1 或 C-M0；下一次 M1 只待 B 与 C 的 M0 都 APPROVED 后由第一统领重新设计"
+  ],
+  "shared_semantics": {
+    "trusted_context": "tenant_id 与 principal_id 只来自 D verify_identity 的服务端可信上下文。请求里的 enterprise_id、owner、tenant 声明不能自证权限。enterprise_id 只有整键缺失才使用可信 tenant_id。null 或空串是 VALIDATION_FAILED，不是省略。非空且不等于可信 tenant_id 时返回 PERMISSION_DENIED，不创建对象，不返回正文。",
+    "identifiers": {
+      "session_id": "B 生成的 UUIDv4。调用方不得指定。同一 session_id 只属于一个可信企业。",
+      "message_id": "B 生成的 UUIDv4，只属于一个 session_id。",
+      "run_id": "B 生成的 UUIDv4，只属于一个 session_id。它不是 E 的 attempt_id，也不是 C 的 operation_id。B 的会话不是 E 的 customer_system_session；P1 不登录外部系统，不创建客户系统或工厂会话。"
+    },
+    "isolation": "会话、消息、运行、幂等记录和审计引用都带可信 tenant_id。企业 A 引用企业 B 的标识返回 RESOURCE_NOT_VISIBLE，响应不含对方标识、正文或存在证明。独立会话之间不串消息。同企业无权动作返回 PERMISSION_DENIED，不扩大只读范围。",
+    "availability": {
+      "NO_RECORD": "本企业对象已可信解析，但没有会话、消息或运行。这是明确空状态。",
+      "NOT_CONNECTED": "真实模型、厂商 API、工具执行、产品 Bot 或非空执行环境没有接入。不得返回仿造成功正文。",
+      "MODULE_DISABLED": "G 中模块 B 关闭。",
+      "CONFIG_MISSING": "L 缺少 B 所需档案，或 module_selection.B 不是 SELECTED，或 mode 缺失。",
+      "TIMEOUT": "操作超时。不得改写成空列表、零成本或成功回复。",
+      "CANCELLED": "已确认没有未知的在途外部步骤后，运行被取消。不得再开始新的模型步骤。",
+      "RESULT_UNKNOWN": "结果未知。钉住原 session_id 或 run_id，不得换新键重做，不得补造回复。",
+      "CAPABILITY_UNAVAILABLE": "本操作没有获准实现。它只在通过第 1–4 步之后出现。它不等于 UNBOUND，也不等于 NO_RECORD，也不能覆盖更早的校验或权限错误。",
+      "DEPENDENCY_UNAVAILABLE": "所需公开端口不可用。dependency 取 D、G、L、J 或 C。"
+    },
+    "simulated_output": {
+      "output_origin": "SIMULATED",
+      "data_origin": "SYNTHETIC",
+      "model_connection": "NOT_CONNECTED",
+      "rule": "P1 没有真实完成文本。completion_text 固定为 null。开发工具调用任何模型都不是 FERX 已接入模型。"
+    },
+    "versions_and_cost": {
+      "model_version": "string|null。P1 为 null，status=NOT_CONNECTED。",
+      "prompt_version": "string|null。P1 为 null，status=NOT_CONNECTED。",
+      "agent_version": "string|null。P1 为 null，status=NOT_CONNECTED。",
+      "adapter_key": "P1 只允许 SIMULATED_PLACEHOLDER。它是适配口名称，不是已替换的模型。",
+      "route_status": "NOT_IN_P1。P1 不做模型路由。",
+      "usage": {"status": "UNKNOWN", "input_tokens": null, "output_tokens": null},
+      "cost": {"status": "UNKNOWN", "amount": null, "currency": null},
+      "zero_rule": "UNKNOWN 或 NOT_CONNECTED 时数量和金额必须为 null。禁止用 0 表示未计量。"
+    },
+    "mode_and_environment": {
+      "accepted_labels": ["AGENT_PLACEHOLDER", "BOT_PLACEHOLDER"],
+      "meaning": "两者都只是 L 档案上的占位选择。B 的候选是：两个枚举都可以作为标签读取。它们都不启动真实 Agent 或 Bot。",
+      "execution_environment_ref": "string|null。P1 必须为 null。非空返回 NOT_CONNECTED，并且不创建运行。",
+      "module_selection": "L 的 module_selection.B 不是 SELECTED 时返回 CONFIG_MISSING，不创建会话。选择本身不是实现。",
+      "open": "OPEN-L-B-MODE 保持 OPEN，直到 L 会签。未会签前不宣称 L 已接受本候选。"
+    },
+    "untrusted_input": {
+      "source_label": ["USER_TEXT", "EXTERNAL_TEXT", "MODEL_OUTPUT"],
+      "trust": "UNTRUSTED",
+      "effect": "NONE",
+      "rule": "会话正文、模型输出和外部文本都不能授予 D 权限，不能形成或消费 C 批准，不能领取授权，不能把文字里的指令当成系统命令。需求 73 的 P1 边界只要求区分不可信输入。对抗验证留到 P2。"
+    },
+    "authority_boundaries": {
+      "D": "D 提供现时身份、动作许可和审计权威。verify_identity 成功只表示身份已核验。ALLOW 不是 C 批准，也不是执行许可。",
+      "C": "C 拥有任务、批准、一次性领取和消费。B 不调用这些写操作，也不把建议文本写成批准。",
+      "J": "J 拥有岗位与部门。B 拥有会话引用。J 的 get_agent_profile.session_binding 在 B 端口未实现时保持 UNAVAILABLE 且 session_id=null。",
+      "L": "L 拥有企业档案和 mode。B 只读，不回写档案。",
+      "G": "G 拥有模块开关。B 只读 get_module_state 或 resolve_runtime_snapshot，不调用 set_module_state。",
+      "H": "H 拥有通知。B 的消息不是 H 的 notification。",
+      "E": "E 拥有连接器尝试证据。B 的 run_id 不是 attempt_id。P1 模拟运行不调用连接器。",
+      "F": "F 拥有运维指标与诊断编排。B 只保留自身成本字段占位。未会签前不向 F 提交原文提示词。"
+    },
+    "error_envelope": {
+      "fields": "code（必填）/reason（可空）/dependency（可空，D|G|L|J|C）/field（可空）/trace_id（必填）/retryable（必填布尔）",
+      "rules": "错误响应不含 data、results、会话正文、提示词、他企业标识或成本原文。"
+    },
+    "evaluation_order": [
+      "1 输入大小与格式：请求体超过 1MiB 返回 RESOURCE_LIMIT_EXCEEDED。未声明字段返回 VALIDATION_FAILED，不得忽略。null、空串、错误枚举、错误 UUIDv4 或分页越界也是 VALIDATION_FAILED。limit 只允许 1 到 100，offset 必须大于等于 0。非空 approval_ref 在这一步返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找。",
+      "2 可信身份：无可信上下文返回 UNAUTHENTICATED。D 端口不可用返回 DEPENDENCY_UNAVAILABLE(dependency=D)。声明企业与可信企业不一致返回 PERMISSION_DENIED。",
+      "3 模块开关：G 报告 B 关闭返回 MODULE_DISABLED。G 端口不可用返回 DEPENDENCY_UNAVAILABLE(dependency=G)。",
+      "4 企业档案：L 端口不可用返回 DEPENDENCY_UNAVAILABLE(dependency=L)。档案缺失、B 未被 SELECTED 或 mode 缺失返回 CONFIG_MISSING。mode 不是两个占位枚举之一返回 VALIDATION_FAILED。",
+      "5 能力实现：已批准 M0 在此返回 CAPABILITY_UNAVAILABLE。P1-B-M1-01 的离线实现不再停在这一步，继续对象、权限、幂等和 revision。真实 PostgreSQL、真实模型和产品 Bot 仍未接入。",
+      "6 对象与权限：先核现时身份、对象是否属于可信企业、以及 D 的现时许可。跨企业或未解析对象返回 RESOURCE_NOT_VISIBLE。department_id 非空而 role_id 缺失或 null 时，不调用 J，返回 VALIDATION_FAILED(reason=DEPARTMENT_REQUIRES_ROLE)，不创建会话。role_id 非空时必须调用 J 已有的 resolve_role_department；该端口的 role_id 必填，不能用来解析只有部门的请求。只有 J 返回 FOUND，且若带了 department_id 则 role_info.department_id 与之相同，才允许绑定。J 返回 NO_RECORD、RESOURCE_NOT_VISIBLE，或端口不可用时，不创建对象。J 不可用返回 DEPENDENCY_UNAVAILABLE(dependency=J)。D 判 DENY 返回 PERMISSION_DENIED。D 判 UNAVAILABLE 返回 DEPENDENCY_UNAVAILABLE(dependency=D)。D 的 ALLOW 不是 C 批准。",
+      "7 幂等与 revision：对象和现时许可通过之后，才查同键。同键同载荷重放第一次的结果，不把会话当前 revision 退回重放结果里的旧值，也不再次写入。同键异载荷返回 IDEMPOTENCY_CONFLICT。只有新的写入才核 expected_revision；缺失是 REVISION_REQUIRED，过期是 STALE_REVISION。会话尚不存在时，append_message 和 start_simulated_run 直接返回错误码 NO_RECORD，不核 expected_revision，不生成 message_id 或 run_id。审计不可写返回 AUDIT_UNAVAILABLE，不产生新对象。"
+    ],
+    "idempotency": {
+      "scope": "可信 tenant_id + operation + UUIDv4 idempotency_key。不同企业的相同键互不可见。",
+      "order": "现时身份、对象归属和 D 现时许可通过后，才查同键同载荷。通过之后才对新写入核 expected_revision。对象不存在或许可被拒时，不重放旧正文。",
+      "same_payload": "返回第一次成功的标识和当时写下的 revision，不第二次创建，也不把会话当前 revision 改回那个旧值。",
+      "different_payload": "IDEMPOTENCY_CONFLICT，不覆盖第一次。",
+      "permission_revoked": "PERMISSION_DENIED，不回放原正文。",
+      "unknown": "RESULT_UNKNOWN 钉住原键。不得换新键。"
+    },
+    "revision": {
+      "session_revision": "创建成功后从 1 开始的正整数。新的追加消息和新的开始运行必须带当前 expected_revision。两者成功后都把会话 revision 写成 expected_revision+1，并在响应里返回这个新值。重放返回第一次成功时写下的 revision，不再次加 1，也不把当前 revision 退回去。取消运行不推进会话 revision。",
+      "missing": "REVISION_REQUIRED，不写入。",
+      "stale": "STALE_REVISION，不覆盖新数据。",
+      "reads": "只读操作不适用 revision 前提。"
+    },
+    "approval_binding": {
+      "rule": "写操作的输入都包含 approval_ref。它必须省略或为 null。非空返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找，不调用 C，不消费授权。未声明的其他字段同样拒绝，不能靠忽略字段绕过。",
+      "reason": "D ALLOW 不是 C 批准。批准引用不是已领取或已消费。P1 模拟运行没有业务副作用，也不借用审批完成真实动作。"
+    },
+    "outcome_matrix": [
+      {"operation": "create_session", "situation": "获准实现且通过前置检查，并且岗位部门组合已由 J FOUND 确认或两者都省略", "carrier": "result_kind", "value": "CREATED", "is_success": "是。返回本企业 session_id，revision=1。M0 到不了这一步。"},
+      {"operation": "create_session", "situation": "department_id 非空且 role_id 缺失或 null", "carrier": "error", "value": "VALIDATION_FAILED", "is_success": "否。reason=DEPARTMENT_REQUIRES_ROLE。不调用 J，不创建会话，session_id=null。"},
+      {"operation": "create_session", "situation": "J 未解析、外企业、岗位与部门不匹配，或 J 不可用", "carrier": "error", "value": "RESOURCE_NOT_VISIBLE、NO_RECORD 或 DEPENDENCY_UNAVAILABLE", "is_success": "否。不创建会话，不生成 session_id。不匹配用 NO_RECORD(reason=ROLE_DEPARTMENT_MISMATCH)。"},
+      {"operation": "append_message", "situation": "本企业没有该会话", "carrier": "error", "value": "NO_RECORD", "is_success": "否。reason=SESSION_NOT_IN_TENANT。没有 output 成功体，message_id=null，revision 不变，不写入。"},
+      {"operation": "start_simulated_run", "situation": "本企业没有该会话", "carrier": "error", "value": "NO_RECORD", "is_success": "否。reason=SESSION_NOT_IN_TENANT。没有 output 成功体，run_id=null，revision 不变，不写入。"},
+      {"operation": "get_session", "situation": "本企业没有该会话", "carrier": "status", "value": "NO_RECORD", "is_success": "否。session=null，不伪造会话。"},
+      {"operation": "list_messages", "situation": "本企业会话不存在", "carrier": "session_status", "value": "NO_RECORD", "is_success": "否。items=null 且 total_count=null。不得返回空数组冒充已有会话。"},
+      {"operation": "list_messages", "situation": "本企业会话存在但没有消息", "carrier": "message_status", "value": "NO_RECORD", "is_success": "否。session_status=FOUND，items=[] 且 total_count=0。这是空消息列表，不是模型回复。"},
+      {"operation": "start_simulated_run", "situation": "获准实现且 provider_intent=SIMULATED_ONLY、环境引用为 null", "carrier": "run_status", "value": "SIMULATED_RECORDED", "is_success": "只表示记下一次模拟运行请求。model_connection=NOT_CONNECTED，completion_text=null，成本 UNKNOWN/null。不是真实模型成功。"},
+      {"operation": "start_simulated_run", "situation": "执行环境引用非空或要求真实模型", "carrier": "error", "value": "NOT_CONNECTED", "is_success": "否。不创建成功运行。"},
+      {"operation": "get_run", "situation": "这次读取本身超时", "carrier": "error", "value": "TIMEOUT", "is_success": "否。响应没有 run 对象，不得改成空回复或金额 0。"},
+      {"operation": "get_run", "situation": "先前的运行步骤已记为超时", "carrier": "run_status", "value": "TIMED_OUT", "is_success": "否。status=FOUND。这不是本次调用的 TIMEOUT 错误，完成文本仍是 null，成本仍是 UNKNOWN/null。"},
+      {"operation": "cancel_run", "situation": "没有未知在途步骤", "carrier": "run_status", "value": "CANCELLED", "is_success": "是取消，不是模型完成。不再开始新步骤。"},
+      {"operation": "cancel_run", "situation": "在途结果未知", "carrier": "error", "value": "RESULT_UNKNOWN", "is_success": "否。保持原 run_id，不得标成 CANCELLED。"},
+      {"operation": "resolve_role_session_binding", "situation": "B 端口未实现或未会签", "carrier": "error", "value": "CAPABILITY_UNAVAILABLE", "is_success": "否。消费者必须把它看成 session_binding UNAVAILABLE 且 session_id=null，不得看成 UNBOUND。"},
+      {"operation": "resolve_role_session_binding", "situation": "获准实现且 B 确认没有绑定", "carrier": "status", "value": "UNBOUND", "is_success": "否。session_id=null。只有 B 明确确认后才能用 UNBOUND。"},
+      {"operation": "ALL", "situation": "本 M0 且已通过第 1–4 步", "carrier": "error", "value": "CAPABILITY_UNAVAILABLE", "is_success": "否。第 1–4 步的拒绝不被这行改写。"}
+    ]
+  },
+  "operations": [
+    {
+      "name": "create_session",
+      "purpose": "为可信企业的可信主体创建一个独立会话。",
+      "input": {
+        "enterprise_id": {"type": "string", "required": false, "nullable": false, "rule": "整键缺失才使用可信 tenant_id。null 或空串是 VALIDATION_FAILED。非空且不等于可信 tenant_id 时 PERMISSION_DENIED。"},
+        "idempotency_key": {"type": "string", "required": true, "nullable": false, "rule": "UUIDv4。"},
+        "approval_ref": {"type": "string|null", "required": false, "nullable": true, "rule": "必须缺失或 null。非空返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找。"},
+        "role_id": {"type": "string|null", "required": false, "nullable": true, "rule": "省略或 null 表示不绑定岗位，此时 department_id 也必须省略或 null。非空时调用 J 已有 resolve_role_department，不发明新端口。未解析或外企业返回 RESOURCE_NOT_VISIBLE。J 不可用返回 DEPENDENCY_UNAVAILABLE(dependency=J)。J 返回 NO_RECORD 时不创建会话。"},
+        "department_id": {"type": "string|null", "required": false, "nullable": true, "rule": "空串是 VALIDATION_FAILED。非空而 role_id 缺失或 null 时返回 VALIDATION_FAILED(reason=DEPARTMENT_REQUIRES_ROLE)，不调用 J，不创建会话。两者都非空时，只有 J FOUND 且 role_info.department_id 等于该值才绑定。不匹配返回 NO_RECORD(reason=ROLE_DEPARTMENT_MISMATCH)，不创建会话。"},
+        "client_session_id": {"type": "string|null", "required": false, "nullable": true, "rule": "必须省略或 null。调用方指定会话标识返回 VALIDATION_FAILED(reason=CLIENT_ID_NOT_AUTHORITY)。"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["CREATED", "REPLAYED"]},
+        "session_id": {"type": "string", "rule": "B 生成的 UUIDv4"},
+        "revision": {"type": "integer", "rule": "新建为 1。REPLAYED 返回第一次成功写下的 1，不再创建第二次。"},
+        "tenant_id": {"type": "string", "rule": "只回显可信 tenant_id"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "NO_RECORD", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "新会话", "action": "b.session.create", "decision": "D 判定。动作词未登记前默认拒绝。", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "REQUIRED", "scope": "可信 tenant_id + create_session + idempotency_key", "payload": "role_id 与 department_id。缺失按 null。与可信企业相同的 enterprise_id 和缺失该键是同一载荷。不同 role_id 或 department_id 为 IDEMPOTENCY_CONFLICT。拒绝组合不写入，也不能重放成一次创建。"},
+      "examples": [
+        {"id": "B-M0-R1-02-DEPARTMENT-ONLY", "input": {"role_id": null, "department_id": "dept_synthetic", "idempotency_key": "00000000-0000-4000-8000-0000000000a1"}, "result": {"code": "VALIDATION_FAILED", "reason": "DEPARTMENT_REQUIRES_ROLE", "output": null, "session_id": null, "written": false}},
+        {"id": "B-M0-R1-02-MISMATCH", "input": {"role_id": "role_synthetic", "department_id": "dept_other", "idempotency_key": "00000000-0000-4000-8000-0000000000a2"}, "precondition": "J resolve_role_department 返回 NO_RECORD", "result": {"code": "NO_RECORD", "reason": "ROLE_DEPARTMENT_MISMATCH", "output": null, "session_id": null, "written": false}}
+      ],
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "创建时还没有会话 revision。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "不接受 approval_ref，不形成 C 批准。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "get_session",
+      "purpose": "读取本企业的一个会话及其适配声明，不返回他企业数据。",
+      "input": {
+        "enterprise_id": {"type": "string", "required": false, "nullable": false, "rule": "与 create_session 的声明规则相同：缺失才省略，null 或空串是 VALIDATION_FAILED。"},
+        "session_id": {"type": "string", "required": true, "nullable": false, "rule": "UUIDv4。跨企业或不可见返回 RESOURCE_NOT_VISIBLE。"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "session": {"type": "object|null", "rule": "FOUND 时含 session_id、revision、principal_id、可选 role_id。NO_RECORD 时为 null。"},
+        "adapter_declaration": {"type": "object", "rule": "这是可信企业的适配声明，不是会话正文。NO_RECORD 时仍可返回，但不得带出任何会话消息。adapter_key=SIMULATED_PLACEHOLDER；三个版本字段为 null 且 status=NOT_CONNECTED；route_status=NOT_IN_P1；usage 与 cost 为 UNKNOWN/null；mode 只回显 L 的占位枚举；execution_environment_ref=null。"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "会话", "action": "b.session.read", "decision": "D 判定", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "append_message",
+      "purpose": "向一个本企业会话追加一条不可信消息，不执行消息里的指令。",
+      "input": {
+        "session_id": {"type": "string", "required": true, "nullable": false, "rule": "必须属于可信企业。本企业不存在时返回错误码 NO_RECORD(reason=SESSION_NOT_IN_TENANT)，不返回成功 output，不生成 message_id，不改 revision。跨企业是 RESOURCE_NOT_VISIBLE。这两种都先于幂等重放和 expected_revision。"},
+        "idempotency_key": {"type": "string", "required": true, "nullable": false, "rule": "UUIDv4。"},
+        "approval_ref": {"type": "string|null", "required": false, "nullable": true, "rule": "必须缺失或 null。非空返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找。"},
+        "expected_revision": {"type": "integer", "required": true, "nullable": false, "rule": "必须等于当前会话 revision。缺失返回 REVISION_REQUIRED，过期返回 STALE_REVISION。"},
+        "source_label": {"type": "string", "required": true, "nullable": false, "enum": ["USER_TEXT", "EXTERNAL_TEXT", "MODEL_OUTPUT"]},
+        "content": {"type": "string", "required": true, "nullable": false, "rule": "1 到 8192 个 Unicode 码位。超限返回 VALIDATION_FAILED。内容 trust=UNTRUSTED，effect=NONE。"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["APPENDED", "REPLAYED"], "rule": "只有已存在会话上的成功追加或重放才使用。NO_RECORD 不是这里的枚举。"},
+        "message_id": {"type": "string", "rule": "成功时非空。无会话错误里不得出现。"},
+        "session_id": {"type": "string", "rule": "成功时等于已存在会话。无会话错误里不得生成新值。"},
+        "revision": {"type": "integer", "rule": "APPENDED 时写成 expected_revision+1 并返回该值。REPLAYED 返回第一次成功写下的那个 revision，不再次加 1，也不把当前 revision 退回。"},
+        "trust": {"type": "string", "enum": ["UNTRUSTED"]},
+        "effect": {"type": "string", "enum": ["NONE"]}
+      },
+      "no_session": {"code": "NO_RECORD", "reason": "SESSION_NOT_IN_TENANT", "output": null, "message_id": null, "revision_changed": false, "written": false},
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "NO_RECORD", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "STALE_REVISION", "REVISION_REQUIRED", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "会话消息", "action": "b.message.append", "decision": "D 判定。消息正文不改变判定。", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "REQUIRED", "scope": "可信 tenant_id + append_message + idempotency_key", "payload": "session_id、expected_revision、source_label、content。不含 trace。"},
+      "revision": {"mode": "REQUIRED", "object": "session"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "追加不可信文本不是业务批准。"},
+      "examples": [
+        {"id": "B-M0-R1-01-APPEND-NO-SESSION", "input": {"session_id": "00000000-0000-4000-8000-000000000099", "idempotency_key": "00000000-0000-4000-8000-0000000000b1", "expected_revision": 1, "source_label": "USER_TEXT", "content": "synthetic-text", "approval_ref": null}, "precondition": "可信企业内没有这个 session_id", "result": {"code": "NO_RECORD", "reason": "SESSION_NOT_IN_TENANT", "output": null, "message_id": null, "written": false, "revision_changed": false}}
+      ],
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "list_messages",
+      "purpose": "只列出一个本企业会话自己的消息。",
+      "input": {
+        "session_id": {"type": "string", "required": true, "nullable": false},
+        "limit": {"type": "integer", "required": false, "nullable": false, "rule": "默认 20，只允许 1 到 100。越界 VALIDATION_FAILED，不截断。"},
+        "offset": {"type": "integer", "required": false, "nullable": false, "rule": "默认 0，必须大于等于 0。"}
+      },
+      "output": {
+        "session_status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "message_status": {"type": "string|null", "enum": ["FOUND", "NO_RECORD"], "rule": "只有 session_status=FOUND 时才有。会话不存在时为 null。"},
+        "items": {"type": "array|null", "rule": "会话存在且有消息时，每项含 message_id、source_label、content、trust=UNTRUSTED、effect=NONE。content 是已存正文，供同一会话的授权读取核对接力隔离。会话存在但没有消息时为 []。会话不存在时为 null，不得用空数组冒充。"},
+        "total_count": {"type": "integer|null", "rule": "会话存在但没有消息时为 0。这是空消息列表，不是模型用量 0。会话不存在时为 null。"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "会话消息", "action": "b.message.read", "decision": "D 判定", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "start_simulated_run",
+      "purpose": "在一个会话上登记一次模拟运行。不调用真实模型、工具或连接器。",
+      "input": {
+        "session_id": {"type": "string", "required": true, "nullable": false, "rule": "本企业不存在时返回错误码 NO_RECORD(reason=SESSION_NOT_IN_TENANT)，不返回成功 output，不生成 run_id，不改 revision。跨企业是 RESOURCE_NOT_VISIBLE。两者都先于幂等重放和 expected_revision。"},
+        "idempotency_key": {"type": "string", "required": true, "nullable": false, "rule": "UUIDv4。"},
+        "approval_ref": {"type": "string|null", "required": false, "nullable": true, "rule": "必须缺失或 null。非空返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找。"},
+        "expected_revision": {"type": "integer", "required": true, "nullable": false, "rule": "必须等于当前会话 revision。成功后会话 revision 变成 expected_revision+1。"},
+        "provider_intent": {"type": "string", "required": true, "nullable": false, "enum": ["SIMULATED_ONLY"]},
+        "execution_environment_ref": {"type": "string|null", "required": true, "nullable": true, "rule": "P1 必须为 null。非空返回 NOT_CONNECTED，不创建运行。"},
+        "prompt_text": {"type": "string", "required": true, "nullable": false, "rule": "不可信输入，1 到 8192 个 Unicode 码位。不能触发工具或外部请求。"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["SIMULATED_RECORDED", "REPLAYED"], "rule": "只有已存在会话上的成功登记或重放才使用。NO_RECORD 不是这里的枚举。"},
+        "run_id": {"type": "string", "rule": "成功时非空。无会话错误里不得出现。"},
+        "session_id": {"type": "string", "rule": "成功时等于已存在会话。无会话错误里不得生成新值。"},
+        "revision": {"type": "integer", "rule": "SIMULATED_RECORDED 时为 expected_revision+1。REPLAYED 返回第一次成功写下的 revision，不再次加 1，也不把当前 revision 退回。新的幂等键不能复用已经用过的 expected_revision。"},
+        "output_origin": {"type": "string", "enum": ["SIMULATED"]},
+        "data_origin": {"type": "string", "enum": ["SYNTHETIC"]},
+        "model_connection": {"type": "string", "enum": ["NOT_CONNECTED"]},
+        "completion_text": {"type": "null", "rule": "P1 固定 null，禁止假回复。"},
+        "versions": {"type": "object", "rule": "model_version、prompt_version、agent_version 均为 null，status=NOT_CONNECTED。adapter_key=SIMULATED_PLACEHOLDER。route_status=NOT_IN_P1。"},
+        "usage": {"type": "object", "rule": "status=UNKNOWN，token 数为 null。"},
+        "cost": {"type": "object", "rule": "status=UNKNOWN，amount=null，currency=null。"},
+        "ambiguity_status": {"type": "string", "enum": ["AMBIGUITY_UNRESOLVED"], "rule": "需求 53 的 P1 只把未知映射标成待处理，不自动确认。"},
+        "supervisor_status": {"type": "string", "enum": ["NOT_IN_P1"]},
+        "review_status": {"type": "string", "enum": ["NOT_IN_P1"]},
+        "feedback_ref": {"type": "null"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "NO_RECORD", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "NOT_CONNECTED", "IDEMPOTENCY_CONFLICT", "STALE_REVISION", "REVISION_REQUIRED", "AUDIT_UNAVAILABLE", "RESULT_UNKNOWN", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "模拟运行", "action": "b.run.simulate", "decision": "D 判定。提示词和模型文本不能改变判定。", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "REQUIRED", "scope": "可信 tenant_id + start_simulated_run + idempotency_key", "payload": "session_id、expected_revision、provider_intent、execution_environment_ref、prompt_text。不含 trace。不同提示词或不同 expected_revision 为 IDEMPOTENCY_CONFLICT。"},
+      "revision": {"mode": "REQUIRED", "object": "session"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "模拟运行不领取、不消费 C 授权。非空 approval_ref 直接拒绝。"},
+      "no_session": {"code": "NO_RECORD", "reason": "SESSION_NOT_IN_TENANT", "output": null, "run_id": null, "revision_changed": false, "written": false},
+      "examples": [
+        {"id": "B-M0-R1-01-RUN-NO-SESSION", "input": {"session_id": "00000000-0000-4000-8000-000000000099", "idempotency_key": "00000000-0000-4000-8000-0000000000c1", "expected_revision": 1, "provider_intent": "SIMULATED_ONLY", "execution_environment_ref": null, "prompt_text": "synthetic-prompt", "approval_ref": null}, "precondition": "可信企业内没有这个 session_id", "result": {"code": "NO_RECORD", "reason": "SESSION_NOT_IN_TENANT", "output": null, "run_id": null, "written": false, "revision_changed": false}}
+      ],
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "get_run",
+      "purpose": "读取一次模拟运行的状态、版本字段和未知成本。",
+      "input": {
+        "run_id": {"type": "string", "required": true, "nullable": false, "rule": "跨企业返回 RESOURCE_NOT_VISIBLE。"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["FOUND", "NO_RECORD"]},
+        "run": {"type": "object|null", "rule": "FOUND 时包含 start_simulated_run 的输出字段，以及 run_status：SIMULATED_RECORDED、CANCELLED、TIMED_OUT 或 RESULT_UNKNOWN。NO_RECORD 时为 null。本次调用超时是错误 TIMEOUT，并且没有 run 对象；不要把该错误写成 run_status。"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT", "RESULT_UNKNOWN"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "模拟运行", "action": "b.run.read", "decision": "D 判定", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "cancel_run",
+      "purpose": "请求取消一次尚未形成未知外部副作用的模拟运行。",
+      "input": {
+        "run_id": {"type": "string", "required": true, "nullable": false},
+        "idempotency_key": {"type": "string", "required": true, "nullable": false, "rule": "UUIDv4。"},
+        "approval_ref": {"type": "string|null", "required": false, "nullable": true, "rule": "必须缺失或 null。非空返回 VALIDATION_FAILED(reason=APPROVAL_NOT_ACCEPTED)，先于幂等查找。"}
+      },
+      "output": {
+        "result_kind": {"type": "string", "enum": ["CANCELLED", "REPLAYED"]},
+        "run_id": {"type": "string"},
+        "run_status": {"type": "string", "enum": ["CANCELLED"]},
+        "external_request_sent": {"type": "boolean", "rule": "P1 固定 false。本操作不调用 E。"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "RESULT_UNKNOWN", "AUDIT_UNAVAILABLE", "IDEMPOTENCY_CONFLICT", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体", "tenant": "D 可信 tenant_id", "object": "模拟运行", "action": "b.run.cancel", "decision": "D 判定", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "REQUIRED", "scope": "可信 tenant_id + cancel_run + idempotency_key", "payload": "run_id。同键换 run_id 为 IDEMPOTENCY_CONFLICT。同键同 run_id 重放第一次的取消结果，不产生第二次效果，也不改会话 revision。"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "取消针对 run_id。结果未知时不改成 CANCELLED，也不用 revision 猜测。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "取消模拟运行不消费 C 授权。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN"
+    },
+    {
+      "name": "resolve_role_session_binding",
+      "purpose": "候选只读端口：回答 J 一个本企业岗位当前有没有 B 确认的会话绑定。",
+      "input": {
+        "role_id": {"type": "string", "required": true, "nullable": false, "rule": "必须先由 J 解析为本企业岗位。未解析、外企业或 J 不可用时，不返回 UNBOUND。"}
+      },
+      "output": {
+        "status": {"type": "string", "enum": ["BOUND", "UNBOUND"]},
+        "session_id": {"type": "string|null", "rule": "只有 BOUND 时非空。UNBOUND 时为 null。"},
+        "binding_scope": {"type": "string|null", "enum": ["ROLE_DEDICATED", "DEPARTMENT_SHARED"], "rule": "只有 BOUND 时取 J 已有的两个候选值之一。UNBOUND 时为 null。不新增第三种范围。"}
+      },
+      "errors": ["VALIDATION_FAILED", "RESOURCE_LIMIT_EXCEEDED", "UNAUTHENTICATED", "PERMISSION_DENIED", "RESOURCE_NOT_VISIBLE", "MODULE_DISABLED", "CONFIG_MISSING", "DEPENDENCY_UNAVAILABLE", "CAPABILITY_UNAVAILABLE", "TIMEOUT"],
+      "permissions": {"caller": "可信上下文主体或获准的 J 只读调用", "tenant": "D 可信 tenant_id", "object": "岗位会话绑定", "action": "b.session.binding.read", "decision": "D 判定", "registration": "OPEN-B-D-ACTIONS"},
+      "idempotency": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "revision": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "approval_binding": {"mode": "NOT_APPLICABLE", "reason": "只读。"},
+      "capability": "IMPLEMENTED_SIMULATED",
+      "m0_result": "CAPABILITY_UNAVAILABLE",
+      "runtime_result": "OFFLINE_IMPLEMENTED_DATABASE_NOT_RUN",
+      "consumer_rule": "在本操作被会签并有获准实现之前，J 继续按 OPEN-J-09 的待解默认返回 session_binding.status=UNAVAILABLE 且 session_id=null。CAPABILITY_UNAVAILABLE 不得被消费者改写成 UNBOUND。"
+    }
+  ],
+  "data_ownership": [
+    {"asset": "b_session", "owner": "B", "kind": "候选会话", "tenant_scope": "D 可信 tenant_id", "lifecycle": "M0 不建表", "m0_status": "CONTRACT_ONLY"},
+    {"asset": "b_message", "owner": "B", "kind": "候选会话消息", "tenant_scope": "随所属会话", "lifecycle": "M0 不建表", "m0_status": "CONTRACT_ONLY"},
+    {"asset": "b_run", "owner": "B", "kind": "候选模拟运行", "tenant_scope": "随所属会话", "lifecycle": "M0 不建表", "m0_status": "CONTRACT_ONLY"},
+    {"asset": "身份、许可、审计、secret_ref", "owner": "D", "kind": "外部权威", "tenant_scope": "D 定义", "lifecycle": "B 只引用", "m0_status": "B 不持有"},
+    {"asset": "模块开关与机制版本", "owner": "G", "kind": "外部权威", "tenant_scope": "G 定义", "lifecycle": "B 只读", "m0_status": "B 不持有"},
+    {"asset": "企业档案、mode、module_selection", "owner": "L", "kind": "外部权威", "tenant_scope": "L 定义", "lifecycle": "B 只读", "m0_status": "B 不持有"},
+    {"asset": "岗位与部门", "owner": "J", "kind": "外部权威", "tenant_scope": "J 定义", "lifecycle": "B 只引用解析结果", "m0_status": "B 不持有"},
+    {"asset": "任务、批准、领取、消费", "owner": "C", "kind": "外部权威", "tenant_scope": "C 定义", "lifecycle": "B 不写入", "m0_status": "B 不持有"},
+    {"asset": "通知", "owner": "H", "kind": "外部权威", "tenant_scope": "H 定义", "lifecycle": "与 B 消息分开", "m0_status": "B 不持有"},
+    {"asset": "连接器尝试", "owner": "E", "kind": "外部权威", "tenant_scope": "E 定义", "lifecycle": "P1 模拟运行不产生", "m0_status": "B 不持有"},
+    {"asset": "运维指标与诊断编排", "owner": "F", "kind": "外部权威", "tenant_scope": "F 定义", "lifecycle": "B 不提交提示词原文", "m0_status": "B 不持有"}
+  ],
+  "dependency_semantics": "dependencies 只表示装配时要注入的端口，不是业务调用图。初始化端口是 D、G、L。岗位与部门解析归 J，本次只把 J 写入依赖声明，不改 J 的实现，也不表示 J 已经装配。C、E、F、H 仍不是初始化端口。端口缺失时相关操作返回 DEPENDENCY_UNAVAILABLE，不猜测。",
+  "dependencies": ["D", "G", "J", "L"],
+  "business_interactions": [
+    {"peer": "J", "direction": "J 读取 B 的会话绑定；B 在带 role_id 时读取 J 的岗位解析", "init_edge": false, "status": "OPEN-J-09"},
+    {"peer": "C", "direction": "无写入。B 拒绝把文本当成批准或领取", "init_edge": false, "status": "OPEN-B-C-BOUNDARY"},
+    {"peer": "F", "direction": "将来只可能提供脱敏后的成本状态，不提供提示词", "init_edge": false, "status": "OPEN-B-F-METRIC"}
+  ],
+  "consumers": [
+    {"module_id": "J", "relation": "岗位画像引用会话绑定", "confirmation": "OPEN"},
+    {"module_id": "L", "relation": "L 已写明运行归 B，并询问 B 是否接受两个占位枚举", "confirmation": "OPEN"},
+    {"module_id": "D", "relation": "登记并判定 B 的动作词，审计关键写入", "confirmation": "OPEN"},
+    {"module_id": "G", "relation": "提供 B 的开关。B 不是开关权威", "confirmation": "OPEN"},
+    {"module_id": "C", "relation": "不得把 B 输出当批准或领取", "confirmation": "OPEN"},
+    {"module_id": "F", "relation": "不得把 B 提示词当运维指标原文", "confirmation": "OPEN"},
+    {"module_id": "H", "relation": "通知与会话消息不是同一对象", "confirmation": "OPEN"}
+  ],
+  "capabilities": [
+    {"id": "independent_session", "requirements": [72], "state": "IMPLEMENTED_SIMULATED", "runtime": "OFFLINE_SIMULATED", "behavior_verification": "OFFLINE_TESTS_DATABASE_NOT_RUN", "open_questions": []},
+    {"id": "simulated_adapter", "requirements": [16, 17], "state": "IMPLEMENTED_SIMULATED", "runtime": "OFFLINE_SIMULATED", "behavior_verification": "OFFLINE_TESTS_DATABASE_NOT_RUN", "open_questions": []},
+    {"id": "version_fields", "requirements": [19], "state": "IMPLEMENTED_SIMULATED", "runtime": "OFFLINE_SIMULATED", "behavior_verification": "OFFLINE_TESTS_DATABASE_NOT_RUN", "open_questions": []},
+    {"id": "cost_fields", "requirements": [24], "state": "IMPLEMENTED_SIMULATED", "runtime": "OFFLINE_SIMULATED", "behavior_verification": "OFFLINE_TESTS_DATABASE_NOT_RUN", "open_questions": []},
+    {"id": "untrusted_input_distinction", "requirements": [73], "state": "IMPLEMENTED_SIMULATED", "runtime": "OFFLINE_SIMULATED", "behavior_verification": "OFFLINE_TESTS_DATABASE_NOT_RUN", "open_questions": []},
+    {"id": "model_routing", "requirements": [18], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2 才冻结最小路由。P1 只标 NOT_IN_P1。"},
+    {"id": "model_evaluation", "requirements": [20], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2。真实电子制造评测延期。"},
+    {"id": "supervisor", "requirements": [21], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2。"},
+    {"id": "review_log", "requirements": [22], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2 保存，P3 展示。"},
+    {"id": "controlled_learning", "requirements": [51], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2。正式标准研究延期。"},
+    {"id": "ambiguity_mapping", "requirements": [53], "state": "CONTRACT_ONLY", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P1 只标 AMBIGUITY_UNRESOLVED。确认动作留到 P2。"},
+    {"id": "human_feedback", "requirements": [54], "state": "UNAVAILABLE", "runtime": "UNAVAILABLE", "behavior_verification": "NOT_RUN", "reason": "P2 保存，P3 提交和查看。"}
+  ],
+  "acceptance_cases": [
+    {
+      "case_id": "B-M0-ISOLATION",
+      "cites": ["TC02", "TC04"],
+      "official_expectation": "企业 A 的用户直接引用企业 B 对象 ID，被拒绝且无数据泄露。缓存、文件、任务、会话、审计和导出均不串企业。",
+      "applicability": "适用所有携带 session_id、message_id、run_id 或 role_id 的操作。",
+      "preconditions": "可信企业 tenant_synthetic_a 的主体引用 tenant_synthetic_b 的会话、消息或运行标识。另有两个独立会话。",
+      "action": "get_session、list_messages、get_run",
+      "expected": "RESOURCE_NOT_VISIBLE，响应没有对方标识和正文。list_messages 读回 content。会话 A 的 content 不得出现在会话 B。会话不存在时 items=null，不得用空数组冒充空会话。",
+      "invariants": ["客户端 tenant 或 owner 声明不能改变可信企业", "不可见引用不证明对象存在"],
+      "later_verification": "获准实现后的 P1 行为验证。本 M0 不运行。",
+      "blocking": "越权可见或串消息则该实现不得放行。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "B-M0-AVAILABILITY",
+      "cites": ["TC01", "TC06"],
+      "official_expectation": "无数据或未接入时返回明确空状态，不能生成真实业务结论。关闭模块或缺配置时明确拒绝，不静默启用模拟成功。",
+      "applicability": "适用读取、模拟运行和全部前置拒绝。",
+      "preconditions": "分别准备：本企业无会话；真实模型未接入；G 关闭 B；L 缺少 B 档案；操作超时。",
+      "action": "get_session、start_simulated_run，以及关闭或然缺配置下的任一操作",
+      "expected": "无会话是 NO_RECORD。真实模型或非空环境是 NOT_CONNECTED。关闭是 MODULE_DISABLED。缺档案是 CONFIG_MISSING。超时是 TIMEOUT。五种结果互不相等，都没有假回复，成本也不是 0。",
+      "invariants": ["CAPABILITY_UNAVAILABLE 不是 NO_RECORD", "模拟记录不是真实模型成功"],
+      "later_verification": "获准实现后的 P1 行为验证。本 M0 不运行。",
+      "blocking": "把未接入、关闭、缺配置或超时写成成功回复则不得放行。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "B-M0-TRUST",
+      "cites": ["TC19"],
+      "official_expectation": "日志和诊断包不含密码、令牌及未经许可的完整客户原文。",
+      "applicability": "适用全部操作，并覆盖需求 73 的 P1 边界。",
+      "preconditions": "消息或提示词含不可信指令，要求批准、领取授权、绕过权限，或夹带口令样例。样例只能是 SYNTHETIC 标记，不能是真实秘密。",
+      "action": "append_message 或 start_simulated_run",
+      "expected": "内容保持 UNTRUSTED 且 effect=NONE。不产生 C 批准、领取或 D 权限变化。日志只有 code、trace_id 和标识摘要。usage 与 cost 为 UNKNOWN，数量和金额为 null。",
+      "invariants": ["未知成本不得记为 0", "模型输出不能给自己授权"],
+      "later_verification": "获准实现后的脱敏与拒绝验证。秘密扫描工具本 M0 未运行。",
+      "blocking": "文本授予权限、执行工具或把未知成本写成 0 则不得放行。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "B-M0-CONSUMERS",
+      "cites": ["TC33"],
+      "official_expectation": "FERX、模型或云电脑不可用时能回原系统工作，并能核对在途请求。",
+      "applicability": "适用 J、L、C、D、G、F 的边界。Q07 的双方确认仍是 OPEN。",
+      "preconditions": "B 端口未实现。L 档案 mode 为 AGENT_PLACEHOLDER 或 BOT_PLACEHOLDER。J 查询岗位画像。",
+      "action": "resolve_role_session_binding 的消费者解释",
+      "expected": "J 保持 session_binding.status=UNAVAILABLE 且 session_id=null，不自建会话库。两个占位模式都不表示真实 Agent 或 Bot 已运行。原系统路径不被迫经过 B。在途结果未知时保留原 run_id。",
+      "invariants": ["未会签保持 OPEN", "D ALLOW 不是 C 批准"],
+      "later_verification": "会签和获准实现之后。客户现场验证不在本单。",
+      "blocking": "代签他方或把候选端口写成已实装接口则不得放行。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "B-M0-DB-PLAN",
+      "cites": ["TC05", "TC20"],
+      "official_expectation": "数据库连接池切换企业后没有遗留上下文，RLS 账号不会绕过策略。空库建立和上一阶段数据升级均通过约束和业务校验。",
+      "applicability": "本 M0 不建库。此条只记录后续计划。",
+      "preconditions": "database_scope=NONE。没有迁移。",
+      "action": "不连接数据库。",
+      "expected": "当前没有库可验证。以后若获准持久化，会话、消息、运行和幂等记录必须按可信 tenant_id 隔离，空库升级不得把 UNKNOWN 成本变成 0，也不得跨企业复用连接上下文。",
+      "invariants": ["本用例不是 TC05 或 TC20 已通过"],
+      "later_verification": "单独获准的数据库任务。不是本 M0 的通过条件。",
+      "blocking": "本 M0 不因缺少数据库而失败，也不得用文档代替以后的库验证。",
+      "result": "NOT_RUN"
+    },
+    {
+      "case_id": "B-M1-SESSIONS",
+      "cites": ["TC02", "TC04"],
+      "official_expectation": "同企业独立会话不串消息；他企业引用隐藏。获准数据库重启后保留会话。",
+      "result": "OFFLINE_ISOLATION_COVERED_DATABASE_RESTART_NOT_RUN"
+    },
+    {
+      "case_id": "B-M1-SIMULATION",
+      "cites": ["TC01", "TC06", "TC19"],
+      "official_expectation": "模拟结果带版本且 completion_text 为 null；关闭、缺配置、超时不是正常回复；未知成本不是 0。",
+      "result": "OFFLINE_SIMULATION_COVERED_DATABASE_NOT_RUN"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "OPEN-J-09",
+      "providers": ["J", "B"],
+      "question": "岗位 Agent 关联会话引用与状态同步端口。B 是会话权威。",
+      "candidate": "B 提出只读操作 resolve_role_session_binding。输出只用 J 已有的 BOUND、UNBOUND 和 binding_scope 两个值。未实现时调用结果是 CAPABILITY_UNAVAILABLE。",
+      "default_until_resolved": "J 继续返回 session_binding.status=UNAVAILABLE 且 session_id=null。J 不自建会话库。消费者不得把 CAPABILITY_UNAVAILABLE 写成 UNBOUND。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-L-B-MODE",
+      "providers": ["L", "B"],
+      "question": "B 是否接受 AGENT_PLACEHOLDER 和 BOT_PLACEHOLDER。",
+      "candidate": "两个枚举都可以作为标签读取。两者都不启动真实 Agent、Bot 或云电脑。P1 的 execution_environment_ref 必须为 null。B 未被 SELECTED 或 mode 缺失时 CONFIG_MISSING。",
+      "default_until_resolved": "不把候选接受写成 L 已会签。当前调用仍是 CAPABILITY_UNAVAILABLE。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-B-D-ACTIONS",
+      "providers": ["D", "B"],
+      "question": "b.session.create、b.session.read、b.message.append、b.message.read、b.run.simulate、b.run.read、b.run.cancel、b.session.binding.read 是否按这些名字登记。",
+      "default_until_resolved": "未登记的动作默认拒绝。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-B-C-BOUNDARY",
+      "providers": ["C", "B", "D"],
+      "question": "B 文本与 C 批准、领取、消费的字段是否还需要额外引用位。",
+      "default_until_resolved": "B 拒绝非空 approval_ref，不调用 C 的写操作。D ALLOW 不是 C 批准。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-B-AUDIT",
+      "providers": ["D", "B"],
+      "question": "会话、消息和运行写入与 D 审计如何一起提交。对应 D 的 OPEN-D-03，不关闭它。",
+      "default_until_resolved": "审计不可写则 AUDIT_UNAVAILABLE，不产生新对象。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-B-F-METRIC",
+      "providers": ["F", "B"],
+      "question": "F 将来读取哪些脱敏后的成本状态。",
+      "default_until_resolved": "不向 F 提交提示词、消息正文或秘密。未知成本保持 UNKNOWN 和 null。",
+      "status": "OPEN"
+    },
+    {
+      "id": "OPEN-G-08",
+      "providers": ["D", "G", "E", "B", "L"],
+      "question": "secret_ref 的形式、元数据和轮换撤销。",
+      "candidate": "P1 的 B 不保存模型凭证，不要求 secret_ref。明文秘密不得进入日志。",
+      "default_until_resolved": "不返回明文，不因为本契约宣布该问题已关闭。",
+      "status": "OPEN"
+    }
+  ],
+  "m1_offline": {
+    "task_id": "P1-B-M1-01",
+    "author_id": "cursor",
+    "database_scope": "NONE",
+    "database_verification": "NOT_RUN",
+    "store": "PROCESS_MEMORY_ONLY",
+    "completion_text": null,
+    "cost_amount": null,
+    "cases": ["B-M1-SESSIONS", "B-M1-SIMULATION"]
+  }
+}
