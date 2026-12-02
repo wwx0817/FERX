@@ -1,0 +1,19 @@
+{
+  "p1_source_commit": "0fdc42a74b1c0097b5ecabf05d9f8be315b59208",
+  "p1_reviewed_runtime_commit": "d5d5feb4a924b1e62d8a1d8536ce21dac9afac6f",
+  "prep2_status": "PREPARE_ONLY / REUSABLE_CANDIDATE",
+  "archives": {
+    "FERX-P1-v1.0.2-source.zip": {
+      "bytes": 1868101,
+      "files": 493,
+      "sha256": "644cf0ca73e4465c8f2dcd9f50170e7522029acbc4a45ca5a93f3ad5536c03f1",
+      "git_blob_sha1": "f562be3737c686aecec0abbb66c2f666afcf64d7"
+    },
+    "FERX-PREP2-e12-source.zip": {
+      "bytes": 1332592,
+      "files": 422,
+      "sha256": "c8faa0cdaae1574f8e487a4387eb6493b13cbdbdbb268cf9255f732e64e24c79",
+      "git_blob_sha1": "e589737f0dd1c4c25168be7612e499204c028764"
+    }
+  }
+}
